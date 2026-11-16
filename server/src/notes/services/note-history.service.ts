@@ -23,6 +23,7 @@ import {
   USER_SELECT_FIELDS,
   noteArchiveInclude,
   notePinInclude,
+  notePositionInclude,
 } from '../constants/notes.constants';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
@@ -101,6 +102,7 @@ export class NoteHistoryService {
     const include = {
       ...NOTE_INCLUDE_TAGS,
       ...notePinInclude(userId),
+      ...notePositionInclude(userId),
       ...noteArchiveInclude(userId),
     };
     const note = await this.prisma.$transaction(async (tx) => {
