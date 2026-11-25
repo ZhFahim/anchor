@@ -31,11 +31,14 @@ import 'audio_playback.dart';
 
 typedef AddedFile = ({String path, String mime, String name});
 
-Future<AddedFile?> showAddSheet(BuildContext context) {
+/// What the sheet does as soon as it opens.
+enum AddStart { camera, recording }
+
+Future<AddedFile?> showAddSheet(BuildContext context, {AddStart? start}) {
   return showAnchorSheet<AddedFile>(
     context,
     semanticLabel: context.l10n.addToNote,
-    builder: (_) => const _AddSheet(),
+    builder: (_) => _AddSheet(start: start),
   );
 }
 
@@ -54,7 +57,9 @@ const _waveformBarCount = 36;
 const _recordingLimit = maxAttachmentBytes - 2 * 1024 * 1024;
 
 class _AddSheet extends StatefulWidget {
-  const _AddSheet();
+  const _AddSheet({this.start});
+
+  final AddStart? start;
 
   @override
   State<_AddSheet> createState() => _AddSheetState();
@@ -77,6 +82,22 @@ class _AddSheetState extends State<_AddSheet> {
 
   /// Levels from 0 to 1, newest last.
   final List<double> _amplitudes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final start = widget.start;
+    if (start == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (start) {
+        case AddStart.camera:
+          unawaited(_pickPicture(ImageSource.camera));
+        case AddStart.recording:
+          unawaited(_record());
+      }
+    });
+  }
 
   @override
   void dispose() {

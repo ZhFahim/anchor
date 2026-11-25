@@ -4124,35 +4124,275 @@ abstract class AppLocalizations {
   /// **'Remove {name}'**
   String shareRemoveItem(String name);
 
-  /// Android home screen widget: its name in the list of widgets. Short.
+  /// Home screen widget gallery: name of the widget that shows notes as cards. Short.
   ///
   /// In en, this message translates to:
   /// **'Notes'**
-  String get nativeWidgetLabel;
+  String get widgetNotesName;
 
-  /// Android home screen widget: the sentence under its name in the list of widgets.
+  /// Home screen widget gallery: the sentence under the Notes widget’s name.
   ///
   /// In en, this message translates to:
-  /// **'See your notes and start a new one from the home screen.'**
-  String get nativeWidgetDescription;
+  /// **'Your notes as cards: all of them, the pinned ones or one tag.'**
+  String get widgetNotesDescription;
 
-  /// Android home screen widget: spoken label of the + button that starts a note. Verb phrase.
+  /// Home screen widget gallery: name of the widget that shows one note. Also the name of the setting that picks the note. Short noun.
   ///
   /// In en, this message translates to:
-  /// **'New note'**
-  String get nativeWidgetNewNote;
+  /// **'Note'**
+  String get widgetNoteName;
 
-  /// Android home screen widget: shown when there are no notes. Keep the line break and the + sign.
+  /// Home screen widget gallery: the sentence under the Note widget’s name.
   ///
   /// In en, this message translates to:
-  /// **'No notes yet.\nTap + to write your first one.'**
-  String get nativeWidgetEmpty;
+  /// **'One note on your home screen, with a checklist you can check off.'**
+  String get widgetNoteDescription;
 
-  /// Android home screen widget: shown when nobody is signed in. Keep the line break. Anchor is the app's name.
+  /// Home screen widget gallery: name of the widget with buttons that start a note, checklist, photo or recording. Short noun phrase.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Anchor\nto see your notes here.'**
-  String get nativeWidgetSignedOut;
+  /// **'Quick capture'**
+  String get widgetCaptureName;
+
+  /// Home screen widget gallery: the sentence under the Quick capture widget’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note, start a checklist, take a photo or record a voice note in one tap.'**
+  String get widgetCaptureDescription;
+
+  /// Home screen widget gallery: name of the widget that lists upcoming reminders. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get widgetRemindersName;
+
+  /// Home screen widget gallery: the sentence under the Reminders widget’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next reminders, each in its note’s color.'**
+  String get widgetRemindersDescription;
+
+  /// Home screen widget: label under the button that starts a new note. Short: a small tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get widgetCaptureNote;
+
+  /// Home screen widget: label under the button that opens the camera for a new note. Short: a small tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get widgetCapturePhoto;
+
+  /// Home screen widget: label under the button that starts recording a voice note. Short: a small tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get widgetCaptureVoice;
+
+  /// Home screen widget: how many checklist items are not ticked yet, next to the note’s title. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String widgetItemsLeft(int count);
+
+  /// Home screen widget: how many ticked items are folded away at the end of a checklist. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} checked'**
+  String widgetItemsChecked(int count);
+
+  /// Home screen widget: how many more items or reminders there are than the widget shows. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String widgetMore(int count);
+
+  /// Home screen widget: shown when nobody is signed in to the app. A button that opens the app follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your notes'**
+  String get widgetSignedOut;
+
+  /// Home screen widget: heading shown when there are no notes to show.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet'**
+  String get widgetEmpty;
+
+  /// Home screen widget: line under “No notes yet”. Keep the + sign: it is the button that starts a note.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to write your first one.'**
+  String get widgetEmptyHint;
+
+  /// Home screen widget: heading when the note the widget shows was deleted, archived or is no longer shared with the person.
+  ///
+  /// In en, this message translates to:
+  /// **'This note isn’t available'**
+  String get widgetNoteGone;
+
+  /// Home screen widget on iPhone: line under “This note is gone”, telling how to edit the widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold to pick another note.'**
+  String get widgetPickAnotherIos;
+
+  /// Home screen widget on Android: line under “This note is gone”; tapping opens the note picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to pick another note.'**
+  String get widgetPickAnother;
+
+  /// Home screen widget: small label on a note shared with you that you can’t change, so its checklist can’t be ticked. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get widgetViewOnly;
+
+  /// Home screen widget: shown when no reminder is set for the next weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders coming up'**
+  String get widgetNoReminders;
+
+  /// Home screen widget: spoken label of the + button that opens the note with a new checklist item. Verb phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get widgetAddItem;
+
+  /// Home screen widget settings: name of the setting that picks which notes the Notes widget shows. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get widgetShow;
+
+  /// Home screen widget settings: choice for “Show”: every note.
+  ///
+  /// In en, this message translates to:
+  /// **'All notes'**
+  String get widgetShowAll;
+
+  /// Home screen widget settings: choice for “Show”: only pinned notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned notes'**
+  String get widgetShowPinned;
+
+  /// Home screen widget settings: choice for “Show”: the notes with one tag, picked next.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes with a tag'**
+  String get widgetShowTag;
+
+  /// Home screen widget settings: name of the setting that picks the tag. Short noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get widgetTag;
+
+  /// Home screen widget on iPhone: title of the settings that pick what the Notes widget shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the widget shows'**
+  String get widgetChooseNotes;
+
+  /// Home screen widget: title of the list that picks the note a widget shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a note'**
+  String get widgetChooseNote;
+
+  /// Home screen widget on iPhone: name of the action that checks or unchecks a checklist item. Verb phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Check off an item'**
+  String get widgetTickItem;
+
+  /// Home screen widget on iPhone: Control Center button that starts a note with a checklist. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'New checklist'**
+  String get widgetNewChecklist;
+
+  /// Home screen widget on iPhone: Control Center button that starts recording a voice note. Verb phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice note'**
+  String get widgetRecordVoiceNote;
+
+  /// Home screen widget on Android: line under “Choose a note” in the sheet that picks the widget’s note.
+  ///
+  /// In en, this message translates to:
+  /// **'It shows on your home screen.'**
+  String get widgetSetupNoteHint;
+
+  /// Home screen widget on Android: title of the sheet that changes what the Notes widget shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes widget'**
+  String get widgetSetupNotesTitle;
+
+  /// Home screen widget on Android: line under “All notes” in the widget’s settings.
+  ///
+  /// In en, this message translates to:
+  /// **'In the same order as your list'**
+  String get widgetShowAllHint;
+
+  /// Home screen widget on Android: line under “Pinned notes” in the widget’s settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the notes you pinned'**
+  String get widgetShowPinnedHint;
+
+  /// Home screen widget on Android: line under “Notes with a tag” in the widget’s settings. “That tag” is the one picked in the row under it. Keep it to one short line.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the notes with that tag'**
+  String get widgetShowTagHint;
+
+  /// Home screen widget on Android: shown under “Notes with a tag” when there are no tags to choose.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no tags yet.'**
+  String get widgetNoTags;
+
+  /// Home screen widget: shown until the app has been opened once since it was installed or updated, so the widget has nothing to show yet. A button that opens the app follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes will show here'**
+  String get widgetNotLoaded;
+
+  /// Home screen widget: heading when the widget shows pinned notes and none are pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'No pinned notes'**
+  String get widgetNoPinned;
+
+  /// Home screen widget: line under “No pinned notes”.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a note to see it here.'**
+  String get widgetNoPinnedHint;
+
+  /// Home screen widget: heading when the widget shows one tag and no note has it. The tag's name is shown above.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes with this tag'**
+  String get widgetNoTagged;
+
+  /// Home screen widget: read by screen readers after a checklist item that is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get widgetChecked;
+
+  /// Home screen widget: read by screen readers after a checklist item that is not checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get widgetNotChecked;
 
   /// iPhone permission prompt: why the app asks for the camera. Starts with the app's name.
   ///

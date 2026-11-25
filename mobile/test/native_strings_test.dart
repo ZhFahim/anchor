@@ -19,6 +19,23 @@ void main() {
     expect(staleAndroidFiles(arbs), isEmpty, reason: _rerun);
   });
 
+  test('the widget extension carries every string its code reads', () {
+    final used = {
+      for (final file in File(widgetExtensionStringsPath).parent.listSync())
+        if (file is File && file.path.endsWith('.swift'))
+          for (final match in RegExp(
+            r'L\.text\("(\w+)"',
+          ).allMatches(file.readAsStringSync()))
+            match.group(1)!,
+    };
+    expect(used, isNotEmpty);
+    expect(
+      used.difference(widgetExtensionKeys.toSet()),
+      isEmpty,
+      reason: 'Add them to widgetExtensionKeys. $_rerun',
+    );
+  });
+
   test('iOS lists the same languages and English prompts as the ARBs', () {
     final locales = localesOf(arbs);
     final plist = File(infoPlistPath).readAsStringSync();
@@ -41,18 +58,42 @@ void main() {
   });
 
   test('Android text is escaped the way its resources read it', () {
-    final xml = androidStrings({
-      'nativeWidgetEmpty': "It's <new>\n& \"ready\"",
-      'nativeWidgetLabel': '@home',
-    }, isSource: false);
+    final arb = {
+      'widgetEmpty': "It's <new>\n& \"ready\"",
+      'widgetNotesName': '@home',
+    };
+    final xml = androidStrings(arb, source: arb, isSource: false);
     expect(
       xml,
       contains(
         r'''<string name="widget_empty">It\'s &lt;new&gt;\n&amp; \"ready\"</string>''',
       ),
     );
-    expect(xml, contains(r'<string name="widget_label">\@home</string>'));
+    expect(xml, contains(r'<string name="widget_notes_name">\@home</string>'));
     expect(xml, isNot(contains('app_name')));
+  });
+
+  test('Android numbers placeholders in the English order', () {
+    final source = {
+      'widgetItemsLeft': '{count} left',
+      '@widgetItemsLeft': {
+        'placeholders': {
+          'count': {'type': 'int'},
+        },
+      },
+    };
+    expect(
+      androidStrings(source, source: source, isSource: false),
+      contains(r'<string name="widget_items_left">%1$d left</string>'),
+    );
+    expect(
+      androidStrings(
+        {'widgetItemsLeft': 'noch {count}'},
+        source: source,
+        isSource: false,
+      ),
+      contains(r'<string name="widget_items_left">noch %1$d</string>'),
+    );
   });
 
   Map<String, Object?> catalogOf(Map<String, Map<String, Object?>> arbs) =>

@@ -1,9 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by tool/native_strings.dart. -->
 <resources>
-    <string name="widget_label">Notizen</string>
-    <string name="widget_description">Sieh dir deine Notizen an und erstelle neue direkt vom Startbildschirm aus.</string>
+    <string name="widget_notes_name">Notizen</string>
+    <string name="widget_notes_description">Deine Notizen als Karten: alle, die angehefteten oder ein Tag.</string>
+    <string name="widget_note_name">Notiz</string>
+    <string name="widget_note_description">Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken.</string>
+    <string name="widget_capture_name">Schnellerfassung</string>
+    <string name="widget_capture_description">Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen.</string>
+    <string name="widget_reminders_name">Erinnerungen</string>
+    <string name="widget_reminders_description">Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz.</string>
+    <string name="widget_capture_note">Notiz</string>
+    <string name="widget_capture_photo">Foto</string>
+    <string name="widget_capture_voice">Aufnahme</string>
+    <string name="widget_items_left">%1$d offen</string>
+    <string name="widget_items_checked">%1$d abgehakt</string>
+    <string name="widget_more">%1$d weitere</string>
+    <string name="widget_signed_out">Melde dich an, um deine Notizen zu sehen</string>
+    <string name="widget_empty">Noch keine Notizen</string>
+    <string name="widget_empty_hint">Tippe auf +, um deine erste zu schreiben.</string>
+    <string name="widget_note_gone">Diese Notiz ist nicht verfügbar</string>
+    <string name="widget_pick_another">Tippe, um eine andere Notiz zu wählen.</string>
+    <string name="widget_view_only">Nur ansehen</string>
+    <string name="widget_no_reminders">Keine anstehenden Erinnerungen</string>
+    <string name="widget_add_item">Eintrag hinzufügen</string>
+    <string name="widget_notes">Notizen</string>
+    <string name="widget_pinned">Angeheftet</string>
     <string name="widget_new_note">Neue Notiz</string>
-    <string name="widget_empty">Noch keine Notizen.\nTippe auf +, um deine erste zu schreiben.</string>
-    <string name="widget_logged_out">Melde dich bei Anchor an,\num hier deine Notizen zu sehen.</string>
+    <string name="widget_checklist">Checkliste</string>
+    <string name="widget_untitled">Ohne Titel</string>
+    <string name="widget_open_app">Anchor öffnen</string>
+    <string name="widget_today">Heute</string>
+    <string name="widget_tomorrow">Morgen</string>
+    <string name="widget_not_loaded">Deine Notizen erscheinen hier</string>
+    <string name="widget_no_pinned">Keine angehefteten Notizen</string>
+    <string name="widget_no_pinned_hint">Hefte eine Notiz an, um sie hier zu sehen.</string>
+    <string name="widget_no_tagged">Keine Notizen mit diesem Tag</string>
+    <string name="widget_tag_hint">Neue Notizen, die du hier erstellst, bekommen dieses Tag.</string>
+    <string name="widget_checked">Abgehakt</string>
+    <string name="widget_not_checked">Nicht abgehakt</string>
 </resources>

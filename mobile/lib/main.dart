@@ -8,6 +8,7 @@ import 'app/router/app_router.dart';
 import 'core/motion/springs.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home_widget/data/home_widget_service.dart';
+import 'features/home_widget/presentation/widget_setup_app.dart';
 import 'features/reminders/data/reminder_scheduler.dart';
 import 'features/reminders/presentation/reminder_tap_handler.dart';
 import 'features/settings/presentation/editor_preferences_controller.dart';
@@ -30,6 +31,10 @@ void main() async {
 /// The sheet Android shows when another app shares to Anchor.
 @pragma('vm:entry-point')
 Future<void> shareMain() => runShareSheet();
+
+/// The sheet Android shows to pick what a home screen widget shows.
+@pragma('vm:entry-point')
+Future<void> widgetSetupMain() => runWidgetSetup();
 
 class AnchorApp extends ConsumerStatefulWidget {
   const AnchorApp({super.key});
@@ -68,6 +73,7 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
 
     ref.watch(syncManagerProvider);
     ref.watch(homeWidgetSyncProvider);
+    ref.watch(homeWidgetActionsProvider);
     ref.watch(homeWidgetLaunchHandlerProvider);
     ref.watch(reminderSchedulerProvider);
     ref.watch(reminderTapHandlerProvider);

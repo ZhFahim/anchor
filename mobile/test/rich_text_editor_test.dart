@@ -975,6 +975,54 @@ void main() {
       expect(state.controller.document.toPlainText(), 'hi\n\n');
     });
 
+    testWidgets('a new item after a checklist is an open item too', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"Milk"},{"insert":"\\n","attributes":'
+            '{"list":"unchecked"}},{"insert":"Eggs"},{"insert":"\\n",'
+            '"attributes":{"list":"unchecked"}}]}',
+      );
+
+      state.applyLineKind(LineKind.checklist);
+      await tester.pump();
+
+      final lines = parseDocumentLines(state.controller.document);
+      expect(state.controller.document.toPlainText(), 'Milk\nEggs\n\n');
+      expect(lines.map((line) => line.listType), [
+        'unchecked',
+        'unchecked',
+        'unchecked',
+      ]);
+      expect(state.controller.selection.baseOffset, lines.last.startOffset);
+    });
+
+    testWidgets('a new item goes above the checked items at the end', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"Milk"},{"insert":"\\n","attributes":'
+            '{"list":"unchecked"}},{"insert":"Eggs"},{"insert":"\\n",'
+            '"attributes":{"list":"checked"}}]}',
+      );
+
+      state.applyLineKind(LineKind.checklist);
+      await tester.pump();
+
+      final lines = parseDocumentLines(state.controller.document);
+      expect(state.controller.document.toPlainText(), 'Milk\n\nEggs\n');
+      expect(lines.map((line) => line.listType), [
+        'unchecked',
+        'unchecked',
+        'checked',
+      ]);
+      expect(state.controller.selection.baseOffset, lines[1].startOffset);
+    });
+
     testWidgets('paintHighlight paints the selected words and keeps them '
         'selected, and clearHighlight takes it off', (tester) async {
       final (state, _) = await pumpEditor(tester);

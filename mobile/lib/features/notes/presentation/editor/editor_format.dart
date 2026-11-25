@@ -196,17 +196,49 @@ extension EditorFormat on QuillController {
 
   int get indentLevel => _style.attributes.indentLevel;
 
+  /// Puts the caret on a new empty line of [kind] at the end of the note. A
+  /// new checklist item goes above the checked items that end it.
   void appendLine(LineKind kind) {
-    final end = document.length - 1;
-    final lastLineEmpty =
-        document.toPlainText().endsWith('\n\n') ||
-        document.toPlainText().trim().isEmpty;
-    if (!lastLineEmpty) {
-      replaceText(end, 0, '\n', TextSelection.collapsed(offset: end + 1));
-    } else {
-      updateSelection(TextSelection.collapsed(offset: end), ChangeSource.local);
+    final lines = parseDocumentLines(document);
+    var at = lines.length;
+    if (kind == LineKind.checklist) {
+      while (at > 0 && lines[at - 1].isChecked) {
+        at--;
+      }
     }
-    setLineKind(kind);
+    final ParsedLine line;
+    if (at == lines.length && lines.last.length == 1) {
+      line = lines.last;
+    } else {
+      // Composed as is: Quill's insert rules would copy the line's style.
+      final offset = at == lines.length
+          ? lines.last.startOffset + lines.last.length - 1
+          : lines[at].startOffset;
+      compose(
+        Delta()
+          ..retain(offset)
+          ..insert(
+            '\n',
+            at == lines.length ? lines.last.newlineAttributes : null,
+          ),
+        selection,
+        ChangeSource.local,
+      );
+      line = parseDocumentLines(document)[at];
+    }
+    final caret = TextSelection.collapsed(offset: line.startOffset);
+    final change = lineAttributesChange(kind, line.newlineAttributes);
+    if (change.isNotEmpty) {
+      compose(
+        Delta()
+          ..retain(line.startOffset + line.length - 1)
+          ..retain(1, change),
+        caret,
+        ChangeSource.local,
+      );
+    }
+    // compose keeps the old caret where it was.
+    updateSelection(caret, ChangeSource.local);
   }
 }
 

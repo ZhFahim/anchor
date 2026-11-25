@@ -174,6 +174,13 @@ class NoteEditorController extends ChangeNotifier {
     _noteWatch = _notes.watchNote(id).listen(_storedNoteChanged);
   }
 
+  /// Reads the note again, for a change its watch may not have brought yet.
+  Future<void> refresh() async {
+    final id = _note?.id;
+    if (id == null || _isDisposed) return;
+    _storedNoteChanged(await _notes.getNote(id));
+  }
+
   /// Never replaces what the draft changed and hasn't saved yet.
   void _storedNoteChanged(Note? note) {
     if (_isDisposed) return;
@@ -253,6 +260,12 @@ class NoteEditorController extends ChangeNotifier {
     _wordsTimer = Timer(const Duration(milliseconds: 300), () {
       words.value = countWords(editor.plainText ?? '');
     });
+  }
+
+  /// What shows now needs no save, until the next edit.
+  void markClean() {
+    _autoSaveTimer?.cancel();
+    _hasUnsavedChanges = false;
   }
 
   void setBackground(String? id) {

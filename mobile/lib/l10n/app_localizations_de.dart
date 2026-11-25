@@ -2757,22 +2757,150 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get nativeWidgetLabel => 'Notizen';
+  String get widgetNotesName => 'Notizen';
 
   @override
-  String get nativeWidgetDescription =>
-      'Sieh dir deine Notizen an und erstelle neue direkt vom Startbildschirm aus.';
+  String get widgetNotesDescription =>
+      'Deine Notizen als Karten: alle, die angehefteten oder ein Tag.';
 
   @override
-  String get nativeWidgetNewNote => 'Neue Notiz';
+  String get widgetNoteName => 'Notiz';
 
   @override
-  String get nativeWidgetEmpty =>
-      'Noch keine Notizen.\nTippe auf +, um deine erste zu schreiben.';
+  String get widgetNoteDescription =>
+      'Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken.';
 
   @override
-  String get nativeWidgetSignedOut =>
-      'Melde dich bei Anchor an,\num hier deine Notizen zu sehen.';
+  String get widgetCaptureName => 'Schnellerfassung';
+
+  @override
+  String get widgetCaptureDescription =>
+      'Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen.';
+
+  @override
+  String get widgetRemindersName => 'Erinnerungen';
+
+  @override
+  String get widgetRemindersDescription =>
+      'Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz.';
+
+  @override
+  String get widgetCaptureNote => 'Notiz';
+
+  @override
+  String get widgetCapturePhoto => 'Foto';
+
+  @override
+  String get widgetCaptureVoice => 'Aufnahme';
+
+  @override
+  String widgetItemsLeft(int count) {
+    return '$count offen';
+  }
+
+  @override
+  String widgetItemsChecked(int count) {
+    return '$count abgehakt';
+  }
+
+  @override
+  String widgetMore(int count) {
+    return '$count weitere';
+  }
+
+  @override
+  String get widgetSignedOut => 'Melde dich an, um deine Notizen zu sehen';
+
+  @override
+  String get widgetEmpty => 'Noch keine Notizen';
+
+  @override
+  String get widgetEmptyHint => 'Tippe auf +, um deine erste zu schreiben.';
+
+  @override
+  String get widgetNoteGone => 'Diese Notiz ist nicht verfügbar';
+
+  @override
+  String get widgetPickAnotherIos =>
+      'Halte gedrückt, um eine andere Notiz zu wählen.';
+
+  @override
+  String get widgetPickAnother => 'Tippe, um eine andere Notiz zu wählen.';
+
+  @override
+  String get widgetViewOnly => 'Nur ansehen';
+
+  @override
+  String get widgetNoReminders => 'Keine anstehenden Erinnerungen';
+
+  @override
+  String get widgetAddItem => 'Eintrag hinzufügen';
+
+  @override
+  String get widgetShow => 'Anzeigen';
+
+  @override
+  String get widgetShowAll => 'Alle Notizen';
+
+  @override
+  String get widgetShowPinned => 'Angeheftete Notizen';
+
+  @override
+  String get widgetShowTag => 'Notizen mit einem Tag';
+
+  @override
+  String get widgetTag => 'Tag';
+
+  @override
+  String get widgetChooseNotes => 'Wähle, was das Widget zeigt';
+
+  @override
+  String get widgetChooseNote => 'Notiz wählen';
+
+  @override
+  String get widgetTickItem => 'Eintrag abhaken';
+
+  @override
+  String get widgetNewChecklist => 'Neue Checkliste';
+
+  @override
+  String get widgetRecordVoiceNote => 'Sprachnotiz aufnehmen';
+
+  @override
+  String get widgetSetupNoteHint => 'Sie erscheint auf deinem Startbildschirm.';
+
+  @override
+  String get widgetSetupNotesTitle => 'Notizen-Widget';
+
+  @override
+  String get widgetShowAllHint => 'In der Reihenfolge deiner Liste';
+
+  @override
+  String get widgetShowPinnedHint => 'Nur die angehefteten Notizen';
+
+  @override
+  String get widgetShowTagHint => 'Nur die Notizen mit diesem Tag';
+
+  @override
+  String get widgetNoTags => 'Du hast noch keine Tags.';
+
+  @override
+  String get widgetNotLoaded => 'Deine Notizen erscheinen hier';
+
+  @override
+  String get widgetNoPinned => 'Keine angehefteten Notizen';
+
+  @override
+  String get widgetNoPinnedHint => 'Hefte eine Notiz an, um sie hier zu sehen.';
+
+  @override
+  String get widgetNoTagged => 'Keine Notizen mit diesem Tag';
+
+  @override
+  String get widgetChecked => 'Abgehakt';
+
+  @override
+  String get widgetNotChecked => 'Nicht abgehakt';
 
   @override
   String get nativeCameraUse =>

@@ -3600,25 +3600,203 @@
       }
     }
   },
-  "nativeWidgetLabel": "Notes",
-  "@nativeWidgetLabel": {
-    "description": "Android home screen widget: its name in the list of widgets. Short."
+  "widgetNotesName": "Notes",
+  "@widgetNotesName": {
+    "description": "Home screen widget gallery: name of the widget that shows notes as cards. Short."
   },
-  "nativeWidgetDescription": "See your notes and start a new one from the home screen.",
-  "@nativeWidgetDescription": {
-    "description": "Android home screen widget: the sentence under its name in the list of widgets."
+  "widgetNotesDescription": "Your notes as cards: all of them, the pinned ones or one tag.",
+  "@widgetNotesDescription": {
+    "description": "Home screen widget gallery: the sentence under the Notes widget’s name."
   },
-  "nativeWidgetNewNote": "New note",
-  "@nativeWidgetNewNote": {
-    "description": "Android home screen widget: spoken label of the + button that starts a note. Verb phrase."
+  "widgetNoteName": "Note",
+  "@widgetNoteName": {
+    "description": "Home screen widget gallery: name of the widget that shows one note. Also the name of the setting that picks the note. Short noun."
   },
-  "nativeWidgetEmpty": "No notes yet.\nTap + to write your first one.",
-  "@nativeWidgetEmpty": {
-    "description": "Android home screen widget: shown when there are no notes. Keep the line break and the + sign."
+  "widgetNoteDescription": "One note on your home screen, with a checklist you can check off.",
+  "@widgetNoteDescription": {
+    "description": "Home screen widget gallery: the sentence under the Note widget’s name."
   },
-  "nativeWidgetSignedOut": "Sign in to Anchor\nto see your notes here.",
-  "@nativeWidgetSignedOut": {
-    "description": "Android home screen widget: shown when nobody is signed in. Keep the line break. Anchor is the app's name."
+  "widgetCaptureName": "Quick capture",
+  "@widgetCaptureName": {
+    "description": "Home screen widget gallery: name of the widget with buttons that start a note, checklist, photo or recording. Short noun phrase."
+  },
+  "widgetCaptureDescription": "Write a note, start a checklist, take a photo or record a voice note in one tap.",
+  "@widgetCaptureDescription": {
+    "description": "Home screen widget gallery: the sentence under the Quick capture widget’s name."
+  },
+  "widgetRemindersName": "Reminders",
+  "@widgetRemindersName": {
+    "description": "Home screen widget gallery: name of the widget that lists upcoming reminders. Short."
+  },
+  "widgetRemindersDescription": "Your next reminders, each in its note’s color.",
+  "@widgetRemindersDescription": {
+    "description": "Home screen widget gallery: the sentence under the Reminders widget’s name."
+  },
+  "widgetCaptureNote": "Note",
+  "@widgetCaptureNote": {
+    "description": "Home screen widget: label under the button that starts a new note. Short: a small tile."
+  },
+  "widgetCapturePhoto": "Photo",
+  "@widgetCapturePhoto": {
+    "description": "Home screen widget: label under the button that opens the camera for a new note. Short: a small tile."
+  },
+  "widgetCaptureVoice": "Voice",
+  "@widgetCaptureVoice": {
+    "description": "Home screen widget: label under the button that starts recording a voice note. Short: a small tile."
+  },
+  "widgetItemsLeft": "{count} left",
+  "@widgetItemsLeft": {
+    "description": "Home screen widget: how many checklist items are not ticked yet, next to the note’s title. Short.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "widgetItemsChecked": "{count} checked",
+  "@widgetItemsChecked": {
+    "description": "Home screen widget: how many ticked items are folded away at the end of a checklist. Short.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "widgetMore": "{count} more",
+  "@widgetMore": {
+    "description": "Home screen widget: how many more items or reminders there are than the widget shows. Short.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "widgetSignedOut": "Sign in to see your notes",
+  "@widgetSignedOut": {
+    "description": "Home screen widget: shown when nobody is signed in to the app. A button that opens the app follows."
+  },
+  "widgetEmpty": "No notes yet",
+  "@widgetEmpty": {
+    "description": "Home screen widget: heading shown when there are no notes to show."
+  },
+  "widgetEmptyHint": "Tap + to write your first one.",
+  "@widgetEmptyHint": {
+    "description": "Home screen widget: line under “No notes yet”. Keep the + sign: it is the button that starts a note."
+  },
+  "widgetNoteGone": "This note isn’t available",
+  "@widgetNoteGone": {
+    "description": "Home screen widget: heading when the note the widget shows was deleted, archived or is no longer shared with the person."
+  },
+  "widgetPickAnotherIos": "Touch and hold to pick another note.",
+  "@widgetPickAnotherIos": {
+    "description": "Home screen widget on iPhone: line under “This note is gone”, telling how to edit the widget."
+  },
+  "widgetPickAnother": "Tap to pick another note.",
+  "@widgetPickAnother": {
+    "description": "Home screen widget on Android: line under “This note is gone”; tapping opens the note picker."
+  },
+  "widgetViewOnly": "View only",
+  "@widgetViewOnly": {
+    "description": "Home screen widget: small label on a note shared with you that you can’t change, so its checklist can’t be ticked. Short."
+  },
+  "widgetNoReminders": "No reminders coming up",
+  "@widgetNoReminders": {
+    "description": "Home screen widget: shown when no reminder is set for the next weeks."
+  },
+  "widgetAddItem": "Add an item",
+  "@widgetAddItem": {
+    "description": "Home screen widget: spoken label of the + button that opens the note with a new checklist item. Verb phrase."
+  },
+  "widgetShow": "Show",
+  "@widgetShow": {
+    "description": "Home screen widget settings: name of the setting that picks which notes the Notes widget shows. Short."
+  },
+  "widgetShowAll": "All notes",
+  "@widgetShowAll": {
+    "description": "Home screen widget settings: choice for “Show”: every note."
+  },
+  "widgetShowPinned": "Pinned notes",
+  "@widgetShowPinned": {
+    "description": "Home screen widget settings: choice for “Show”: only pinned notes."
+  },
+  "widgetShowTag": "Notes with a tag",
+  "@widgetShowTag": {
+    "description": "Home screen widget settings: choice for “Show”: the notes with one tag, picked next."
+  },
+  "widgetTag": "Tag",
+  "@widgetTag": {
+    "description": "Home screen widget settings: name of the setting that picks the tag. Short noun."
+  },
+  "widgetChooseNotes": "Choose what the widget shows",
+  "@widgetChooseNotes": {
+    "description": "Home screen widget on iPhone: title of the settings that pick what the Notes widget shows."
+  },
+  "widgetChooseNote": "Choose a note",
+  "@widgetChooseNote": {
+    "description": "Home screen widget: title of the list that picks the note a widget shows."
+  },
+  "widgetTickItem": "Check off an item",
+  "@widgetTickItem": {
+    "description": "Home screen widget on iPhone: name of the action that checks or unchecks a checklist item. Verb phrase."
+  },
+  "widgetNewChecklist": "New checklist",
+  "@widgetNewChecklist": {
+    "description": "Home screen widget on iPhone: Control Center button that starts a note with a checklist. Short."
+  },
+  "widgetRecordVoiceNote": "Record a voice note",
+  "@widgetRecordVoiceNote": {
+    "description": "Home screen widget on iPhone: Control Center button that starts recording a voice note. Verb phrase."
+  },
+  "widgetSetupNoteHint": "It shows on your home screen.",
+  "@widgetSetupNoteHint": {
+    "description": "Home screen widget on Android: line under “Choose a note” in the sheet that picks the widget’s note."
+  },
+  "widgetSetupNotesTitle": "Notes widget",
+  "@widgetSetupNotesTitle": {
+    "description": "Home screen widget on Android: title of the sheet that changes what the Notes widget shows."
+  },
+  "widgetShowAllHint": "In the same order as your list",
+  "@widgetShowAllHint": {
+    "description": "Home screen widget on Android: line under “All notes” in the widget’s settings."
+  },
+  "widgetShowPinnedHint": "Only the notes you pinned",
+  "@widgetShowPinnedHint": {
+    "description": "Home screen widget on Android: line under “Pinned notes” in the widget’s settings."
+  },
+  "widgetShowTagHint": "Only the notes with that tag",
+  "@widgetShowTagHint": {
+    "description": "Home screen widget on Android: line under “Notes with a tag” in the widget’s settings. “That tag” is the one picked in the row under it. Keep it to one short line."
+  },
+  "widgetNoTags": "You have no tags yet.",
+  "@widgetNoTags": {
+    "description": "Home screen widget on Android: shown under “Notes with a tag” when there are no tags to choose."
+  },
+  "widgetNotLoaded": "Your notes will show here",
+  "@widgetNotLoaded": {
+    "description": "Home screen widget: shown until the app has been opened once since it was installed or updated, so the widget has nothing to show yet. A button that opens the app follows."
+  },
+  "widgetNoPinned": "No pinned notes",
+  "@widgetNoPinned": {
+    "description": "Home screen widget: heading when the widget shows pinned notes and none are pinned."
+  },
+  "widgetNoPinnedHint": "Pin a note to see it here.",
+  "@widgetNoPinnedHint": {
+    "description": "Home screen widget: line under “No pinned notes”."
+  },
+  "widgetNoTagged": "No notes with this tag",
+  "@widgetNoTagged": {
+    "description": "Home screen widget: heading when the widget shows one tag and no note has it. The tag's name is shown above."
+  },
+  "widgetChecked": "Checked",
+  "@widgetChecked": {
+    "description": "Home screen widget: read by screen readers after a checklist item that is checked."
+  },
+  "widgetNotChecked": "Not checked",
+  "@widgetNotChecked": {
+    "description": "Home screen widget: read by screen readers after a checklist item that is not checked."
   },
   "nativeCameraUse": "Anchor uses the camera to take pictures for your notes and your profile photo.",
   "@nativeCameraUse": {

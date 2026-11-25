@@ -1,28 +1,40 @@
 package com.zhfahim.anchor
 
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import com.zhfahim.anchor.language.LanguageSettingsPlugin
 import com.zhfahim.anchor.photos.PhotoConverterPlugin
 import com.zhfahim.anchor.share.ShareFolderPlugin
-import com.zhfahim.anchor.widget.NotesWidgetProvider
+import com.zhfahim.anchor.widget.WidgetStore
+import com.zhfahim.anchor.widget.WidgetsPlugin
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private var lastConfiguration: Configuration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        attachWidgetNoteUri(intent)
+        // A widget's link opens once. Android brings back a killed app, or one reopened from Recents, with the
+        // intent that first started it, which would start that recording or new note again.
+        val isRestored = savedInstanceState != null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (isRestored && intent.action == HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION) {
+            intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this, MainActivity::class.java)
+        }
         super.onCreate(savedInstanceState)
+        lastConfiguration = Configuration(resources.configuration)
         preferFastestRefreshRate()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        attachWidgetNoteUri(intent)
-        super.onNewIntent(intent)
+    // Widgets draw their words and, before Android 12, their colors when they update.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        val changes = lastConfiguration?.diff(newConfig) ?: 0
+        lastConfiguration = Configuration(newConfig)
+        super.onConfigurationChanged(newConfig)
+        if (changes and (ActivityInfo.CONFIG_LOCALE or ActivityInfo.CONFIG_UI_MODE) != 0) WidgetStore.reload(this)
     }
 
     // SystemNavigator.pop moves the app to the background.
@@ -33,6 +45,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(PhotoConverterPlugin())
         flutterEngine.plugins.add(LanguageSettingsPlugin())
         flutterEngine.plugins.add(ShareFolderPlugin(listens = true))
+        flutterEngine.plugins.add(WidgetsPlugin())
     }
 
     private fun preferFastestRefreshRate() {
@@ -45,13 +58,5 @@ class MainActivity : FlutterActivity() {
             .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
             .maxByOrNull { it.refreshRate } ?: return
         window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
-    }
-
-    // home_widget reads the launch target only from the intent's data URI.
-    private fun attachWidgetNoteUri(intent: Intent?) {
-        if (intent?.action != HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION) return
-        if (intent.data != null) return
-        val noteId = intent.getStringExtra(NotesWidgetProvider.EXTRA_NOTE_ID) ?: return
-        intent.data = Uri.parse("${NotesWidgetProvider.URI_SCHEME}://note/$noteId")
     }
 }

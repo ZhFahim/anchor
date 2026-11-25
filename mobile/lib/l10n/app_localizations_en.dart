@@ -2702,22 +2702,149 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nativeWidgetLabel => 'Notes';
+  String get widgetNotesName => 'Notes';
 
   @override
-  String get nativeWidgetDescription =>
-      'See your notes and start a new one from the home screen.';
+  String get widgetNotesDescription =>
+      'Your notes as cards: all of them, the pinned ones or one tag.';
 
   @override
-  String get nativeWidgetNewNote => 'New note';
+  String get widgetNoteName => 'Note';
 
   @override
-  String get nativeWidgetEmpty =>
-      'No notes yet.\nTap + to write your first one.';
+  String get widgetNoteDescription =>
+      'One note on your home screen, with a checklist you can check off.';
 
   @override
-  String get nativeWidgetSignedOut =>
-      'Sign in to Anchor\nto see your notes here.';
+  String get widgetCaptureName => 'Quick capture';
+
+  @override
+  String get widgetCaptureDescription =>
+      'Write a note, start a checklist, take a photo or record a voice note in one tap.';
+
+  @override
+  String get widgetRemindersName => 'Reminders';
+
+  @override
+  String get widgetRemindersDescription =>
+      'Your next reminders, each in its note’s color.';
+
+  @override
+  String get widgetCaptureNote => 'Note';
+
+  @override
+  String get widgetCapturePhoto => 'Photo';
+
+  @override
+  String get widgetCaptureVoice => 'Voice';
+
+  @override
+  String widgetItemsLeft(int count) {
+    return '$count left';
+  }
+
+  @override
+  String widgetItemsChecked(int count) {
+    return '$count checked';
+  }
+
+  @override
+  String widgetMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get widgetSignedOut => 'Sign in to see your notes';
+
+  @override
+  String get widgetEmpty => 'No notes yet';
+
+  @override
+  String get widgetEmptyHint => 'Tap + to write your first one.';
+
+  @override
+  String get widgetNoteGone => 'This note isn’t available';
+
+  @override
+  String get widgetPickAnotherIos => 'Touch and hold to pick another note.';
+
+  @override
+  String get widgetPickAnother => 'Tap to pick another note.';
+
+  @override
+  String get widgetViewOnly => 'View only';
+
+  @override
+  String get widgetNoReminders => 'No reminders coming up';
+
+  @override
+  String get widgetAddItem => 'Add an item';
+
+  @override
+  String get widgetShow => 'Show';
+
+  @override
+  String get widgetShowAll => 'All notes';
+
+  @override
+  String get widgetShowPinned => 'Pinned notes';
+
+  @override
+  String get widgetShowTag => 'Notes with a tag';
+
+  @override
+  String get widgetTag => 'Tag';
+
+  @override
+  String get widgetChooseNotes => 'Choose what the widget shows';
+
+  @override
+  String get widgetChooseNote => 'Choose a note';
+
+  @override
+  String get widgetTickItem => 'Check off an item';
+
+  @override
+  String get widgetNewChecklist => 'New checklist';
+
+  @override
+  String get widgetRecordVoiceNote => 'Record a voice note';
+
+  @override
+  String get widgetSetupNoteHint => 'It shows on your home screen.';
+
+  @override
+  String get widgetSetupNotesTitle => 'Notes widget';
+
+  @override
+  String get widgetShowAllHint => 'In the same order as your list';
+
+  @override
+  String get widgetShowPinnedHint => 'Only the notes you pinned';
+
+  @override
+  String get widgetShowTagHint => 'Only the notes with that tag';
+
+  @override
+  String get widgetNoTags => 'You have no tags yet.';
+
+  @override
+  String get widgetNotLoaded => 'Your notes will show here';
+
+  @override
+  String get widgetNoPinned => 'No pinned notes';
+
+  @override
+  String get widgetNoPinnedHint => 'Pin a note to see it here.';
+
+  @override
+  String get widgetNoTagged => 'No notes with this tag';
+
+  @override
+  String get widgetChecked => 'Checked';
+
+  @override
+  String get widgetNotChecked => 'Not checked';
 
   @override
   String get nativeCameraUse =>

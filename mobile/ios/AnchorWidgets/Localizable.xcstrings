@@ -1,0 +1,870 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "widgetNotesName": {
+      "comment": "Home screen widget gallery: name of the widget that shows notes as cards. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen"
+          }
+        }
+      }
+    },
+    "widgetNotesDescription": {
+      "comment": "Home screen widget gallery: the sentence under the Notes widget’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes as cards: all of them, the pinned ones or one tag."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Notizen als Karten: alle, die angehefteten oder ein Tag."
+          }
+        }
+      }
+    },
+    "widgetNoteName": {
+      "comment": "Home screen widget gallery: name of the widget that shows one note. Also the name of the setting that picks the note. Short noun.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz"
+          }
+        }
+      }
+    },
+    "widgetNoteDescription": {
+      "comment": "Home screen widget gallery: the sentence under the Note widget’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One note on your home screen, with a checklist you can check off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken."
+          }
+        }
+      }
+    },
+    "widgetCaptureName": {
+      "comment": "Home screen widget gallery: name of the widget with buttons that start a note, checklist, photo or recording. Short noun phrase.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick capture"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellerfassung"
+          }
+        }
+      }
+    },
+    "widgetCaptureDescription": {
+      "comment": "Home screen widget gallery: the sentence under the Quick capture widget’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a note, start a checklist, take a photo or record a voice note in one tap."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen."
+          }
+        }
+      }
+    },
+    "widgetRemindersName": {
+      "comment": "Home screen widget gallery: name of the widget that lists upcoming reminders. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerungen"
+          }
+        }
+      }
+    },
+    "widgetRemindersDescription": {
+      "comment": "Home screen widget gallery: the sentence under the Reminders widget’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your next reminders, each in its note’s color."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz."
+          }
+        }
+      }
+    },
+    "widgetCaptureNote": {
+      "comment": "Home screen widget: label under the button that starts a new note. Short: a small tile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz"
+          }
+        }
+      }
+    },
+    "widgetCapturePhoto": {
+      "comment": "Home screen widget: label under the button that opens the camera for a new note. Short: a small tile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        }
+      }
+    },
+    "widgetCaptureVoice": {
+      "comment": "Home screen widget: label under the button that starts recording a voice note. Short: a small tile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme"
+          }
+        }
+      }
+    },
+    "widgetItemsLeft": {
+      "comment": "Home screen widget: how many checklist items are not ticked yet, next to the note’s title. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ left"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ offen"
+          }
+        }
+      }
+    },
+    "widgetItemsChecked": {
+      "comment": "Home screen widget: how many ticked items are folded away at the end of a checklist. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ checked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ abgehakt"
+          }
+        }
+      }
+    },
+    "widgetMore": {
+      "comment": "Home screen widget: how many more items or reminders there are than the widget shows. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ more"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ weitere"
+          }
+        }
+      }
+    },
+    "widgetSignedOut": {
+      "comment": "Home screen widget: shown when nobody is signed in to the app. A button that opens the app follows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich an, um deine Notizen zu sehen"
+          }
+        }
+      }
+    },
+    "widgetEmpty": {
+      "comment": "Home screen widget: heading shown when there are no notes to show.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notes yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Notizen"
+          }
+        }
+      }
+    },
+    "widgetEmptyHint": {
+      "comment": "Home screen widget: line under “No notes yet”. Keep the + sign: it is the button that starts a note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap + to write your first one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf +, um deine erste zu schreiben."
+          }
+        }
+      }
+    },
+    "widgetNoteGone": {
+      "comment": "Home screen widget: heading when the note the widget shows was deleted, archived or is no longer shared with the person.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This note isn’t available"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz ist nicht verfügbar"
+          }
+        }
+      }
+    },
+    "widgetPickAnotherIos": {
+      "comment": "Home screen widget on iPhone: line under “This note is gone”, telling how to edit the widget.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold to pick another note."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte gedrückt, um eine andere Notiz zu wählen."
+          }
+        }
+      }
+    },
+    "widgetViewOnly": {
+      "comment": "Home screen widget: small label on a note shared with you that you can’t change, so its checklist can’t be ticked. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View only"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ansehen"
+          }
+        }
+      }
+    },
+    "widgetNoReminders": {
+      "comment": "Home screen widget: shown when no reminder is set for the next weeks.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reminders coming up"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine anstehenden Erinnerungen"
+          }
+        }
+      }
+    },
+    "widgetAddItem": {
+      "comment": "Home screen widget: spoken label of the + button that opens the note with a new checklist item. Verb phrase.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an item"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag hinzufügen"
+          }
+        }
+      }
+    },
+    "widgetShow": {
+      "comment": "Home screen widget settings: name of the setting that picks which notes the Notes widget shows. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen"
+          }
+        }
+      }
+    },
+    "widgetShowAll": {
+      "comment": "Home screen widget settings: choice for “Show”: every note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Notizen"
+          }
+        }
+      }
+    },
+    "widgetShowPinned": {
+      "comment": "Home screen widget settings: choice for “Show”: only pinned notes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angeheftete Notizen"
+          }
+        }
+      }
+    },
+    "widgetShowTag": {
+      "comment": "Home screen widget settings: choice for “Show”: the notes with one tag, picked next.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes with a tag"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen mit einem Tag"
+          }
+        }
+      }
+    },
+    "widgetTag": {
+      "comment": "Home screen widget settings: name of the setting that picks the tag. Short noun.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        }
+      }
+    },
+    "widgetChooseNotes": {
+      "comment": "Home screen widget on iPhone: title of the settings that pick what the Notes widget shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what the widget shows"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, was das Widget zeigt"
+          }
+        }
+      }
+    },
+    "widgetChooseNote": {
+      "comment": "Home screen widget: title of the list that picks the note a widget shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz wählen"
+          }
+        }
+      }
+    },
+    "widgetTickItem": {
+      "comment": "Home screen widget on iPhone: name of the action that checks or unchecks a checklist item. Verb phrase.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check off an item"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag abhaken"
+          }
+        }
+      }
+    },
+    "widgetNewChecklist": {
+      "comment": "Home screen widget on iPhone: Control Center button that starts a note with a checklist. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New checklist"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Checkliste"
+          }
+        }
+      }
+    },
+    "widgetRecordVoiceNote": {
+      "comment": "Home screen widget on iPhone: Control Center button that starts recording a voice note. Verb phrase.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record a voice note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz aufnehmen"
+          }
+        }
+      }
+    },
+    "navNotes": {
+      "comment": "Item in the side menu and title of the main list of notes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen"
+          }
+        }
+      }
+    },
+    "groupPinned": {
+      "comment": "Heading of the pinned notes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angeheftet"
+          }
+        }
+      }
+    },
+    "noteNew": {
+      "comment": "Button that starts a new note, on the empty list and the plus button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Notiz"
+          }
+        }
+      }
+    },
+    "lineChecklist": {
+      "comment": "Line style with checkboxes; also a starter button in an empty note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklist"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkliste"
+          }
+        }
+      }
+    },
+    "voiceNote": {
+      "comment": "Name of an audio recording made in the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz"
+          }
+        }
+      }
+    },
+    "noteUntitled": {
+      "comment": "Shown for a note without a title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Titel"
+          }
+        }
+      }
+    },
+    "shareOpenApp": {
+      "comment": "Button in that sheet, beside Cancel, that opens the app to sign in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Anchor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor öffnen"
+          }
+        }
+      }
+    },
+    "commonToday": {
+      "comment": "The current day, as a date heading, on a note card or in a reminder time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        }
+      }
+    },
+    "commonTomorrow": {
+      "comment": "The next day, in a reminder time or as a quick reminder choice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgen"
+          }
+        }
+      }
+    },
+    "widgetNotLoaded": {
+      "comment": "Home screen widget: shown until the app has been opened once since it was installed or updated, so the widget has nothing to show yet. A button that opens the app follows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes will show here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Notizen erscheinen hier"
+          }
+        }
+      }
+    },
+    "widgetNoPinned": {
+      "comment": "Home screen widget: heading when the widget shows pinned notes and none are pinned.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pinned notes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine angehefteten Notizen"
+          }
+        }
+      }
+    },
+    "widgetNoPinnedHint": {
+      "comment": "Home screen widget: line under “No pinned notes”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin a note to see it here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hefte eine Notiz an, um sie hier zu sehen."
+          }
+        }
+      }
+    },
+    "widgetNoTagged": {
+      "comment": "Home screen widget: heading when the widget shows one tag and no note has it. The tag's name is shown above.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notes with this tag"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Notizen mit diesem Tag"
+          }
+        }
+      }
+    },
+    "tagEmptyHelp": {
+      "comment": "Empty-screen help when the list shows a tag that no note has yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New notes you create here get this tag."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Notizen, die du hier erstellst, bekommen dieses Tag."
+          }
+        }
+      }
+    },
+    "widgetChecked": {
+      "comment": "Home screen widget: read by screen readers after a checklist item that is checked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakt"
+          }
+        }
+      }
+    },
+    "widgetNotChecked": {
+      "comment": "Home screen widget: read by screen readers after a checklist item that is not checked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht abgehakt"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

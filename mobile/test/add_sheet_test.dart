@@ -49,6 +49,9 @@ class _FakeRecorder extends Fake implements RecordPlatform {
   Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
 
   @override
+  Stream<RecordStop> onStopped(String recorderId) => const Stream.empty();
+
+  @override
   Future<void> dispose(String recorderId) async {}
 }
 

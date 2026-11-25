@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { androidColors, androidIcon, kotlinPalettes } from "./android.mjs";
 import { dartPatterns, dartTokens, parsePath } from "./dart.mjs";
 import dtcg from "./dtcg.mjs";
 import { swiftIcons, swiftTokens } from "./swift.mjs";
@@ -420,6 +421,77 @@ out["mobile/ios/ShareExtension/AnchorIcon.swift"] = swiftIcons({
   parsePath,
   HEAD: DART_HEAD,
 });
+out["mobile/ios/AnchorWidgets/AnchorTokens.swift"] =
+  out["mobile/ios/ShareExtension/AnchorTokens.swift"];
+// The icons the home screen widgets draw, by their Swift name.
+const WIDGET_ICONS = {
+  plus: "plus",
+  pin: "pin",
+  bell: "bell",
+  bellRing: "bell-ring",
+  repeats: "repeat",
+  check: "check",
+  checkCheck: "check-check",
+  squarePen: "square-pen",
+  listChecks: "list-checks",
+  camera: "camera",
+  mic: "mic",
+  hash: "hash",
+  eye: "eye",
+  trash: "trash-2",
+  logIn: "log-in",
+  notebookPen: "notebook-pen",
+};
+const widgetIcons = {};
+for (const [name, lucideName] of Object.entries(WIDGET_ICONS)) {
+  widgetIcons[name] = await lucideNode(lucideName);
+}
+out["mobile/ios/AnchorWidgets/AnchorIcon.swift"] = swiftIcons({
+  icons: widgetIcons,
+  parsePath,
+  HEAD: DART_HEAD,
+});
+// The Android home screen widgets: colors for light and dark, note palettes,
+// and the icons they draw, white for tinting.
+const ANDROID_RES = "mobile/android/app/src/main/res";
+for (const [folder, theme] of [["values", "light"], ["values-night", "dark"]]) {
+  out[`${ANDROID_RES}/${folder}/widget_colors.xml`] = androidColors({
+    dtcg,
+    resolved,
+    theme,
+    notes: CATALOG.notes,
+    HEAD,
+  });
+}
+out["mobile/android/app/src/main/kotlin/com/zhfahim/anchor/widget/NotePalettes.kt"] =
+  kotlinPalettes({
+    notes: CATALOG.notes,
+    defaultPalette: CATALOG.backgrounds.colors[0].note,
+    HEAD,
+  });
+const ANDROID_WIDGET_ICONS = {
+  plus: "plus",
+  pin: "pin",
+  bell: "bell",
+  bell_ring: "bell-ring",
+  repeat: "repeat",
+  check_check: "check-check",
+  square_pen: "square-pen",
+  list_checks: "list-checks",
+  camera: "camera",
+  mic: "mic",
+  eye: "eye",
+  trash: "trash-2",
+  log_in: "log-in",
+  notebook_pen: "notebook-pen",
+  chevron_down: "chevron-down",
+};
+for (const [name, lucideName] of Object.entries(ANDROID_WIDGET_ICONS)) {
+  out[`${ANDROID_RES}/drawable/widget_icon_${name}.xml`] = androidIcon({
+    nodes: await lucideNode(lucideName),
+    HEAD,
+  });
+}
 out["mobile/lib/core/theme/tokens/anchor_patterns.dart"] = dartPatterns({
   set,
   HEAD: DART_HEAD,

@@ -24,4 +24,7 @@ class AppRoutes {
   // For home-widget and reminder taps: the editor opens as the only page.
   static const widgetNewNote = '/widget/note/new';
   static String widgetNote(String id) => '/widget/note/$id';
+
+  /// Shows the notes list, filtered by the `tag` query parameter.
+  static const widgetNotes = '/widget/notes';
 }

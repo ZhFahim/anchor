@@ -3,9 +3,41 @@
 <resources>
     <string name="app_name" translatable="false">Anchor Notes</string>
     <string name="widget_app_name" translatable="false">Anchor</string>
-    <string name="widget_label">Notes</string>
-    <string name="widget_description">See your notes and start a new one from the home screen.</string>
+    <string name="widget_notes_name">Notes</string>
+    <string name="widget_notes_description">Your notes as cards: all of them, the pinned ones or one tag.</string>
+    <string name="widget_note_name">Note</string>
+    <string name="widget_note_description">One note on your home screen, with a checklist you can check off.</string>
+    <string name="widget_capture_name">Quick capture</string>
+    <string name="widget_capture_description">Write a note, start a checklist, take a photo or record a voice note in one tap.</string>
+    <string name="widget_reminders_name">Reminders</string>
+    <string name="widget_reminders_description">Your next reminders, each in its note’s color.</string>
+    <string name="widget_capture_note">Note</string>
+    <string name="widget_capture_photo">Photo</string>
+    <string name="widget_capture_voice">Voice</string>
+    <string name="widget_items_left">%1$d left</string>
+    <string name="widget_items_checked">%1$d checked</string>
+    <string name="widget_more">%1$d more</string>
+    <string name="widget_signed_out">Sign in to see your notes</string>
+    <string name="widget_empty">No notes yet</string>
+    <string name="widget_empty_hint">Tap + to write your first one.</string>
+    <string name="widget_note_gone">This note isn’t available</string>
+    <string name="widget_pick_another">Tap to pick another note.</string>
+    <string name="widget_view_only">View only</string>
+    <string name="widget_no_reminders">No reminders coming up</string>
+    <string name="widget_add_item">Add an item</string>
+    <string name="widget_notes">Notes</string>
+    <string name="widget_pinned">Pinned</string>
     <string name="widget_new_note">New note</string>
-    <string name="widget_empty">No notes yet.\nTap + to write your first one.</string>
-    <string name="widget_logged_out">Sign in to Anchor\nto see your notes here.</string>
+    <string name="widget_checklist">Checklist</string>
+    <string name="widget_untitled">Untitled</string>
+    <string name="widget_open_app">Open Anchor</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_not_loaded">Your notes will show here</string>
+    <string name="widget_no_pinned">No pinned notes</string>
+    <string name="widget_no_pinned_hint">Pin a note to see it here.</string>
+    <string name="widget_no_tagged">No notes with this tag</string>
+    <string name="widget_tag_hint">New notes you create here get this tag.</string>
+    <string name="widget_checked">Checked</string>
+    <string name="widget_not_checked">Not checked</string>
 </resources>

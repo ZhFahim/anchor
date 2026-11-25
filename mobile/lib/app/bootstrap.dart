@@ -19,7 +19,7 @@ import '../core/storage/preferences_repository.dart';
 import '../core/storage/storage_keys.dart';
 import '../core/theme/display_density.dart';
 import '../core/theme/note_typography.dart';
-import '../features/home_widget/data/home_widget_payload.dart';
+import '../features/home_widget/domain/widget_links.dart';
 import '../features/reminders/presentation/notification_launch.dart';
 import '../features/settings/domain/editor_preferences.dart';
 import 'app_bootstrap.dart';
@@ -150,10 +150,10 @@ Future<String?> _notificationLaunchRoute() async {
 }
 
 Future<String?> _widgetLaunchRoute() async {
-  if (!Platform.isAndroid) return null;
+  if (!Platform.isAndroid && !Platform.isIOS) return null;
   try {
     final uri = await HomeWidget.initiallyLaunchedFromHomeWidget();
-    return homeWidgetRouteForUri(uri);
+    return widgetRouteFor(uri, nonce: DateTime.now().microsecondsSinceEpoch);
   } catch (_) {
     return null;
   }
