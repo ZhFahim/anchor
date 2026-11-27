@@ -9,9 +9,9 @@ import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_chips.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_surface.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text drawn in a box shorter than the text, so its tops or bottoms are cut.
 List<String> clippedTexts(WidgetTester tester) => [

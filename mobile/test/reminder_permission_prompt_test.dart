@@ -2,11 +2,11 @@ import 'package:anchor/core/storage/preferences_repository.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/reminders/data/notification_gateway.dart';
 import 'package:anchor/features/reminders/presentation/reminder_permission_prompt.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'reminder_permissions_test.dart' show FakeGateway;
 

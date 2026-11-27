@@ -1,8 +1,8 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/presentation/widgets/notes_bottom_bar.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Widget bar({required bool isCompact}) => MaterialApp(

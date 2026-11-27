@@ -2,9 +2,9 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/shimmer.dart';
 import 'package:anchor/features/notes/presentation/widgets/card_body.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_cards_loading.dart';
-import 'package:anchor/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:anchor/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<void> pump(
@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(

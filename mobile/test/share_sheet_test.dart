@@ -11,9 +11,9 @@ import 'package:anchor/features/notes/domain/note_share_permission.dart';
 import 'package:anchor/features/notes/domain/user_summary.dart';
 import 'package:anchor/features/notes/presentation/notes_controller.dart';
 import 'package:anchor/features/notes/presentation/widgets/share_sheet.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const me = User(id: 'me', email: 'mia@example.com', name: 'Mia Mobile');
 const leo = UserSummary(id: 'leo', name: 'Leo Novak', email: 'leo@example.com');

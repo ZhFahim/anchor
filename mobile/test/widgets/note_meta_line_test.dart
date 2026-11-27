@@ -4,10 +4,10 @@ import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/notes/domain/user_summary.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_header.dart';
 import 'package:anchor/features/notes/presentation/widgets/note_surface.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const note = Note(id: 'n1', title: 'Lisbon trip', shareIds: ['u2', 'u3']);

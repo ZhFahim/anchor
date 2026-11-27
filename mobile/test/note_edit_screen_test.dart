@@ -5,6 +5,7 @@ import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/core/storage/preferences_repository.dart';
+import 'package:anchor/core/theme/legacy_material_bridge.dart';
 import 'package:anchor/core/widgets/app_snackbar.dart';
 import 'package:anchor/core/widgets/grouped_list.dart';
 import 'package:anchor/features/notes/data/repository/note_attachments_repository.dart';
@@ -29,13 +30,12 @@ import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dart_quill_delta/dart_quill_delta.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'reminder_permissions_test.dart' show FakeGateway;
@@ -127,10 +127,9 @@ void main() {
           selectedTagFilterProvider.overrideWith(() => _TagFilter(tagFilter)),
         ],
         child: MaterialApp.router(
+          builder: (context, child) => LegacyMaterialBridge(child: child!),
           localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
             FlutterQuillLocalizations.delegate,
           ],
           routerConfig: GoRouter(

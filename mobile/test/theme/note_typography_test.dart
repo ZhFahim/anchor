@@ -7,8 +7,8 @@ import 'package:anchor/core/theme/app_typography.dart';
 import 'package:anchor/core/theme/context_extensions.dart';
 import 'package:anchor/core/theme/display_density.dart';
 import 'package:anchor/core/theme/note_typography.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 ({double ascent, double descent, int weight, bool isItalic}) _metricsOf(
   String file,

@@ -6,8 +6,8 @@ import 'package:anchor/core/widgets/app_snackbar.dart';
 import 'package:anchor/core/widgets/app_text_field.dart';
 import 'package:anchor/core/widgets/selection_bar.dart';
 import 'package:anchor/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget pageWithBottomBar([DisplayDensity density = DisplayDensity.standard]) =>
     MaterialApp(

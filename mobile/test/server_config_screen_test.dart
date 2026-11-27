@@ -7,11 +7,11 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/page_bar.dart';
 import 'package:anchor/features/server/presentation/harbor_illustration.dart';
 import 'package:anchor/features/server/presentation/server_config_screen.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<void> pumpApp(

@@ -2,8 +2,8 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/anchor_menu.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_menu.dart';
 import 'package:anchor/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 List<String> labels(String query) => findSlashItems(
   query,

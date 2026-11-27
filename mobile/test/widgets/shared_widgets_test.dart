@@ -14,13 +14,13 @@ import 'package:anchor/core/widgets/person_avatar.dart';
 import 'package:anchor/core/widgets/pressable.dart';
 import 'package:anchor/core/widgets/selection_bar.dart';
 import 'package:anchor/core/widgets/switch_row.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons_600.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget app(Widget child) => MaterialApp(
   theme: AppTheme.light(),

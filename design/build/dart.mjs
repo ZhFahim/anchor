@@ -127,7 +127,7 @@ ${fields.map((f) => `    ${f.name}: ${value(R[t].get(f.x.path))},`).join("\n")}
 
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class AnchorTokens {
 ${constants}

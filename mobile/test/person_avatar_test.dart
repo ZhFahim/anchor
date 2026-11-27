@@ -2,9 +2,9 @@ import 'package:anchor/core/network/custom_headers.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/widgets/person_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _ProxyHeaders extends CustomHeaders {
   @override

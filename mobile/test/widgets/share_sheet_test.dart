@@ -4,10 +4,11 @@ import 'package:anchor/core/widgets/pill.dart';
 import 'package:anchor/features/share_target/data/share_sheet_channel.dart';
 import 'package:anchor/features/share_target/domain/share_context.dart';
 import 'package:anchor/features/share_target/presentation/share_sheet.dart';
+import 'package:anchor/features/share_target/presentation/share_sheet_app.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _signedIn = ShareContext(
   userId: 'u1',
@@ -40,7 +41,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (home) => TextButton(
@@ -183,5 +184,23 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(saved.single.title, 'Just a title');
+  });
+
+  testWidgets('the share app opens in the phone language', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(
+      ShareSheetApp(
+        channel: ShareSheetChannel(),
+        inbox: null,
+        shareContext: _signedIn,
+        intake: intakeFromMap({'text': 'Hello'}),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Neue Notiz'), findsOneWidget);
+    final sheet = tester.element(find.byType(ShareSheet));
+    expect(MaterialLocalizations.of(sheet).copyButtonLabel, 'Kopieren');
   });
 }

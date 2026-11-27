@@ -5,9 +5,9 @@ import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/presentation/widgets/notes_bottom_bar.dart';
 import 'package:anchor/features/settings/presentation/log_viewer_screen.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUp(() async {

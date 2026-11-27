@@ -2,9 +2,9 @@ import 'package:anchor/core/session/session_expired_provider.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/sync/data/sync_compatibility.dart';
 import 'package:anchor/features/sync/presentation/sync_warning.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _signInMessage = 'Signed out. Sign in again to sync your notes.';
 

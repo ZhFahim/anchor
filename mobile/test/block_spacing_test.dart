@@ -8,9 +8,9 @@ import 'package:anchor/features/notes/presentation/editor/block_spacing.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_palette.dart';
 import 'package:anchor/features/notes/presentation/editor/list_markers.dart';
 import 'package:anchor/features/notes/presentation/editor/rich_text_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _plain = AnchorColors.light.notes['none']!;
 

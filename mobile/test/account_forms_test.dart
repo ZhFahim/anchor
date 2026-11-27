@@ -20,12 +20,12 @@ import 'package:anchor/features/auth/presentation/login_screen.dart';
 import 'package:anchor/features/auth/presentation/oidc_config_provider.dart';
 import 'package:anchor/features/auth/presentation/registration_mode_provider.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _RefusingRepository extends AuthRepository {
   _RefusingRepository(this.failure)

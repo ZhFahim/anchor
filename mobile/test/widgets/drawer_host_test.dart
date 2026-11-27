@@ -1,8 +1,8 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/notes/presentation/widgets/drawer_host.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('the page takes touches as soon as the drawer starts closing', (

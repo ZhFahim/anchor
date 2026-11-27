@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/bootstrap.dart';
 import 'app/router/app_router.dart';
 import 'core/motion/springs.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/legacy_material_bridge.dart';
 import 'features/home_widget/data/home_widget_service.dart';
 import 'features/home_widget/presentation/widget_setup_app.dart';
 import 'features/reminders/data/reminder_scheduler.dart';
@@ -19,6 +21,7 @@ import 'features/sync/data/sync_manager.dart';
 import 'l10n/l10n.dart';
 
 void main() async {
+  LucideIcons.forceCompileTimeTreeShaking();
   final bootstrap = await initializeApp();
   runApp(
     ProviderScope(
@@ -89,9 +92,10 @@ class _AnchorAppState extends ConsumerState<AnchorApp>
           ? AnimationStyle.noAnimation
           : null,
       routerConfig: router,
-      builder: (context, child) => BackdropGroup(child: child!),
+      builder: (context, child) =>
+          LegacyMaterialBridge(child: BackdropGroup(child: child!)),
       localizationsDelegates: const [
-        ...AppLocalizations.localizationsDelegates,
+        ...appLocalizationsDelegates,
         FlutterQuillLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,

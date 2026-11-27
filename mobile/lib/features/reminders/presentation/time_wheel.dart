@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/context_extensions.dart';

@@ -9,7 +9,7 @@
 
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class AnchorTokens {
   /// Dark slate: light text, primary and inverse

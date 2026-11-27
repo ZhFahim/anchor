@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/motion/haptics.dart';
@@ -227,7 +227,7 @@ class _ViewerState extends ConsumerState<_Viewer>
     final file = _files[_current.id];
     if (file == null) return;
     try {
-      if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
+      if (!await Gal.hasPermission() && !await Gal.requestPermission()) {
         if (mounted) {
           AppSnackbar.show(
             context,

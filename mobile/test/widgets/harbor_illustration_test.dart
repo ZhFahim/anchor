@@ -1,7 +1,7 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/features/server/presentation/harbor_illustration.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<void> pumpScene(

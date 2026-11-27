@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/context_extensions.dart';
@@ -58,7 +58,7 @@ class ShareSheetApp extends StatelessWidget {
       darkTheme: AppTheme.dark(density),
       themeMode: shareContext.themeMode,
       themeAnimationStyle: AnimationStyle.noAnimation,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: appLocaleFor,
       builder: (context, child) {

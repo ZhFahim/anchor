@@ -2,8 +2,8 @@ import 'package:anchor/core/theme/anchor_density.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/theme/display_density.dart';
 import 'package:anchor/core/theme/tokens/anchor_tokens.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

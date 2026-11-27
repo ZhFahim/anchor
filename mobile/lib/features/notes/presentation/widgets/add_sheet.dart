@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -138,10 +138,7 @@ class _AddSheetState extends State<_AddSheet> {
   }
 
   Future<void> _pickAudio() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: [for (final e in _audioTypes.keys) e.substring(1)],
-    );
+    final file = await FilePicker.pickFile(type: FileType.audio);
     if (file?.path == null || !mounted) return;
     final mime = _audioTypes[path.extension(file!.path!).toLowerCase()];
     if (mime == null) {

@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/pill.dart';
 import 'package:anchor/features/home_widget/data/widget_setup_channel.dart';
+import 'package:anchor/features/home_widget/presentation/widget_setup_app.dart';
 import 'package:anchor/features/home_widget/presentation/widget_setup_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:anchor/features/share_target/domain/share_context.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 String _snapshot({bool isSignedIn = true}) => jsonEncode({
   'version': 1,
@@ -180,5 +182,25 @@ void main() {
     );
     expect(chosen.left, greaterThanOrEqualTo(0));
     expect(chosen.right, lessThanOrEqualTo(393));
+  });
+
+  testWidgets('the widget setup app opens in the phone language', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(
+      WidgetSetupApp(
+        channel: WidgetSetupChannel(),
+        setup: const WidgetSetup(kind: 'note'),
+        choices: WidgetChoices.parse(_snapshot()),
+        appearance: const ShareContext(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Notiz wählen'), findsOneWidget);
+    final picker = tester.element(find.byType(WidgetNotePicker));
+    expect(MaterialLocalizations.of(picker).copyButtonLabel, 'Kopieren');
   });
 }

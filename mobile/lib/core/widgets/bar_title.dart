@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:lucide_icons_flutter/lucide_icons_500.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../motion/springs.dart';
 import '../theme/app_typography.dart';

@@ -13,9 +13,9 @@ import 'package:anchor/features/sync/data/sync_compatibility.dart';
 import 'package:anchor/features/sync/data/sync_manager.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late _Sync sync;

@@ -1,6 +1,6 @@
 import 'package:anchor/core/widgets/expanded_hit_area.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('a tap near the child lands on it; the layout keeps its size', (

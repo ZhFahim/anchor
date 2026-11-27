@@ -2,9 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/selection_ring.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The color within a few steps of [expected], as antialiasing leaves it.
 Matcher isNear(Color expected) => predicate<Color>(

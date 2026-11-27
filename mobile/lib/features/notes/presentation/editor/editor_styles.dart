@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/context_extensions.dart';

@@ -6,9 +6,9 @@ import 'package:anchor/features/notes/data/repository/note_attachments_repositor
 import 'package:anchor/features/notes/data/repository/picture_aspect_ratios.dart';
 import 'package:anchor/features/notes/domain/note_attachment.dart';
 import 'package:anchor/features/notes/presentation/widgets/picture_viewer.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAttachmentsRepository extends Mock

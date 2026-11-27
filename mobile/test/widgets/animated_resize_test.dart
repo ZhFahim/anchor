@@ -1,8 +1,8 @@
 import 'package:anchor/core/motion/animated_resize.dart';
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/reveal.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget app(Widget child, {bool reducesMotion = false}) => MaterialApp(
   theme: AppTheme.light(),

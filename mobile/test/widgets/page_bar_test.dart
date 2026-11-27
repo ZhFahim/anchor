@@ -6,9 +6,9 @@ import 'package:anchor/core/widgets/app_scaffold.dart';
 import 'package:anchor/core/widgets/bar_title.dart';
 import 'package:anchor/core/widgets/cap_height_text.dart';
 import 'package:anchor/core/widgets/page_bar.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final scroll = ScrollController();

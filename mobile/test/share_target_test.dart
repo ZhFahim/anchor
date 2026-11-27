@@ -13,8 +13,8 @@ import 'package:anchor/features/share_target/domain/share_entry.dart';
 import 'package:anchor/features/share_target/domain/share_note_content.dart';
 import 'package:anchor/features/tags/data/repository/tags_repository.dart';
 import 'package:anchor/features/tags/domain/tag.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockNotes extends Mock implements NotesRepository {}

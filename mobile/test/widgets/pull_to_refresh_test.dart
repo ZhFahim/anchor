@@ -1,9 +1,9 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/app_scaffold.dart';
 import 'package:anchor/features/notes/presentation/widgets/pull_to_refresh.dart';
-import 'package:anchor/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:anchor/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _english = lookupAppLocalizations(const Locale('en'));
 
@@ -13,7 +13,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: AppScaffold(
           title: 'Notes',
