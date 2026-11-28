@@ -1,7 +1,7 @@
 FROM node:26-alpine AS base
 
 # pnpm from its official image
-COPY --from=ghcr.io/pnpm/pnpm:12.16.1-alpine /opt/pnpm /opt/pnpm
+COPY --from=ghcr.io/pnpm/pnpm:12.23.0-alpine /opt/pnpm /opt/pnpm
 RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
 
 # Next.js on Alpine can need libc compatibility
