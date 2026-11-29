@@ -16,6 +16,18 @@
             "state": "translated",
             "value": "Notizen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筆記"
+          }
         }
       }
     },
@@ -33,6 +45,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen als Karten: alle, die angehefteten oder ein Tag."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以卡片形式显示你的笔记：全部、已置顶的，或某个标签的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以卡片形式顯示你的筆記：全部、已置頂的，或某個標籤的。"
           }
         }
       }
@@ -52,6 +76,18 @@
             "state": "translated",
             "value": "Notiz"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单条笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單則筆記"
+          }
         }
       }
     },
@@ -69,6 +105,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕上显示一条笔记，可直接勾选其中的清单。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主畫面上顯示一則筆記，可直接勾選其中的清單。"
           }
         }
       }
@@ -88,6 +136,18 @@
             "state": "translated",
             "value": "Schnellerfassung"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速記錄"
+          }
         }
       }
     },
@@ -105,6 +165,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一步写笔记、新建清单、拍照或录语音笔记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一步寫筆記、新增清單、拍照或錄語音筆記。"
           }
         }
       }
@@ -124,6 +196,18 @@
             "state": "translated",
             "value": "Erinnerungen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
         }
       }
     },
@@ -141,6 +225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你接下来的提醒，各自按笔记颜色显示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你接下來的提醒，各自依筆記顏色顯示。"
           }
         }
       }
@@ -160,6 +256,18 @@
             "state": "translated",
             "value": "Notiz"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筆記"
+          }
         }
       }
     },
@@ -177,6 +285,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
           }
         }
       }
@@ -196,6 +316,18 @@
             "state": "translated",
             "value": "Aufnahme"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音"
+          }
         }
       }
     },
@@ -213,6 +345,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ offen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩 %1$@ 项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還剩 %1$@ 項"
           }
         }
       }
@@ -232,6 +376,18 @@
             "state": "translated",
             "value": "%1$@ abgehakt"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 项已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 項已完成"
+          }
         }
       }
     },
@@ -249,6 +405,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ weitere"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %1$@ 项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還有 %1$@ 項"
           }
         }
       }
@@ -268,6 +436,18 @@
             "state": "translated",
             "value": "Melde dich an, um deine Notizen zu sehen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后查看你的笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入後查看你的筆記"
+          }
         }
       }
     },
@@ -285,6 +465,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Notizen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有筆記"
           }
         }
       }
@@ -304,6 +496,18 @@
             "state": "translated",
             "value": "Tippe auf +, um deine erste zu schreiben."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按 + 写下第一条。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點按 + 寫下第一則。"
+          }
         }
       }
     },
@@ -321,6 +525,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Notiz ist nicht verfügbar"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此笔记不可用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此筆記不可用"
           }
         }
       }
@@ -340,6 +556,18 @@
             "state": "translated",
             "value": "Halte gedrückt, um eine andere Notiz zu wählen."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按可更换其他笔记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按可更換其他筆記。"
+          }
         }
       }
     },
@@ -357,6 +585,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur ansehen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅可查看"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅可檢視"
           }
         }
       }
@@ -376,6 +616,18 @@
             "state": "translated",
             "value": "Keine anstehenden Erinnerungen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期没有提醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期沒有提醒"
+          }
         }
       }
     },
@@ -393,6 +645,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag hinzufügen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加一项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增一項"
           }
         }
       }
@@ -412,6 +676,18 @@
             "state": "translated",
             "value": "Anzeigen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示"
+          }
         }
       }
     },
@@ -429,6 +705,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Notizen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部筆記"
           }
         }
       }
@@ -448,6 +736,18 @@
             "state": "translated",
             "value": "Angeheftete Notizen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已置顶的笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已置頂的筆記"
+          }
         }
       }
     },
@@ -465,6 +765,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notizen mit einem Tag"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "某个标签的笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "某個標籤的筆記"
           }
         }
       }
@@ -484,6 +796,18 @@
             "state": "translated",
             "value": "Tag"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標籤"
+          }
         }
       }
     },
@@ -501,6 +825,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle, was das Widget zeigt"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择小组件显示的内容"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇小工具顯示的內容"
           }
         }
       }
@@ -520,6 +856,18 @@
             "state": "translated",
             "value": "Notiz wählen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一条笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇一則筆記"
+          }
         }
       }
     },
@@ -537,6 +885,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag abhaken"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "勾选一项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "勾選一項"
           }
         }
       }
@@ -556,6 +916,18 @@
             "state": "translated",
             "value": "Neue Checkliste"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建清单"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增清單"
+          }
         }
       }
     },
@@ -573,6 +945,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprachnotiz aufnehmen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制语音笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製語音筆記"
           }
         }
       }
@@ -592,6 +976,18 @@
             "state": "translated",
             "value": "Notizen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筆記"
+          }
         }
       }
     },
@@ -609,6 +1005,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Angeheftet"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已置顶"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已置頂"
           }
         }
       }
@@ -628,6 +1036,18 @@
             "state": "translated",
             "value": "Neue Notiz"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增筆記"
+          }
         }
       }
     },
@@ -645,6 +1065,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checkliste"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清单"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清單"
           }
         }
       }
@@ -664,6 +1096,18 @@
             "state": "translated",
             "value": "Sprachnotiz"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音筆記"
+          }
         }
       }
     },
@@ -681,6 +1125,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Titel"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無標題"
           }
         }
       }
@@ -700,6 +1156,18 @@
             "state": "translated",
             "value": "Anchor öffnen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Anchor"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Anchor"
+          }
         }
       }
     },
@@ -717,6 +1185,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
           }
         }
       }
@@ -736,6 +1216,18 @@
             "state": "translated",
             "value": "Morgen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
+          }
         }
       }
     },
@@ -753,6 +1245,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen erscheinen hier"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的笔记会显示在这里"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的筆記會顯示在這裡"
           }
         }
       }
@@ -772,6 +1276,18 @@
             "state": "translated",
             "value": "Keine angehefteten Notizen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有已置顶的笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有已置頂的筆記"
+          }
         }
       }
     },
@@ -789,6 +1305,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hefte eine Notiz an, um sie hier zu sehen."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶一条笔记即可在这里看到。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置頂一則筆記即可在這裡看到。"
           }
         }
       }
@@ -808,6 +1336,18 @@
             "state": "translated",
             "value": "Keine Notizen mit diesem Tag"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有带此标签的笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有帶此標籤的筆記"
+          }
         }
       }
     },
@@ -825,6 +1365,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Notizen, die du hier erstellst, bekommen dieses Tag."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在这里新建的笔记会自动带上此标签。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在這裡新增的筆記會自動帶上此標籤。"
           }
         }
       }
@@ -844,6 +1396,18 @@
             "state": "translated",
             "value": "Abgehakt"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已勾选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已勾選"
+          }
         }
       }
     },
@@ -861,6 +1425,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht abgehakt"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未勾选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未勾選"
           }
         }
       }

@@ -425,7 +425,7 @@
   "notesDeletedForever": "{count, plural, other{已永久删除 {count} 条笔记}}",
   "notesMovedToTrash": "{count, plural, other{已将 {count} 条笔记移至废纸篓}}",
   "notesRemovedFromYours": "{count, plural, other{已从你的笔记中移除 {count} 条笔记}}",
-  "notesTrashedMixed": "{moved} {removed}",
+  "notesTrashedMixed": "{moved}{removed}",
   "notesMovedToTrashPart": "{count, plural, other{已将 {count} 条笔记移至废纸篓。}}",
   "notesRemovedPart": "{count, plural, other{已从你的笔记中移除 {count} 条。}}",
   "notesRemoveSharedTitle": "要从你的笔记中移除此笔记？",

@@ -16,6 +16,18 @@
             "state": "translated",
             "value": "Neue Notiz"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建笔记"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增筆記"
+          }
         }
       }
     },
@@ -33,6 +45,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titel"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標題"
           }
         }
       }
@@ -52,6 +76,18 @@
             "state": "translated",
             "value": "Schreib los"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始书写"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始書寫"
+          }
         }
       }
     },
@@ -69,6 +105,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
           }
         }
       }
@@ -88,6 +136,18 @@
             "state": "translated",
             "value": "Speichern"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
+          }
         }
       }
     },
@@ -105,6 +165,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
           }
         }
       }
@@ -124,6 +196,18 @@
             "state": "translated",
             "value": "Melde dich bei Anchor an, um geteilte Inhalte zu speichern."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录 Anchor 以保存你共享的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入 Anchor 以儲存你共享的內容。"
+          }
         }
       }
     },
@@ -141,6 +225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hier ist nichts dabei, was Anchor speichern kann."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里没有 Anchor 可以保存的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡沒有 Anchor 可以儲存的內容。"
           }
         }
       }
@@ -180,6 +276,30 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%1$lld Dateien konnten nicht hinzugefügt werden."
+                }
+              }
+            }
+          }
+        },
+        "zh": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 个文件无法添加。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 個檔案無法新增。"
                 }
               }
             }
@@ -226,6 +346,30 @@
               }
             }
           }
+        },
+        "zh": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 个文件无法添加。Anchor 支持图片和音频。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 個檔案無法新增。Anchor 支援圖片和音訊。"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -268,6 +412,30 @@
               }
             }
           }
+        },
+        "zh": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 个文件超过 50 MB，无法添加。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 個檔案超過 50 MB，無法新增。"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -285,6 +453,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur die ersten 20 Dateien werden hinzugefügt."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅添加前 20 个文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅新增前 20 個檔案。"
           }
         }
       }
@@ -304,6 +484,18 @@
             "state": "translated",
             "value": "%1$@ entfernen"
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %1$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %1$@"
+          }
         }
       }
     },
@@ -321,6 +513,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签 %1$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標籤 %1$@"
           }
         }
       }

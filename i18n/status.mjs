@@ -167,6 +167,7 @@ for (const app of APPS) {
         errors.push(`${file}: ${key} ${problem}`);
     }
     for (const login of data["@@x-translators"] ?? []) row.translators.add(login);
+    if (data.languageName?.trim()) row.name ??= data.languageName;
     row[app.name] = { translated, total: source.size };
   }
 }
@@ -182,8 +183,11 @@ if (!isSameSet(new Set(webLocales), new Set(webFiles)))
     `web/i18n/locales.ts lists ${webLocales.join(", ")}, but web/messages has ${webFiles.join(", ")}`,
   );
 
+/** The name a translation gives its own language, else the standard one. */
 const languageName = (locale) =>
-  new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale;
+  rows.get(locale)?.name ??
+  new Intl.DisplayNames([locale], { type: "language" }).of(locale) ??
+  locale;
 const cell = (stats) =>
   stats ? `${Math.floor((100 * stats.translated) / stats.total)}%` : "";
 const missing = (row) =>

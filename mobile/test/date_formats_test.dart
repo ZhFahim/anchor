@@ -23,6 +23,22 @@ void main() {
     );
   });
 
+  test('Traditional Chinese takes the dates of a region that writes it', () {
+    String datesFor(String script, [String? region]) => dateLocaleOf(
+      Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: script,
+        countryCode: region,
+      ),
+    );
+    expect(datesFor('Hant', 'TW'), 'zh_TW');
+    expect(datesFor('Hant', 'HK'), 'zh_HK');
+    expect(datesFor('Hant', 'MO'), 'zh_HK');
+    expect(datesFor('Hant', 'US'), 'zh_TW');
+    expect(datesFor('Hant'), 'zh_TW');
+    expect(datesFor('Hans', 'HK'), 'zh');
+  });
+
   test('a language intl has no dates for uses English', () {
     expect(dateLocaleOf(const Locale('tlh')), 'en');
   });

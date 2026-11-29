@@ -16,6 +16,18 @@
             "state": "translated",
             "value": "Anchor verwendet deine Musikmediathek, um Audiodateien zu Notizen hinzuzufügen."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用你的音乐资料库为笔记添加音频文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用你的音樂資料庫為筆記加入音訊檔案。"
+          }
         }
       }
     },
@@ -33,6 +45,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet die Kamera, um Fotos für deine Notizen und dein Profilbild aufzunehmen."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用相机为你的笔记和头像拍照。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用相機為你的筆記和頭像拍照。"
           }
         }
       }
@@ -52,6 +76,18 @@
             "state": "translated",
             "value": "Anchor verbindet sich mit deinem Server, wenn er sich in deinem lokalen Netzwerk befindet."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 在你服务器处于本地网络时连接它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 在伺服器位於本地網路時連線它。"
+          }
         }
       }
     },
@@ -69,6 +105,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet das Mikrofon, um Sprachnotizen aufzunehmen."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用麦克风录制语音笔记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用麥克風錄製語音筆記。"
           }
         }
       }
@@ -88,6 +136,18 @@
             "state": "translated",
             "value": "Anchor speichert Bilder aus deinen Notizen in deiner Fotomediathek."
           }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 会将笔记中的图片保存到你的照片图库。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 會將筆記中的圖片儲存到你的照片圖庫。"
+          }
         }
       }
     },
@@ -105,6 +165,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet deine Fotomediathek, damit du Bilder zu Notizen hinzufügen und dein Profilbild auswählen kannst."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用你的照片图库为笔记添加图片，并选择头像。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor 使用你的照片圖庫為筆記加入圖片，並選擇頭像。"
           }
         }
       }

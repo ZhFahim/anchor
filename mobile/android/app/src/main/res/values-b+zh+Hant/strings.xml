@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">筆記</string>
+    <string name="widget_notes_description">以卡片形式顯示你的筆記：全部、已置頂的，或某個標籤的。</string>
+    <string name="widget_note_name">單則筆記</string>
+    <string name="widget_note_description">在主畫面上顯示一則筆記，可直接勾選其中的清單。</string>
+    <string name="widget_capture_name">快速記錄</string>
+    <string name="widget_capture_description">一步寫筆記、新增清單、拍照或錄語音筆記。</string>
+    <string name="widget_reminders_name">提醒</string>
+    <string name="widget_reminders_description">你接下來的提醒，各自依筆記顏色顯示。</string>
+    <string name="widget_capture_note">筆記</string>
+    <string name="widget_capture_photo">拍照</string>
+    <string name="widget_capture_voice">語音</string>
+    <string name="widget_items_left">還剩 %1$d 項</string>
+    <string name="widget_items_checked">%1$d 項已完成</string>
+    <string name="widget_more">還有 %1$d 項</string>
+    <string name="widget_signed_out">登入後查看你的筆記</string>
+    <string name="widget_empty">還沒有筆記</string>
+    <string name="widget_empty_hint">點按 + 寫下第一則。</string>
+    <string name="widget_note_gone">此筆記不可用</string>
+    <string name="widget_pick_another">點按可更換其他筆記。</string>
+    <string name="widget_view_only">僅可檢視</string>
+    <string name="widget_no_reminders">近期沒有提醒</string>
+    <string name="widget_add_item">新增一項</string>
+    <string name="widget_notes">筆記</string>
+    <string name="widget_pinned">已置頂</string>
+    <string name="widget_new_note">新增筆記</string>
+    <string name="widget_checklist">清單</string>
+    <string name="widget_untitled">無標題</string>
+    <string name="widget_open_app">開啟 Anchor</string>
+    <string name="widget_today">今天</string>
+    <string name="widget_tomorrow">明天</string>
+    <string name="widget_not_loaded">你的筆記會顯示在這裡</string>
+    <string name="widget_no_pinned">沒有已置頂的筆記</string>
+    <string name="widget_no_pinned_hint">置頂一則筆記即可在這裡看到。</string>
+    <string name="widget_no_tagged">沒有帶此標籤的筆記</string>
+    <string name="widget_tag_hint">你在這裡新增的筆記會自動帶上此標籤。</string>
+    <string name="widget_checked">已勾選</string>
+    <string name="widget_not_checked">未勾選</string>
+</resources>

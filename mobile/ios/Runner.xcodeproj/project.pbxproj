@@ -406,6 +406,8 @@
 			knownRegions = (
 				en,
 				de,
+				zh,
+				"zh-Hant",
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;

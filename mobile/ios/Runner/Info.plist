@@ -10,6 +10,8 @@
 		<array>
 			<string>en</string>
 			<string>de</string>
+			<string>zh</string>
+			<string>zh-Hant</string>
 		</array>
 		<key>CFBundleDisplayName</key>
 		<string>Anchor Notes</string>
