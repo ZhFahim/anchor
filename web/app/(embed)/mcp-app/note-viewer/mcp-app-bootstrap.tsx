@@ -56,7 +56,12 @@ export function McpAppBootstrap() {
         send({
           jsonrpc: "2.0",
           id: data.id,
-          result: { ready: true, name: "anchor-note-viewer" },
+          result: {
+            ready: true,
+            name: "anchor-note-viewer",
+            protocolVersion: "2025-06-18",
+            appInfo: { name: "anchor-note-viewer", version: "1.0.0" },
+          },
         });
         refresh();
         return;
@@ -66,6 +71,7 @@ export function McpAppBootstrap() {
         if (typeof pushed?.noteId === "string") {
           noteIdRef.current = pushed.noteId;
           versionRef.current = null;
+          setError(false);
           refresh();
         }
         return;
@@ -81,6 +87,7 @@ export function McpAppBootstrap() {
         if (typeof noteId === "string") {
           noteIdRef.current = noteId;
           versionRef.current = null;
+          setError(false);
           refresh();
         }
         return;
@@ -100,13 +107,13 @@ export function McpAppBootstrap() {
             return;
           }
           versionRef.current = structured.version ?? null;
+          setError(false);
           setNote(structured as NotePayload);
         }
       }
     };
 
     window.addEventListener("message", onMessage);
-    call("ui/initialize", { version: "1" });
     // Poll so the viewer tracks server-side changes without a manual refresh.
     const timer = setInterval(refresh, 4000);
     return () => {

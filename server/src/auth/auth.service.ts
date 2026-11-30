@@ -269,7 +269,7 @@ export class AuthService {
       data: { expiresAt: reuseUntil },
     });
 
-    return tokens;
+    return { ...tokens, userId: storedToken.user.id };
   }
 
   async revokeRefreshToken(refreshToken?: string): Promise<void> {

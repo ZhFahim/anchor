@@ -67,7 +67,10 @@ export class AdminService {
   }
 
   async updateMcpSettings(enabled: boolean) {
-    await this.mcpEnableService.setEnabled(enabled);
+    // Don't write a dormant value when the env var pins the state.
+    if (!this.mcpEnableService.isEnvLocked()) {
+      await this.mcpEnableService.setEnabled(enabled);
+    }
     return {
       enabled: await this.mcpEnableService.isEnabled(),
       isLocked: this.mcpEnableService.isEnvLocked(),

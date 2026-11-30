@@ -35,7 +35,8 @@ export const StorageConfig = registerAs('storage', () => {
 
 export const McpConfig = registerAs('mcp', () => ({
   enabled: process.env.MCP_ENABLED === 'true',
-  publicUrl: process.env.MCP_PUBLIC_URL?.trim() || undefined,
+  publicUrl:
+    process.env.MCP_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined,
 }));
 
 export const configurations = [

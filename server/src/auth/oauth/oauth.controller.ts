@@ -5,19 +5,21 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
+  Inject,
   Post,
   Query,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { OAuthMetadataService } from './oauth-metadata.service';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthClientService, isValidRedirectUri } from './oauth-client.service';
 import { OAuthAuthorizeService } from './oauth-authorize.service';
 import { OAuthSessionGuard } from './oauth-session.guard';
 import { McpEnabledGuard } from '../../mcp/mcp-enabled.guard';
+import { AppConfig } from '../../config/configuration';
 import { SlidingWindowRateLimiter } from '../../common/rate-limit/sliding-window.util';
 
 const DCR_WINDOW_MS = 60_000;
@@ -54,10 +56,11 @@ export class OAuthController {
   });
 
   constructor(
-    private readonly metadata: OAuthMetadataService,
     private readonly tokenService: OAuthTokenService,
     private readonly clients: OAuthClientService,
     private readonly authorizeService: OAuthAuthorizeService,
+    @Inject(AppConfig.KEY)
+    private readonly appConfig: ConfigType<typeof AppConfig>,
   ) {}
 
   // Dynamic client registration (RFC 7591): no auth required — clients are
@@ -124,7 +127,12 @@ export class OAuthController {
   ) {
     const user = (req as unknown as { user?: { id: string } }).user;
     if (!user) {
-      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      // A browser navigation without a session should land on the login page.
+      const returnTo = encodeURIComponent(
+        `${this.appConfig.appUrl}${req.originalUrl}`,
+      );
+      res.redirect(302, `${this.appConfig.appUrl}/login?returnTo=${returnTo}`);
+      return;
     }
 
     const result = await this.authorizeService.authorize(
