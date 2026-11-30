@@ -69,6 +69,21 @@ export function McpAppBootstrap() {
         }
         return;
       }
+      if (data.method === "ui/notifications/tool-input" && data.params) {
+        // The host forwards tool inputs to the app; capture the note id from
+        // note_get so the viewer follows whatever note the host is showing.
+        const args = data.params.input ?? data.params.arguments ?? {};
+        const noteId =
+          args && typeof args === "object"
+            ? (args as { noteId?: unknown }).noteId
+            : undefined;
+        if (typeof noteId === "string") {
+          noteIdRef.current = noteId;
+          versionRef.current = null;
+          refresh();
+        }
+        return;
+      }
       if (data.id && data.method === undefined && data.result) {
         const structured = data.result?.structuredContent;
         if (structured && (structured.content || structured.id)) {
