@@ -5,6 +5,7 @@ import { SessionCookieService } from './session-cookie.service';
 describe('SessionCookieService', () => {
   const service = new SessionCookieService(
     new JwtService({ secret: 'test-secret' }),
+    { appUrl: 'http://localhost:3000' } as never,
   );
 
   it('signs and verifies a session token', () => {
@@ -32,6 +33,13 @@ describe('SessionCookieService', () => {
   it('returns null when there is no session cookie', () => {
     const req = {
       headers: { cookie: 'other=1' },
+    } as unknown as Parameters<typeof service.extract>[0];
+    expect(service.extract(req)).toBeNull();
+  });
+
+  it('returns null on malformed percent-encoding instead of throwing', () => {
+    const req = {
+      headers: { cookie: 'anchor_session=%E0%A4%A' },
     } as unknown as Parameters<typeof service.extract>[0];
     expect(service.extract(req)).toBeNull();
   });

@@ -35,7 +35,7 @@ describe('MCP Apps note-viewer resource', () => {
       .mockResolvedValue(new Response(html, { status: 200 }));
 
     const result = await noteViewerResource.load(user, UI_VIEWER_URI, {
-      baseUrl: 'https://notes.example.com',
+      internalBaseUrl: 'https://notes.example.com',
     } as never);
     const text = (result.contents[0] as { text: string }).text;
     expect(text).toContain('SSR viewer');

@@ -28,7 +28,7 @@ import { OAuthAuthorizeService } from './oauth/oauth-authorize.service';
 import { OAuthTokenService } from './oauth/oauth-token.service';
 import { OAuthSessionGuard } from './oauth/oauth-session.guard';
 import { SessionCookieService } from './session-cookie.service';
-import { McpEnableService } from '../mcp/mcp-enable.service';
+import { McpEnableModule } from '../mcp/mcp-enable.module';
 import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
 
 @Module({
@@ -45,6 +45,7 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
     SettingsModule,
     PrismaModule,
     UserDeletionModule,
+    McpEnableModule,
   ],
   controllers: [
     AuthController,
@@ -70,7 +71,6 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
     OAuthTokenService,
     OAuthSessionGuard,
     SessionCookieService,
-    McpEnableService,
     McpEnabledGuard,
   ],
   exports: [

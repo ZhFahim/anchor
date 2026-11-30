@@ -55,6 +55,8 @@ export class McpAuthGuard implements CanActivate {
     private readonly mcpEnable: McpEnableService,
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
+    @Inject(McpConfig.KEY)
+    private readonly mcpConfig: ConfigType<typeof McpConfig>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -67,7 +69,8 @@ export class McpAuthGuard implements CanActivate {
     }
 
     const token = bearerToken(req);
-    const challenge = `Bearer resource_metadata="${this.appConfig.appUrl}/.well-known/oauth-protected-resource"`;
+    const publicUrl = this.mcpConfig.publicUrl ?? this.appConfig.appUrl;
+    const challenge = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource"`;
 
     if (!token) {
       res.setHeader('WWW-Authenticate', challenge);
@@ -133,6 +136,7 @@ export class McpController {
         attachments: this.attachments,
         tags: this.tags,
         baseUrl: this.mcpConfig.publicUrl ?? this.appConfig.appUrl,
+        internalBaseUrl: this.appConfig.appUrl,
       },
       tools,
       (rec) => this.audit.record(rec),

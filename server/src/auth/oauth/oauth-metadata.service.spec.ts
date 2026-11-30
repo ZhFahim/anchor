@@ -2,9 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { OAuthMetadataService } from './oauth-metadata.service';
 
 describe('OAuthMetadataService', () => {
-  const service = new OAuthMetadataService({
-    appUrl: 'https://notes.example.com',
-  } as never);
+  const service = new OAuthMetadataService(
+    {
+      appUrl: 'https://notes.example.com',
+    } as never,
+    { publicUrl: undefined } as never,
+  );
 
   it('advertises only endpoints that exist', () => {
     const m = service.serverMetadata();

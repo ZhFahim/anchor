@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { AppConfig } from '../../config/configuration';
+import { AppConfig, McpConfig } from '../../config/configuration';
 
 /**
  * OAuth 2.1 authorization-server discovery metadata (RFC 8414) and
@@ -15,10 +15,13 @@ export class OAuthMetadataService {
   constructor(
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
+    @Inject(McpConfig.KEY)
+    private readonly mcpConfig: ConfigType<typeof McpConfig>,
   ) {}
 
+  /** The issuer external clients address; MCP_PUBLIC_URL overrides APP_URL. */
   private get issuer(): string {
-    return this.appConfig.appUrl;
+    return this.mcpConfig.publicUrl ?? this.appConfig.appUrl;
   }
 
   private endpoints() {

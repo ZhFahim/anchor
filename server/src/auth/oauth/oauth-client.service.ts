@@ -26,12 +26,15 @@ const hashMatches = (storedHex: string, presented: string): boolean => {
 /**
  * Accepts only http(s) URLs without a fragment. Fragments would break the
  * code/state query-string append done at the end of the consent flow, and
- * dangerous schemes (`javascript:`, `data:`, …) must be rejected.
+ * dangerous schemes (`javascript:`, `data:`, …) must be rejected. Custom
+ * schemes (`cursor://`, `vscode://`) are rejected for now; native clients can
+ * use a loopback redirect (RFC 8252).
  */
 export const isValidRedirectUri = (uri: string): boolean => {
   try {
     const parsed = new URL(uri);
-    if (parsed.hash) return false;
+    // Reject any fragment; `new URL('https://x/#').hash` is "" so check the raw.
+    if (uri.includes('#')) return false;
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;

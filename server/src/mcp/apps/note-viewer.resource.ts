@@ -48,7 +48,7 @@ export const noteViewerResource: McpResource_ = {
     'Interactive note viewer UI (MCP App). Rendered by the Anchor web app; fetches note content via note_render.',
   mimeType: 'text/html',
   async load(_user, _uri, services): Promise<ReadResourceResult> {
-    const html = await fetchViewerHtml(services.baseUrl);
+    const html = await fetchViewerHtml(services.internalBaseUrl);
     return {
       contents: [{ uri: UI_VIEWER_URI, mimeType: 'text/html', text: html }],
     };

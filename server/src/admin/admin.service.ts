@@ -68,7 +68,10 @@ export class AdminService {
 
   async updateMcpSettings(enabled: boolean) {
     await this.mcpEnableService.setEnabled(enabled);
-    return { enabled };
+    return {
+      enabled: await this.mcpEnableService.isEnabled(),
+      isLocked: this.mcpEnableService.isEnvLocked(),
+    };
   }
 
   async findUsers(

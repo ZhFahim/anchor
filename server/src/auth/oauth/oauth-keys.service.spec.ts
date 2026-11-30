@@ -21,6 +21,7 @@ describe('OAuthKeysService', () => {
       {
         appUrl: 'https://notes.example.com',
       } as never,
+      { publicUrl: undefined } as never,
     );
 
   it('issues and verifies a scope-bound RS256 access token', async () => {

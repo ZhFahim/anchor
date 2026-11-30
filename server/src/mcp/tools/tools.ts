@@ -42,8 +42,10 @@ export interface McpServices {
   history: NoteHistoryService;
   attachments: NoteAttachmentsService;
   tags: TagsService;
-  /** Public base URL of the Anchor server (for building download/upload URLs). */
+  /** Public base URL clients use (attachment URLs, etc.). */
   baseUrl: string;
+  /** Base URL the server uses to reach the web app (e.g. the SSR viewer). */
+  internalBaseUrl: string;
 }
 export interface ToolResult {
   content: Array<{ type: 'text'; text: string }>;

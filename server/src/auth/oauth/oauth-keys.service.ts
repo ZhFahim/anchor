@@ -10,7 +10,7 @@ import {
   type JWK,
 } from 'jose';
 import { PrismaService } from '../../prisma/prisma.service';
-import { AppConfig } from '../../config/configuration';
+import { AppConfig, McpConfig } from '../../config/configuration';
 
 const SETTINGS_KEY = 'oauth_jwks';
 const ACCESS_TOKEN_TTL = '15m';
@@ -47,7 +47,14 @@ export class OAuthKeysService implements OnModuleInit {
     private readonly prisma: PrismaService,
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
+    @Inject(McpConfig.KEY)
+    private readonly mcpConfig: ConfigType<typeof McpConfig>,
   ) {}
+
+  /** The issuer external clients address; MCP_PUBLIC_URL overrides APP_URL. */
+  private get issuer(): string {
+    return this.mcpConfig.publicUrl ?? this.appConfig.appUrl;
+  }
 
   async onModuleInit(): Promise<void> {
     await this.ensureLoaded();
@@ -126,7 +133,7 @@ export class OAuthKeysService implements OnModuleInit {
     })
       .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: this.kid })
       .setSubject(claims.sub)
-      .setIssuer(this.appConfig.appUrl)
+      .setIssuer(this.issuer)
       .setIssuedAt()
       .setExpirationTime(ACCESS_TOKEN_TTL)
       .sign(this.privateKey);
@@ -141,7 +148,7 @@ export class OAuthKeysService implements OnModuleInit {
     try {
       const { payload } = await jwtVerify(token, this.publicKey, {
         algorithms: ['RS256'],
-        issuer: this.appConfig.appUrl,
+        issuer: this.issuer,
       });
       const scope = payload.scope === 'read-write' ? 'read-write' : 'read-only';
       if (typeof payload.sub !== 'string' || !payload.sub) return null;
