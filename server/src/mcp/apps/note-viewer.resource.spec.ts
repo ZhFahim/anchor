@@ -5,7 +5,6 @@ import {
   mcpAppsResources,
   fetchViewerHtml,
   clearViewerCache,
-  viewerCspMeta,
   UI_VIEWER_URI,
 } from './note-viewer.resource';
 import type { McpUserContext } from '../mcp-auth.context';
@@ -22,14 +21,14 @@ describe('MCP Apps note-viewer resource', () => {
     vi.restoreAllMocks();
   });
 
-  it('is registered under the ui:// scheme and text/html mime', () => {
+  it('is registered under the ui:// scheme and MCP Apps mime type', () => {
     expect(Object.keys(mcpAppsResources)).toContain('anchor-note-viewer');
     expect(noteViewerResource.uri).toBe(UI_VIEWER_URI);
     expect(noteViewerResource.uri.startsWith('ui://')).toBe(true);
-    expect(noteViewerResource.mimeType).toBe('text/html');
+    expect(noteViewerResource.mimeType).toBe('text/html;profile=mcp-app');
   });
 
-  it('serves the SSR viewer HTML fetched from the web app', async () => {
+  it('serves the SSR viewer HTML with the app mime type and CSP meta', async () => {
     const html = '<!doctype html><html><body>SSR viewer</body></html>';
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -39,17 +38,28 @@ describe('MCP Apps note-viewer resource', () => {
       internalBaseUrl: 'https://notes.example.com',
       baseUrl: 'https://notes.example.com',
     } as never);
-    const text = (result.contents[0] as { text: string }).text;
-    expect(text).toContain('SSR viewer');
+    const content = result.contents[0] as unknown as {
+      text: string;
+      mimeType: string;
+      _meta: { ui: { csp: { resourceDomains: string[] } } };
+    };
+    expect(content.text).toContain('SSR viewer');
+    expect(content.mimeType).toBe('text/html;profile=mcp-app');
+    expect(content._meta.ui.csp.resourceDomains).toEqual([
+      'https://notes.example.com',
+    ]);
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://notes.example.com/mcp-app/note-viewer',
       expect.anything(),
     );
   });
 
-  it('rewrites relative /_next/ asset URLs to the public base', async () => {
+  it('rewrites /_next/ asset paths and injects a base href', async () => {
     const html =
-      '<script src="/_next/static/chunks/main.js"></script><link rel="stylesheet" href="/_next/static/css/app.css">';
+      '<!doctype html><html><head></head><body>' +
+      '<script src="/_next/static/chunks/main.js"></script>' +
+      '<script>self.__next_f.push([1,"/_next/static/chunks/x.js"])</script>' +
+      '</body></html>';
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(html, { status: 200 }),
     );
@@ -58,20 +68,13 @@ describe('MCP Apps note-viewer resource', () => {
       'http://127.0.0.1:3000',
       'https://notes.example.com',
     );
+    expect(out).toContain('<base href="https://notes.example.com/">');
     expect(out).toContain(
       'src="https://notes.example.com/_next/static/chunks/main.js"',
     );
     expect(out).toContain(
-      'href="https://notes.example.com/_next/static/css/app.css"',
+      'self.__next_f.push([1,"https://notes.example.com/_next/static/chunks/x.js"])',
     );
-  });
-
-  it('declares the public origin in the CSP metadata', () => {
-    expect(viewerCspMeta('https://notes.example.com')).toEqual({
-      _meta: {
-        ui: { csp: { resourceDomains: ['https://notes.example.com'] } },
-      },
-    });
   });
 
   it('throws when the viewer route is unavailable', async () => {
