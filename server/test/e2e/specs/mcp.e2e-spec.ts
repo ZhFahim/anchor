@@ -339,4 +339,38 @@ describe('OAuth 2.1 authorization server', () => {
       .expect(302);
     expect(decide.headers.location).toContain('error=access_denied');
   });
+
+  it('authorizes via the browser session cookie (no Authorization header)', async () => {
+    await enableMcp(ctx);
+
+    // Log in with a password and capture the session cookie.
+    const login = await request(ctx.http)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'password-123' })
+      .expect(200);
+    const setCookie = login.headers['set-cookie'] as unknown as string[];
+    const cookie = setCookie
+      .map((c) => c.split(';')[0])
+      .find((c) => c.startsWith('anchor_session='));
+    expect(cookie).toBeTruthy();
+
+    const { challenge } = pkce();
+    const dcr = await request(ctx.http)
+      .post('/api/oauth/register')
+      .send({ redirect_uris: ['https://app.example/cb'] })
+      .expect(201);
+    const { client_id: clientId } = bodyOf<DcrResponse>(dcr);
+
+    // The consent screen is reachable with only the cookie.
+    const authorize = await request(ctx.http)
+      .get('/api/oauth/authorize')
+      .query({
+        client_id: clientId,
+        redirect_uri: 'https://app.example/cb',
+        code_challenge: challenge,
+      })
+      .set('Cookie', cookie ?? '')
+      .expect(200);
+    expect(authorize.text).toContain('would like to access');
+  });
 });

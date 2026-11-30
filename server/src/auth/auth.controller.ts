@@ -7,6 +7,7 @@ import {
   Body,
   HttpCode,
   HttpStatus,
+  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -14,8 +15,10 @@ import {
   MaxFileSizeValidator,
   FileTypeValidator,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
+import { SessionCookieService } from './session-cookie.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -31,7 +34,10 @@ import type { User } from 'src/generated/prisma/client';
 
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessionCookie: SessionCookieService,
+  ) {}
 
   @Get('registration-mode')
   getRegistrationMode() {
@@ -39,14 +45,27 @@ export class AuthController {
   }
 
   @Post('register')
-  register(@Body() registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
+  async register(
+    @Body() registerDto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.register(registerDto);
+    // Only set a session when the account is active (not pending approval).
+    if ('access_token' in result) {
+      this.sessionCookie.set(res, result.user.id);
+    }
+    return result;
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(loginDto);
+    this.sessionCookie.set(res, result.user.id);
+    return result;
   }
 
   @HttpCode(HttpStatus.OK)
@@ -57,7 +76,11 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(@Body() logoutDto: LogoutDto): Promise<void> {
+  async logout(
+    @Body() logoutDto: LogoutDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    this.sessionCookie.clear(res);
     return this.authService.revokeRefreshToken(logoutDto.refreshToken);
   }
 

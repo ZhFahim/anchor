@@ -26,6 +26,8 @@ import { OAuthCodeStore } from './oauth/oauth-code.store';
 import { OAuthClientService } from './oauth/oauth-client.service';
 import { OAuthAuthorizeService } from './oauth/oauth-authorize.service';
 import { OAuthTokenService } from './oauth/oauth-token.service';
+import { OAuthSessionGuard } from './oauth/oauth-session.guard';
+import { SessionCookieService } from './session-cookie.service';
 import { McpEnableService } from '../mcp/mcp-enable.service';
 import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
 
@@ -66,6 +68,8 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
     OAuthClientService,
     OAuthAuthorizeService,
     OAuthTokenService,
+    OAuthSessionGuard,
+    SessionCookieService,
     McpEnableService,
     McpEnabledGuard,
   ],

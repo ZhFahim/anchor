@@ -16,7 +16,7 @@ import { OAuthMetadataService } from './oauth-metadata.service';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthClientService, isValidRedirectUri } from './oauth-client.service';
 import { OAuthAuthorizeService } from './oauth-authorize.service';
-import { AuthGuard } from '../auth.guard';
+import { OAuthSessionGuard } from './oauth-session.guard';
 import { McpEnabledGuard } from '../../mcp/mcp-enabled.guard';
 import { SlidingWindowRateLimiter } from '../../common/rate-limit/sliding-window.util';
 
@@ -110,7 +110,7 @@ export class OAuthController {
   }
 
   @Get('authorize')
-  @UseGuards(AuthGuard)
+  @UseGuards(OAuthSessionGuard)
   async authorize(
     @Req() req: Request,
     @Res() res: Response,
@@ -151,7 +151,7 @@ export class OAuthController {
   }
 
   @Post('authorize')
-  @UseGuards(AuthGuard)
+  @UseGuards(OAuthSessionGuard)
   decide(
     @Req() req: Request,
     @Res() res: Response,

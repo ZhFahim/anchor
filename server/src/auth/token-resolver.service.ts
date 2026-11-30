@@ -63,8 +63,12 @@ export class TokenResolverService {
 
   private async resolveUserFromJwt(token: string): Promise<AuthUser | null> {
     try {
-      const payload = this.jwtService.verify<{ sub?: string }>(token);
+      const payload = this.jwtService.verify<{ sub?: string; kind?: string }>(
+        token,
+      );
 
+      // Session cookies are browser credentials, not bearer access tokens.
+      if (payload?.kind === 'session') return null;
       if (typeof payload?.sub !== 'string' || !payload.sub) {
         return null;
       }
