@@ -67,6 +67,7 @@ const TOOLS: Tool[] = [
     },
     async execute(input) {
       const noteId = typeof input.noteId === "string" ? input.noteId : "";
+      if (!noteId) throw new Error("noteId is required");
       const note = await getNote(noteId);
       return {
         id: note.id,
@@ -103,7 +104,9 @@ function register(tools: Tool[], signal: AbortSignal): void {
   const modelContext = document.modelContext ?? navigator.modelContext;
   if (!modelContext) return;
   for (const tool of tools) {
-    void modelContext.registerTool(toModelContextTool(tool), { signal });
+    void modelContext
+      .registerTool(toModelContextTool(tool), { signal })
+      .catch(() => {});
   }
 }
 
@@ -126,5 +129,6 @@ export type {
   ModelContextTool,
   ModelContextToolAnnotations,
 } from "./types";
+export { WebMcpRegistrar } from "./webmcp-registrar";
 /** For tests: the tool catalogue (name -> schema) without registration. */
 export { TOOLS as webmcpToolCatalog };

@@ -951,5 +951,6 @@
   "adminMcpOff": "Aus — KI-Clients können sich nicht verbinden.",
   "adminMcpSaved": "MCP-Einstellungen aktualisiert",
   "adminMcpSaveFailed": "Die MCP-Einstellungen konnten nicht aktualisiert werden",
-  "adminMcpLoadFailed": "Die MCP-Einstellungen konnten nicht geladen werden"
+  "adminMcpLoadFailed": "Die MCP-Einstellungen konnten nicht geladen werden",
+  "adminMcpLocked": "Wird durch <code>{variable}</code> auf dem Server festgelegt. Entferne sie dort, um dies hier zu ändern."
 }

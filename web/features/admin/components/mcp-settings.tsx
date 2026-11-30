@@ -16,6 +16,9 @@ import {
 import { useRetry } from "@/lib/hooks/use-retry";
 import { getMcpSettings, updateMcpSettings } from "../api";
 import { adminKeys } from "../queries";
+import { LockNote } from "./admin-parts";
+
+const code = (chunks: React.ReactNode) => <code>{chunks}</code>;
 
 export function McpSettings({ hidden }: { hidden?: boolean }) {
   const t = useTranslations();
@@ -26,6 +29,7 @@ export function McpSettings({ hidden }: { hidden?: boolean }) {
   });
   const retry = useRetry(settings.refetch);
   const [saveState, setSaveState] = useSaveStatus();
+  const locked = !!settings.data?.isLocked;
 
   const toggle = useMutation({
     mutationFn: (enabled: boolean) => updateMcpSettings({ enabled }),
@@ -49,6 +53,11 @@ export function McpSettings({ hidden }: { hidden?: boolean }) {
         description={t("adminMcpHelp")}
         saved={<SaveStatus state={saveState} />}
       />
+      {locked && (
+        <LockNote>
+          {t.rich("adminMcpLocked", { variable: "MCP_ENABLED", code })}
+        </LockNote>
+      )}
       {(settings.isError && !settings.data) || retry.isRetrying ? (
         <LoadFailedRow
           message={t("adminMcpLoadFailed")}
@@ -67,7 +76,7 @@ export function McpSettings({ hidden }: { hidden?: boolean }) {
             <Switch
               checked={settings.data?.enabled ?? false}
               aria-label={t("adminMcpLabel")}
-              disabled={toggle.isPending}
+              disabled={toggle.isPending || locked}
               onCheckedChange={(on) => toggle.mutate(on)}
             />
           </Row>

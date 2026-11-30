@@ -82,6 +82,7 @@ export interface UpdateOidcSettingsDto {
 
 export interface McpSettings {
   enabled: boolean;
+  isLocked: boolean;
 }
 
 export interface UpdateMcpSettingsDto {

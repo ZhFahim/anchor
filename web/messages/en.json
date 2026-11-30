@@ -4397,5 +4397,9 @@
   "adminMcpLoadFailed": "Couldn’t load MCP settings",
   "@adminMcpLoadFailed": {
     "description": "Error message when the MCP settings couldn't be loaded, with a Try again button."
+  },
+  "adminMcpLocked": "Set by <code>{variable}</code> on the server. Remove it there to change this here.",
+  "@adminMcpLocked": {
+    "description": "Note shown when the MCP server on/off switch is locked by an environment variable."
   }
 }
