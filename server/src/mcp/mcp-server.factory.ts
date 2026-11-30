@@ -5,7 +5,11 @@ import { tools as registeredTools } from './tools/tools';
 import type { McpServices, ToolResult } from './tools/tools';
 import { getMcpUser, type McpUserContext } from './mcp-auth.context';
 import { mcpResources } from './resources/resources';
-import { mcpAppsResources } from './apps/note-viewer.resource';
+import {
+  mcpAppsResources,
+  UI_VIEWER_URI,
+  viewerCspMeta,
+} from './apps/note-viewer.resource';
 import { mcpPrompts } from './prompts/prompts';
 import type { McpAuditRecord } from './mcp-audit.service';
 
@@ -47,6 +51,10 @@ export function createMcpServer(
     const metadata = {
       description: resource.description,
       mimeType: resource.mimeType,
+      // Declare the asset origins the embedded viewer may load from.
+      ...(resource.uri === UI_VIEWER_URI
+        ? viewerCspMeta(services.baseUrl)
+        : {}),
     };
     // A URI with `{var}` placeholders must be registered as a ResourceTemplate
     // so templated reads (anchor://notes/<id>) resolve; a literal string is

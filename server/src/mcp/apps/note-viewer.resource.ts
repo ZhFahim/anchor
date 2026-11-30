@@ -23,9 +23,41 @@ export function clearViewerCache(): void {
   cached = null;
 }
 
-/** Fetch (and cache) the SSR viewer HTML from the web app. */
-export async function fetchViewerHtml(baseUrl: string): Promise<string> {
-  const base = (baseUrl || '').replace(/\/+$/, '');
+const originOf = (url: string): string => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url;
+  }
+};
+
+/** Rewrite relative /_next/ asset URLs to the public origin so they resolve. */
+const rewriteAssetUrls = (html: string, publicBase: string): string =>
+  html.replace(/((?:src|href)=")\/_next\//g, `$1${publicBase}/_next/`);
+
+/**
+ * The MCP Apps CSP declaration: which origins the embedded viewer may load its
+ * Next.js bundles from. The host uses this to configure the iframe's sandbox.
+ */
+export function viewerCspMeta(publicBaseUrl: string): {
+  _meta: { ui: { csp: { resourceDomains: string[] } } };
+} {
+  return {
+    _meta: {
+      ui: { csp: { resourceDomains: [originOf(publicBaseUrl)] } },
+    },
+  };
+}
+
+/**
+ * Fetch (and cache) the SSR viewer HTML from the web app, rewriting its
+ * relative asset URLs to the public base so they load inside the host's iframe.
+ */
+export async function fetchViewerHtml(
+  internalBaseUrl: string,
+  publicBaseUrl: string,
+): Promise<string> {
+  const base = (internalBaseUrl || '').replace(/\/+$/, '');
   const now = Date.now();
   if (cached && cached.baseUrl === base && now - cached.at < CACHE_TTL_MS) {
     return cached.html;
@@ -36,7 +68,11 @@ export async function fetchViewerHtml(baseUrl: string): Promise<string> {
   if (!res.ok) {
     throw new Error(`viewer route returned ${res.status}`);
   }
-  const html = await res.text();
+  const raw = await res.text();
+  const html = rewriteAssetUrls(
+    raw,
+    (publicBaseUrl || base).replace(/\/+$/, ''),
+  );
   cached = { baseUrl: base, html, at: now };
   return html;
 }
@@ -48,7 +84,10 @@ export const noteViewerResource: McpResource_ = {
     'Interactive note viewer UI (MCP App). Rendered by the Anchor web app; fetches note content via note_render.',
   mimeType: 'text/html',
   async load(_user, _uri, services): Promise<ReadResourceResult> {
-    const html = await fetchViewerHtml(services.internalBaseUrl);
+    const html = await fetchViewerHtml(
+      services.internalBaseUrl,
+      services.baseUrl,
+    );
     return {
       contents: [{ uri: UI_VIEWER_URI, mimeType: 'text/html', text: html }],
     };

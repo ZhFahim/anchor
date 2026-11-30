@@ -74,14 +74,14 @@ export class AuthController {
     @Body() refreshTokenDto: RefreshTokenDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.refreshTokens(
+    const { userId, ...tokens } = await this.authService.refreshTokens(
       refreshTokenDto.refresh_token,
     );
     // Re-issue the session cookie so browser sessions stay signed in.
-    if (result.userId) {
-      this.sessionCookie.set(res, result.userId);
+    if (userId) {
+      this.sessionCookie.set(res, userId);
     }
-    return result;
+    return tokens;
   }
 
   @HttpCode(HttpStatus.OK)
