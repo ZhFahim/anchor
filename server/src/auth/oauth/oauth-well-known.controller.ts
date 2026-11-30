@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, UseGuards } from '@nestjs/common';
 import { OAuthMetadataService } from './oauth-metadata.service';
 import { OAuthKeysService } from './oauth-keys.service';
+import { McpEnabledGuard } from '../../mcp/mcp-enabled.guard';
 
 /**
  * RFC 8414 / RFC 9728 / RFC 7517 discovery documents, served at the issuer
@@ -10,6 +11,7 @@ import { OAuthKeysService } from './oauth-keys.service';
  *   - GET /.well-known/jwks.json
  */
 @Controller('.well-known')
+@UseGuards(McpEnabledGuard)
 export class OAuthWellKnownController {
   constructor(
     private readonly metadata: OAuthMetadataService,

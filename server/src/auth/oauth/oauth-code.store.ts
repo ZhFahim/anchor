@@ -37,15 +37,29 @@ export interface PendingConsent {
 export class OAuthCodeStore {
   private readonly codes = new Map<string, OAuthAuthorizationCode>();
   private readonly consent = new Map<string, PendingConsent>();
+  private lastSweep = 0;
 
   private static random(n = 32): string {
     return randomBytes(n).toString('base64url');
+  }
+
+  /** Drop expired entries so abandoned codes/consents don't accumulate. */
+  private sweep(now = Date.now()): void {
+    if (now - this.lastSweep < 60_000) return;
+    this.lastSweep = now;
+    for (const [key, rec] of this.codes) {
+      if (rec.expiresAt < now) this.codes.delete(key);
+    }
+    for (const [key, rec] of this.consent) {
+      if (rec.expiresAt < now) this.consent.delete(key);
+    }
   }
 
   issue(input: Omit<OAuthAuthorizationCode, 'code' | 'used'>): {
     code: string;
     authorizationCode: OAuthAuthorizationCode;
   } {
+    this.sweep();
     const code = OAuthCodeStore.random(32);
     const authorizationCode: OAuthAuthorizationCode = {
       ...input,
@@ -68,6 +82,7 @@ export class OAuthCodeStore {
 
   /** Store a pending consent request; returns its one-time id. */
   storeConsent(input: Omit<PendingConsent, 'consentId' | 'expiresAt'>): string {
+    this.sweep();
     const consentId = OAuthCodeStore.random(32);
     this.consent.set(consentId, {
       ...input,

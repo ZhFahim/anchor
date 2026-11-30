@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { OAuthClient } from 'src/generated/prisma/client';
 
@@ -16,6 +16,27 @@ export interface OAuthClientRegistration {
 
 const hash = (secret: string): string =>
   createHash('sha256').update(secret).digest('hex');
+
+const hashMatches = (storedHex: string, presented: string): boolean => {
+  const a = Buffer.from(storedHex, 'hex');
+  const b = Buffer.from(hash(presented), 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
+/**
+ * Accepts only http(s) URLs without a fragment. Fragments would break the
+ * code/state query-string append done at the end of the consent flow, and
+ * dangerous schemes (`javascript:`, `data:`, …) must be rejected.
+ */
+export const isValidRedirectUri = (uri: string): boolean => {
+  try {
+    const parsed = new URL(uri);
+    if (parsed.hash) return false;
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Dynamic client registration for the OAuth AS (RFC 7591). Registers a client
@@ -50,6 +71,7 @@ export class OAuthClientService {
           .split(/\s+/)
           .filter((s) => s === 'read-only' || s === 'read-write')
       : ['read-only'];
+    const effectiveScopes = scopes.length ? scopes : ['read-only'];
 
     const created = await this.prisma.oAuthClient.create({
       data: {
@@ -57,7 +79,7 @@ export class OAuthClientService {
         clientSecret: clientSecret ? hash(clientSecret) : null,
         name: input.client_name ?? 'Unnamed',
         redirectUris: input.redirect_uris ?? [],
-        scopes,
+        scopes: effectiveScopes,
         isConfidential: confidential,
       },
     });
@@ -67,7 +89,7 @@ export class OAuthClientService {
       ...(clientSecret ? { client_secret: clientSecret } : {}),
       redirect_uris: created.redirectUris,
       token_endpoint_auth_method: confidential ? 'client_secret_post' : 'none',
-      scope: scopes.join(' '),
+      scope: effectiveScopes.join(' '),
       client_name: created.name,
     };
   }
@@ -83,7 +105,9 @@ export class OAuthClientService {
     // Confidential clients must present a matching secret; public (PKCE) clients need none.
     if (
       client.isConfidential &&
-      (!clientSecret || client.clientSecret !== hash(clientSecret))
+      (!clientSecret ||
+        !client.clientSecret ||
+        !hashMatches(client.clientSecret, clientSecret))
     )
       return null;
     return client;

@@ -172,11 +172,21 @@ export class OAuthTokenService {
     };
   }
 
-  /** RFC 7009: revoke a refresh token (access tokens are short-lived JWTs). */
-  async revoke(token: string): Promise<void> {
+  /**
+   * RFC 7009: revoke a refresh token (access tokens are short-lived JWTs).
+   * Only OAuth-issued refresh tokens (which carry a clientId) are revocable;
+   * app-session refresh tokens are left untouched.
+   */
+  async revoke(token: string, clientId?: string): Promise<void> {
     if (!token) return;
     try {
-      await this.prisma.refreshToken.deleteMany({ where: { token } });
+      await this.prisma.refreshToken.deleteMany({
+        where: {
+          token,
+          clientId: { not: null },
+          ...(clientId ? { clientId } : {}),
+        },
+      });
     } catch {
       // Silently ignore — don't leak whether a token existed.
     }

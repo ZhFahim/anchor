@@ -14,9 +14,10 @@ import {
 import type { Request, Response } from 'express';
 import { OAuthMetadataService } from './oauth-metadata.service';
 import { OAuthTokenService } from './oauth-token.service';
-import { OAuthClientService } from './oauth-client.service';
+import { OAuthClientService, isValidRedirectUri } from './oauth-client.service';
 import { OAuthAuthorizeService } from './oauth-authorize.service';
 import { AuthGuard } from '../auth.guard';
+import { McpEnabledGuard } from '../../mcp/mcp-enabled.guard';
 import { SlidingWindowRateLimiter } from '../../common/rate-limit/sliding-window.util';
 
 const DCR_WINDOW_MS = 60_000;
@@ -45,6 +46,7 @@ const SCOPE_LABELS: Record<string, string> = {
  *   - POST /api/oauth/revoke      (RFC 7009)
  */
 @Controller('api/oauth')
+@UseGuards(McpEnabledGuard)
 export class OAuthController {
   private readonly dcrLimiter = new SlidingWindowRateLimiter({
     windowMs: DCR_WINDOW_MS,
@@ -85,6 +87,16 @@ export class OAuthController {
         HttpStatus.BAD_REQUEST,
       );
     }
+    if (redirectUris.some((uri) => !isValidRedirectUri(uri))) {
+      throw new HttpException(
+        {
+          error: 'invalid_redirect_uri',
+          error_description:
+            'redirect_uri must be an http(s) URL without a fragment',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
     return this.clients.register({
       redirect_uris: redirectUris,
       client_name:
@@ -105,6 +117,8 @@ export class OAuthController {
     @Query('client_id') clientId: string,
     @Query('redirect_uri') redirectUri: string,
     @Query('code_challenge') codeChallenge: string,
+    @Query('response_type') responseType?: string,
+    @Query('code_challenge_method') codeChallengeMethod?: string,
     @Query('scope') scope?: string,
     @Query('state') state?: string,
   ) {
@@ -115,7 +129,14 @@ export class OAuthController {
 
     const result = await this.authorizeService.authorize(
       user.id,
-      { clientId, redirectUri, codeChallenge, scope },
+      {
+        clientId,
+        redirectUri,
+        codeChallenge,
+        responseType,
+        codeChallengeMethod,
+        scope,
+      },
       state,
     );
 
@@ -132,10 +153,15 @@ export class OAuthController {
   @Post('authorize')
   @UseGuards(AuthGuard)
   decide(
+    @Req() req: Request,
     @Res() res: Response,
     @Body('consent_id') consentId?: string,
     @Body('decision') decision?: string,
   ) {
+    const user = (req as unknown as { user?: { id: string } }).user;
+    if (!user) {
+      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+    }
     if (!consentId) {
       throw new HttpException(
         {
@@ -147,6 +173,7 @@ export class OAuthController {
     }
     const result = this.authorizeService.completeConsent(
       consentId,
+      user.id,
       decision === 'approve',
     );
 
@@ -198,8 +225,33 @@ export class OAuthController {
   @Post('revoke')
   @HttpCode(HttpStatus.OK)
   async revoke(@Body() body: Record<string, unknown>) {
+    const clientId = typeof body.client_id === 'string' ? body.client_id : '';
+    const clientSecret =
+      typeof body.client_secret === 'string' ? body.client_secret : undefined;
+
+    // RFC 7009 requires the client to authenticate before revoking.
+    if (!clientId) {
+      throw new HttpException(
+        { error: 'invalid_client', error_description: 'client_id is required' },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+    const client = await this.clients.validateCredentials(
+      clientId,
+      clientSecret,
+    );
+    if (!client) {
+      throw new HttpException(
+        {
+          error: 'invalid_client',
+          error_description: 'Client authentication failed',
+        },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
     const token = typeof body.token === 'string' ? body.token : '';
-    await this.tokenService.revoke(token);
+    await this.tokenService.revoke(token, clientId);
     return {};
   }
 

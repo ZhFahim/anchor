@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { ExtractJwt } from 'passport-jwt';
 import { ApiTokenScope, UserStatus } from '../generated/prisma/enums';
-import { TokenResolverService, isApiTokenAuth } from './token-resolver.service';
+import {
+  TokenResolverService,
+  isScopeBoundAuth,
+} from './token-resolver.service';
 import { AuthenticatedRequest } from './authenticated-request';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
@@ -57,7 +60,7 @@ export class AuthGuard implements CanActivate {
     request: AuthenticatedRequest,
     scope: ApiTokenScope,
   ): void {
-    if (!request.user || !isApiTokenAuth(request.user)) return;
+    if (!request.user || !isScopeBoundAuth(request.user)) return;
 
     if (scope === 'readOnly' && WRITE_METHODS.has(request.method)) {
       throw coded(

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { OAuthKeysService } from './oauth/oauth-keys.service';
 import type { ApiTokenScope } from '../generated/prisma/enums';
 
 const AUTH_USER_SELECT = {
@@ -15,7 +16,7 @@ const AUTH_USER_SELECT = {
   updatedAt: true,
 } as const;
 
-export type AuthMethod = 'jwt' | 'apiToken';
+export type AuthMethod = 'jwt' | 'apiToken' | 'oauth';
 
 export type AuthUser = {
   id: string;
@@ -37,17 +38,27 @@ export type ApiTokenAuthUser = AuthUser & { authMethod: 'apiToken' };
 export const isApiTokenAuth = (user: AuthUser): user is ApiTokenAuthUser =>
   user.authMethod === 'apiToken';
 
+/**
+ * True when the request carries a scoped credential (a static API token or an
+ * OAuth access token). Session JWTs are always full-access.
+ */
+export const isScopeBoundAuth = (user: AuthUser): boolean =>
+  user.authMethod !== 'jwt';
+
 @Injectable()
 export class TokenResolverService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
+    private readonly oauthKeys: OAuthKeysService,
   ) {}
 
   async resolveUser(token: string): Promise<AuthUser | null> {
     const user = await this.resolveUserFromJwt(token);
     if (user) return user;
-    return this.resolveUserFromApiToken(token);
+    const apiToken = await this.resolveUserFromApiToken(token);
+    if (apiToken) return apiToken;
+    return this.resolveUserFromOAuthToken(token);
   }
 
   private async resolveUserFromJwt(token: string): Promise<AuthUser | null> {
@@ -76,5 +87,23 @@ export class TokenResolverService {
       select: AUTH_USER_SELECT,
     });
     return user ? { ...user, authMethod: 'apiToken' as const } : null;
+  }
+
+  /** OAuth 2.1 RS256 access tokens carry their scope in the token itself. */
+  private async resolveUserFromOAuthToken(
+    token: string,
+  ): Promise<AuthUser | null> {
+    const claims = await this.oauthKeys.verifyAccessToken(token);
+    if (!claims) return null;
+    const user = await this.prisma.user.findUnique({
+      where: { id: claims.sub },
+      select: AUTH_USER_SELECT,
+    });
+    if (!user) return null;
+    return {
+      ...user,
+      authMethod: 'oauth' as const,
+      apiTokenScope: claims.scope === 'read-write' ? 'readWrite' : 'readOnly',
+    };
   }
 }

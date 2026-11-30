@@ -690,8 +690,8 @@ export class AuthService {
    * Create access and refresh token pair for a user.
    * Used by login, register, and OIDC flows.
    */
-  async createTokenPair(userId: string, email: string, scope?: string) {
-    const payload = { email, sub: userId, ...(scope ? { scope } : {}) };
+  async createTokenPair(userId: string, email: string) {
+    const payload = { email, sub: userId };
 
     // Generate access token (short-lived)
     const accessToken = this.jwtService.sign(payload);

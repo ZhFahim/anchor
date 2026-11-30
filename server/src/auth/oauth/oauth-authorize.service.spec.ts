@@ -13,6 +13,7 @@ describe('OAuthAuthorizeService', () => {
       findById: vi.fn().mockResolvedValue({
         name: 'App',
         redirectUris: ['https://app/cb'],
+        scopes: ['read-only', 'read-write'],
       }),
     };
     service = new OAuthAuthorizeService(clients as never, codes);
@@ -72,7 +73,7 @@ describe('OAuthAuthorizeService', () => {
     });
     if (!('consentId' in result)) throw new Error('expected consentId');
 
-    const approved = service.completeConsent(result.consentId, true);
+    const approved = service.completeConsent(result.consentId, 'u1', true);
     expect('code' in approved).toBe(true);
     if ('code' in approved) {
       expect(approved.redirectUri).toContain('code=');
@@ -84,10 +85,22 @@ describe('OAuthAuthorizeService', () => {
       codeChallenge: PKCE.challenge('v'),
     });
     if (!('consentId' in fresh)) throw new Error('expected consentId');
-    const denied = service.completeConsent(fresh.consentId, false);
+    const denied = service.completeConsent(fresh.consentId, 'u1', false);
     expect('denied' in denied && denied.denied).toBe(true);
     if ('denied' in denied) {
       expect(denied.redirectUri).toContain('error=access_denied');
     }
+  });
+
+  it('rejects a consent decision from a different user', async () => {
+    const result = await service.authorize('u1', {
+      clientId: 'c1',
+      redirectUri: 'https://app/cb',
+      codeChallenge: PKCE.challenge('v'),
+    });
+    if (!('consentId' in result)) throw new Error('expected consentId');
+
+    const wrong = service.completeConsent(result.consentId, 'u2', true);
+    expect('error' in wrong && wrong.error).toBe('invalid_request');
   });
 });

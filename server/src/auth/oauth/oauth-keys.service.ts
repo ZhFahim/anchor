@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import {
   SignJWT,
+  calculateJwkThumbprint,
   exportJWK,
   generateKeyPair,
   importJWK,
@@ -40,6 +41,7 @@ export class OAuthKeysService implements OnModuleInit {
   private publicKey: CryptoKey | null = null;
   private privateKey: CryptoKey | null = null;
   private kid = '';
+  private loadPromise: Promise<void> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -48,10 +50,21 @@ export class OAuthKeysService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await this.loadKeys();
+    await this.ensureLoaded();
   }
 
-  private async loadKeys(): Promise<void> {
+  private loadKeys(): Promise<void> {
+    // Dedupe concurrent loads (cold start across multiple instances / requests)
+    // so they don't each generate and persist a different keypair.
+    if (!this.loadPromise) {
+      this.loadPromise = this.loadKeysOnce().finally(() => {
+        this.loadPromise = null;
+      });
+    }
+    return this.loadPromise;
+  }
+
+  private async loadKeysOnce(): Promise<void> {
     const row = await this.prisma.settings.findUnique({
       where: { key: SETTINGS_KEY },
     });
@@ -80,7 +93,7 @@ export class OAuthKeysService implements OnModuleInit {
     });
     const publicJwk = await exportJWK(publicKey);
     const privateJwk = await exportJWK(privateKey);
-    const kid = this.kidOf(publicJwk);
+    const kid = await calculateJwkThumbprint(publicJwk, 'sha256');
     this.publicKey = publicKey;
     this.privateKey = privateKey;
     this.kid = kid;
@@ -95,18 +108,12 @@ export class OAuthKeysService implements OnModuleInit {
     });
   }
 
-  private kidOf(jwk: JWK): string {
-    // Stable key id from the RSA modulus, without needing an async thumbprint.
-    const n = typeof jwk.n === 'string' ? jwk.n : '';
-    return n.slice(0, 32);
-  }
-
   /** Public JWK for the `/.well-known/jwks.json` document. */
   async publicJwk(): Promise<JWK> {
     await this.ensureLoaded();
     if (!this.publicKey) throw new Error('OAuth keys are not initialized');
     const jwk = await exportJWK(this.publicKey);
-    return { ...jwk, kid: this.kid };
+    return { ...jwk, kid: this.kid, use: 'sig', alg: 'RS256' };
   }
 
   /** Issue a scope-bound RS256 access token. */
