@@ -17,7 +17,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserDeletionService } from '../users/user-deletion.service';
-import { UserStatus } from '../generated/prisma/enums';
+import { ApiTokenScope, UserStatus } from '../generated/prisma/enums';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
@@ -286,7 +286,7 @@ export class AuthService {
   async getApiToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true, apiToken: true },
+      select: { id: true, status: true, apiToken: true, apiTokenScope: true },
     });
 
     if (!user) {
@@ -303,10 +303,10 @@ export class AuthService {
       );
     }
 
-    return { apiToken: user.apiToken };
+    return { apiToken: user.apiToken, scope: user.apiTokenScope };
   }
 
-  async revokeApiToken(userId: string) {
+  async setApiTokenScope(userId: string, scope: ApiTokenScope) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, status: true },
@@ -328,16 +328,44 @@ export class AuthService {
 
     await this.prisma.user.update({
       where: { id: userId },
+      data: { apiTokenScope: scope },
+    });
+
+    return { scope };
+  }
+
+  async revokeApiToken(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, status: true, apiTokenScope: true },
+    });
+
+    if (!user) {
+      throw coded(
+        new ForbiddenException('User not found'),
+        ErrorCode.USER_NOT_FOUND,
+      );
+    }
+
+    if (user.status !== UserStatus.active) {
+      throw coded(
+        new ForbiddenException('Account pending approval'),
+        ErrorCode.ACCOUNT_PENDING,
+      );
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
       data: { apiToken: null },
     });
 
-    return { apiToken: null };
+    return { apiToken: null, scope: user.apiTokenScope };
   }
 
   async regenerateApiToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, apiTokenScope: true },
     });
 
     if (!user) {
@@ -360,7 +388,7 @@ export class AuthService {
       data: { apiToken },
     });
 
-    return { apiToken };
+    return { apiToken, scope: user.apiTokenScope };
   }
 
   async changePassword(userId: string, changePasswordDto: ChangePasswordDto) {
@@ -662,8 +690,8 @@ export class AuthService {
    * Create access and refresh token pair for a user.
    * Used by login, register, and OIDC flows.
    */
-  async createTokenPair(userId: string, email: string) {
-    const payload = { email, sub: userId };
+  async createTokenPair(userId: string, email: string, scope?: string) {
+    const payload = { email, sub: userId, ...(scope ? { scope } : {}) };
 
     // Generate access token (short-lived)
     const accessToken = this.jwtService.sign(payload);

@@ -18,6 +18,7 @@ import { UserStatus } from 'src/generated/prisma/enums';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateRegistrationModeDto } from './dto/update-registration-mode.dto';
 import { UpdateOidcSettingsDto } from './dto/update-oidc-settings.dto';
+import { UpdateMcpSettingsDto } from './dto/update-mcp-settings.dto';
 
 @Controller('api/admin')
 @UseGuards(AdminGuard)
@@ -37,6 +38,16 @@ export class AdminController {
   @Patch('settings/registration')
   updateRegistrationMode(@Body() dto: UpdateRegistrationModeDto) {
     return this.adminService.updateRegistrationMode(dto.mode);
+  }
+
+  @Get('settings/mcp')
+  getMcpSettings() {
+    return this.adminService.getMcpSettings();
+  }
+
+  @Patch('settings/mcp')
+  updateMcpSettings(@Body() dto: UpdateMcpSettingsDto) {
+    return this.adminService.updateMcpSettings(dto.enabled);
   }
 
   @Get('users')

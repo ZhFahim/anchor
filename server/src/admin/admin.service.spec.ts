@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { McpEnableService } from '../mcp/mcp-enable.service';
 
 describe('AdminService.findUsers', () => {
   let findMany: ReturnType<typeof vi.fn>;
@@ -25,6 +26,7 @@ describe('AdminService.findUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as McpEnableService,
     );
   });
 
@@ -109,6 +111,7 @@ describe('AdminService.getPendingUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as McpEnableService,
     );
 
     const waiting = await service.getPendingUsers();
