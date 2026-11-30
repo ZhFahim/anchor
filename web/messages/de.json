@@ -225,6 +225,7 @@
   "noteWaitingServer": "Der Server antwortet nicht. Lass diesen Tab geöffnet, damit deine Änderungen gespeichert werden können.",
   "noteWaitingOffline": "Du bist offline. Lass diesen Tab geöffnet, damit deine Änderungen gespeichert werden können.",
   "noteLoading": "Notiz wird geladen",
+  "noteViewerFailed": "Die Notiz konnte nicht geladen werden",
   "noteLoadFailedTitle": "Diese Notiz konnte nicht geladen werden",
   "noteLoadFailedText": "Prüfe deine Verbindung und versuche es noch einmal.",
   "noteBackToNotes": "Zurück zu deinen Notizen",

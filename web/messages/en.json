@@ -1072,6 +1072,10 @@
   "@noteLoading": {
     "description": "Screen reader name of the placeholder shown while a note loads."
   },
+  "noteViewerFailed": "Couldn’t load the note",
+  "@noteViewerFailed": {
+    "description": "Message shown in the embedded MCP note viewer when the note content couldn't be loaded."
+  },
   "noteLoadFailedTitle": "Couldn’t load this note",
   "@noteLoadFailedTitle": {
     "description": "Title of the page shown when a note couldn’t be loaded."

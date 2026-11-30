@@ -24,6 +24,7 @@ interface NotePayload {
 export function McpAppBootstrap() {
   const t = useTranslations();
   const [note, setNote] = useState<NotePayload | null>(null);
+  const [error, setError] = useState(false);
   const noteIdRef = useRef<string>("");
   const versionRef = useRef<number | null>(null);
 
@@ -85,6 +86,10 @@ export function McpAppBootstrap() {
         return;
       }
       if (data.id && data.method === undefined && data.result) {
+        if (data.result.isError) {
+          setError(true);
+          return;
+        }
         const structured = data.result?.structuredContent;
         if (structured && (structured.content || structured.id)) {
           // Live updates (P8): repaint only when the server version moved.
@@ -110,6 +115,13 @@ export function McpAppBootstrap() {
     };
   }, []);
 
+  if (error) {
+    return (
+      <div className="text-sm text-muted-foreground">
+        {t("noteViewerFailed")}
+      </div>
+    );
+  }
   if (!note) {
     return (
       <div className="text-sm text-muted-foreground">{t("noteLoading")}</div>
