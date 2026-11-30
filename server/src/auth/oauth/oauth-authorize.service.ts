@@ -46,7 +46,7 @@ export class OAuthAuthorizeService {
     req: OAuthAuthorizeRequest,
     state?: string,
   ): Promise<OAuthAuthorizeResult> {
-    const client = await this.clients.validateCredentials(req.clientId);
+    const client = await this.clients.findById(req.clientId);
     if (!client) {
       return {
         error: 'invalid_client',

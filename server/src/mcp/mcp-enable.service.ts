@@ -16,13 +16,12 @@ export class McpEnableService {
     private readonly prisma: PrismaService,
     @Inject(McpConfig.KEY)
     private readonly mcpConfig: ConfigType<typeof McpConfig>,
-    /** Raw MCP_ENABLED env string; undefined means "not set". Test seam. */
-    private readonly rawEnv: string | undefined = process.env.MCP_ENABLED,
   ) {}
 
   async isEnabled(): Promise<boolean> {
     // 1. Environment kill switch.
-    if (this.rawEnv !== undefined && this.rawEnv !== '') {
+    const rawEnv = process.env.MCP_ENABLED;
+    if (rawEnv !== undefined && rawEnv !== '') {
       return this.mcpConfig.enabled;
     }
 

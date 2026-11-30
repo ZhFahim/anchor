@@ -4,13 +4,13 @@ import { OAuthCodeStore, PKCE } from './oauth-code.store';
 
 describe('OAuthAuthorizeService', () => {
   let codes: OAuthCodeStore;
-  let clients: { validateCredentials: ReturnType<typeof vi.fn> };
+  let clients: { findById: ReturnType<typeof vi.fn> };
   let service: OAuthAuthorizeService;
 
   beforeEach(() => {
     codes = new OAuthCodeStore();
     clients = {
-      validateCredentials: vi.fn().mockResolvedValue({
+      findById: vi.fn().mockResolvedValue({
         name: 'App',
         redirectUris: ['https://app/cb'],
       }),
@@ -37,7 +37,7 @@ describe('OAuthAuthorizeService', () => {
   });
 
   it('rejects an unknown client', async () => {
-    clients.validateCredentials.mockResolvedValue(null);
+    clients.findById.mockResolvedValue(null);
     const result = await service.authorize('u1', {
       clientId: 'c1',
       redirectUri: 'https://app/cb',

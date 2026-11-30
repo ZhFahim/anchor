@@ -20,11 +20,7 @@ export const SEARCH_RATE_MAX = 30;
  */
 @Injectable()
 export class SearchRateLimitGuard implements CanActivate {
-  constructor(
-    private readonly limiter: SlidingWindowRateLimiter = new SlidingWindowRateLimiter(
-      { windowMs: SEARCH_RATE_WINDOW_MS, max: SEARCH_RATE_MAX },
-    ),
-  ) {}
+  constructor(private readonly limiter: SlidingWindowRateLimiter) {}
 
   canActivate(context: ExecutionContext): boolean {
     if (context.getType() !== 'http') return true;

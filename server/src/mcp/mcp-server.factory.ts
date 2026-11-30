@@ -209,7 +209,9 @@ function toolSchema(name: string): ZodTypeAny {
   const def = registeredTools[name];
   const shape = def?.inputShape ?? {};
   for (const [key, desc] of Object.entries(shape)) {
-    const optional = /\(optional\)/.test(desc);
+    // Match "(optional" so descriptions like "(optional, max 200)" are still
+    // treated as optional (the closing paren may not follow the word directly).
+    const optional = /\(optional/.test(desc);
     let field: ZodTypeAny = z.string().describe(desc.trim());
     if (key === 'limit' || key === 'baseVersion') {
       field = z.number().describe(desc.trim());

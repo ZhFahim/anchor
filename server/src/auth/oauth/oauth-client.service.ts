@@ -88,4 +88,13 @@ export class OAuthClientService {
       return null;
     return client;
   }
+
+  /**
+   * Look up a client by id only, without client authentication. Used by the
+   * authorization endpoint, which identifies (not authenticates) the client;
+   * the secret is only checked at the token endpoint.
+   */
+  async findById(clientId: string): Promise<OAuthClient | null> {
+    return this.prisma.oAuthClient.findUnique({ where: { clientId } });
+  }
 }

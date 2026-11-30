@@ -174,7 +174,7 @@ export const noteHistory: ToolBinding = {
   inputShape: {
     noteId: 'string (required).',
     action: "string (optional): 'list' | 'view' | 'restore'. Default 'list'.",
-    revisionId: 'string (required for view/restore).',
+    revisionId: 'string (optional, required for view/restore).',
     limit: 'number (optional, default 20, max 100).',
     confirm:
       "boolean (optional). 'restore' rewrites the note; pass true to confirm.",
@@ -432,8 +432,9 @@ export const noteReminders: ToolBinding = {
     action: "string (optional): 'list' | 'set' | 'clear'. Default 'list'.",
     state:
       "string (optional, for list): 'active' (default) or 'all'. Filter to non-trashed notes only.",
-    noteId: 'string (required for set/clear).',
-    remindAt: 'string (required for set). Local wall clock "YYYY-MM-DDTHH:mm".',
+    noteId: 'string (optional, required for set/clear).',
+    remindAt:
+      'string (optional, required for set). Local wall clock "YYYY-MM-DDTHH:mm".',
     recurrence:
       'string (optional, for set): none|daily|weekly|monthly|yearly. Default none.',
   },
@@ -515,7 +516,7 @@ export const tagCreate: ToolBinding = {
 - 'remove': delete a tag and unassign it from all notes. Unrecoverable, so requires confirm:true.`,
   inputShape: {
     action: "string (required): 'create' | 'rename' | 'recolor' | 'remove'.",
-    name: 'string (required for create/rename). Tag name.',
+    name: 'string (optional, required for create/rename). Tag name.',
     color: 'string (optional). Hex color, e.g. "#3366cc".',
     tagId: 'string (optional, required for rename/recolor/remove).',
     confirm:
@@ -595,8 +596,9 @@ export const noteAttachments: ToolBinding = {
     noteId: 'string (required).',
     action:
       "string (optional): 'list' | 'download' | 'upload' | 'remove'. Default 'list'.",
-    attachmentId: 'string (required for download/remove).',
-    filename: 'string (required for upload). Local path to the file to upload.',
+    attachmentId: 'string (optional, required for download/remove).',
+    filename:
+      'string (optional, required for upload). Local path to the file to upload.',
     confirm:
       'boolean (optional, required for remove). Confirm unrecoverable deletion.',
   },

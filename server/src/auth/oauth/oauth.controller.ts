@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   HttpException,
   HttpStatus,
   Post,
@@ -159,6 +160,7 @@ export class OAuthController {
   }
 
   @Post('token')
+  @HttpCode(HttpStatus.OK)
   async token(@Body() body: Record<string, unknown>) {
     const grantType = body.grant_type;
     if (grantType !== 'authorization_code' && grantType !== 'refresh_token') {
@@ -194,6 +196,7 @@ export class OAuthController {
   }
 
   @Post('revoke')
+  @HttpCode(HttpStatus.OK)
   async revoke(@Body() body: Record<string, unknown>) {
     const token = typeof body.token === 'string' ? body.token : '';
     await this.tokenService.revoke(token);
