@@ -10,12 +10,14 @@ import { LoadFailedRow } from "@/components/ui/empty-state";
 import { FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import {
   getApiToken,
   regenerateApiToken,
   revokeApiToken,
+  setApiTokenScope,
 } from "@/features/auth/api";
 import { copyText } from "@/lib/clipboard";
 import { useRetry } from "@/lib/hooks/use-retry";
@@ -42,6 +44,8 @@ export function ApiTokenSection() {
   });
   const tokenRetry = useRetry(tokenQuery.refetch);
   const token = tokenQuery.data?.apiToken ?? null;
+  const scope = tokenQuery.data?.scope ?? "readWrite";
+  const readOnly = scope === "readOnly";
   const value = token && (shown ? token : maskToken(token));
   const tokenField = React.useRef<HTMLInputElement>(null);
   const eyeButton = React.useRef<HTMLButtonElement>(null);
@@ -90,6 +94,20 @@ export function ApiTokenSection() {
     onError: () =>
       toast.error(t("settingsTokenRevokeFailed"), {
         retry: () => revoke.mutate(),
+      }),
+  });
+
+  const setScope = useMutation({
+    mutationFn: (next: "readOnly" | "readWrite") => setApiTokenScope(next),
+    onSuccess: (res) => {
+      queryClient.setQueryData(["api-token"], (prev) =>
+        prev ? { ...(prev as object), scope: res.scope } : prev,
+      );
+      toast.success(t("settingsTokenScopeChanged"));
+    },
+    onError: (_, next) =>
+      toast.error(t("settingsTokenScopeChangeFailed"), {
+        retry: () => setScope.mutate(next),
       }),
   });
 
@@ -191,6 +209,26 @@ export function ApiTokenSection() {
             <KeyRound aria-hidden />
             {t("settingsGenerateToken")}
           </Button>
+        </Row>
+      )}
+      {tokenQuery.data && (
+        <Row>
+          <RowText
+            title={t("settingsTokenScope")}
+            text={t(
+              readOnly
+                ? "settingsTokenScopeHelpReadOnly"
+                : "settingsTokenScopeHelpReadWrite",
+            )}
+          />
+          <Switch
+            checked={!readOnly}
+            aria-label={t("settingsTokenScope")}
+            disabled={setScope.isPending}
+            onCheckedChange={(on) =>
+              setScope.mutate(on ? "readWrite" : "readOnly")
+            }
+          />
         </Row>
       )}
       <ConfirmationDialog
