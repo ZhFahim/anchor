@@ -18,6 +18,14 @@ import { OidcConfigService } from './oidc/oidc-config.service';
 import { OidcClientService } from './oidc/oidc-client.service';
 import { OidcStateService } from './oidc/oidc-state.service';
 import { OidcUserService } from './oidc/oidc-user.service';
+import { OAuthController } from './oauth/oauth.controller';
+import { OAuthWellKnownController } from './oauth/oauth-well-known.controller';
+import { OAuthMetadataService } from './oauth/oauth-metadata.service';
+import { OAuthKeysService } from './oauth/oauth-keys.service';
+import { OAuthCodeStore } from './oauth/oauth-code.store';
+import { OAuthClientService } from './oauth/oauth-client.service';
+import { OAuthAuthorizeService } from './oauth/oauth-authorize.service';
+import { OAuthTokenService } from './oauth/oauth-token.service';
 
 @Module({
   imports: [
@@ -34,7 +42,12 @@ import { OidcUserService } from './oidc/oidc-user.service';
     PrismaModule,
     UserDeletionModule,
   ],
-  controllers: [AuthController, OidcController],
+  controllers: [
+    AuthController,
+    OidcController,
+    OAuthController,
+    OAuthWellKnownController,
+  ],
   providers: [
     AuthService,
     JwtStrategy,
@@ -45,6 +58,12 @@ import { OidcUserService } from './oidc/oidc-user.service';
     OidcClientService,
     OidcStateService,
     OidcUserService,
+    OAuthMetadataService,
+    OAuthKeysService,
+    OAuthCodeStore,
+    OAuthClientService,
+    OAuthAuthorizeService,
+    OAuthTokenService,
   ],
   exports: [
     AuthService,
@@ -52,6 +71,8 @@ import { OidcUserService } from './oidc/oidc-user.service';
     JwtModule,
     TokenResolverService,
     AuthGuard,
+    OAuthKeysService,
+    OAuthMetadataService,
   ],
 })
 export class AuthModule {}

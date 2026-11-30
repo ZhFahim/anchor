@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from 'async_hooks';
-import type { AuthMethod } from '../auth/token-resolver.service';
+
+export type McpAuthMethod = 'jwt' | 'apiToken' | 'oauth';
 
 export interface McpUserContext {
   userId: string;
-  authMethod: AuthMethod;
+  authMethod: McpAuthMethod;
   scope: 'readOnly' | 'readWrite';
 }
 

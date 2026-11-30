@@ -17,6 +17,7 @@ export function setupApp(app: NestExpressApplication): void {
   );
 
   app.useBodyParser('json', { limit: '30mb' });
+  app.useBodyParser('urlencoded', { extended: true, limit: '30mb' });
 
   app.use(helmet());
 

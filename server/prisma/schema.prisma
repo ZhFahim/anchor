@@ -192,12 +192,16 @@ model NoteShare {
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
+  id        String    @id @default(uuid())
+  token     String    @unique
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  // OAuth-issued refresh tokens carry the granted scope + client so a refresh
+  // can re-issue a scope-bound access token. App-issued tokens leave these null.
+  scope     String?
+  clientId  String?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([token])
