@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z, type ZodTypeAny } from 'zod';
 import { tools as registeredTools } from './tools/tools';
-import type { McpServices } from './tools/tools';
+import type { McpServices, ToolResult } from './tools/tools';
 import { getMcpUser, type McpUserContext } from './mcp-auth.context';
 import { mcpResources } from './resources/resources';
 import { mcpAppsResources } from './apps/note-viewer.resource';
@@ -120,7 +120,8 @@ export function createMcpServer(
         annotations: {
           readOnlyHint: tool.readOnlyHint,
           destructiveHint: tool.destructive ?? false,
-          idempotentHint: tool.name !== 'note_edit',
+          // Reads are idempotent; every mutating tool is not.
+          idempotentHint: tool.readOnlyHint,
         },
         // MCP Apps extension: the embedded viewer is discovered via a DEFAULT
         // tool (note_get) so normal hosts see it. App-only tools (note_render)
@@ -137,12 +138,15 @@ export function createMcpServer(
         const user = requireAuth();
         const paramsObject = params as Record<string, unknown>;
         const noteId = paramsObject.noteId;
-        const action = paramsObject.action;
+        // Multi-action tools default to 'list', so a read-only token must be
+        // able to omit `action` and still be treated as a read.
+        const action =
+          typeof paramsObject.action === 'string'
+            ? paramsObject.action
+            : 'list';
         const readOnly =
           tool.readOnlyHint ||
-          (!!tool.readOnlyActions &&
-            typeof action === 'string' &&
-            tool.readOnlyActions.includes(action));
+          (!!tool.readOnlyActions && tool.readOnlyActions.includes(action));
 
         const record = (outcome: McpAuditRecord['outcome']) => {
           audit?.({
@@ -182,11 +186,24 @@ export function createMcpServer(
             isError: true,
           };
         }
-        const result = await tool.run(
-          user,
-          params as Record<string, unknown>,
-          services,
-        );
+
+        let result: ToolResult;
+        try {
+          result = await tool.run(
+            user,
+            params as Record<string, unknown>,
+            services,
+          );
+        } catch (error) {
+          // A thrown service exception (e.g. a 409 on a stale baseVersion) must
+          // be audited and returned as a clean tool error, never an HTTP error.
+          record('error');
+          return {
+            content: [{ type: 'text', text: errorMessageOf(error) }],
+            isError: true,
+          };
+        }
+
         // Audit after execution so refusals/errors raised inside the tool are
         // classified correctly (the tool owns the confirm contract).
         record(result.isError ? 'error' : 'ok');
@@ -228,9 +245,19 @@ function toolSchema(name: string): ZodTypeAny {
       field = z.enum(['summary', 'full']).describe(desc.trim());
     }
     if (key === 'confirm') {
+      // A plain boolean: `confirm: false` must reach the tool's own "retry with
+      // confirm:true" prompt rather than fail schema validation.
+      field = z.boolean().describe(desc.trim());
+    }
+    if (key === 'reminder') {
       field = z
-        .literal(true)
-        .describe('Explicit confirmation for unrecoverable actions.');
+        .object({
+          remindAt: z.string(),
+          recurrence: z
+            .enum(['none', 'daily', 'weekly', 'monthly', 'yearly'])
+            .optional(),
+        })
+        .describe(desc.trim());
     }
     if (key === 'edit_op') {
       field = z
@@ -259,6 +286,21 @@ function requireAuth(): McpUserContext {
     throw new Error('MCP request is not authenticated');
   }
   return user;
+}
+
+/** Best-effort, user-safe message from a thrown service exception. */
+function errorMessageOf(error: unknown): string {
+  if (error && typeof error === 'object' && 'getResponse' in error) {
+    const response = (error as { getResponse: () => unknown }).getResponse();
+    if (typeof response === 'string') return response;
+    const message = (response as { message?: unknown } | undefined)?.message;
+    if (typeof message === 'string') return message;
+    if (Array.isArray(message) && typeof message[0] === 'string') {
+      return message[0];
+    }
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return 'The tool failed';
 }
 
 /**

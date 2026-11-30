@@ -6,6 +6,12 @@ import { mcpResources } from '../resources/resources';
 import { mcpPrompts } from '../prompts/prompts';
 
 describe('MCP conformance evaluation (grounded in vendor guidance)', () => {
+  it('passes every check on the shipped surface', () => {
+    const summary = summarize(evaluateAll());
+    expect(summary.failed).toBe(0);
+    expect(summary.failures).toEqual([]);
+  });
+
   it('covers every tool, resource, and prompt in the registries', () => {
     const results = evaluateAll();
 
@@ -36,15 +42,18 @@ describe('MCP conformance evaluation (grounded in vendor guidance)', () => {
     // A single-sentence description must fail the floor (Anthropic: "at
     // least 3-4 sentences"). Proves the check is real, not vacuous.
     const original = tools.note_search.description;
-    Object.assign(tools.note_search, { description: 'Too brief.' });
-    const results = evaluateAll();
-    const fail = results.find(
-      (r) =>
-        r.target === 'tool:note_search' &&
-        r.check.startsWith('description meets'),
-    );
-    expect(fail?.pass).toBe(false);
-    Object.assign(tools.note_search, { description: original });
+    try {
+      Object.assign(tools.note_search, { description: 'Too brief.' });
+      const results = evaluateAll();
+      const fail = results.find(
+        (r) =>
+          r.target === 'tool:note_search' &&
+          r.check.startsWith('description meets'),
+      );
+      expect(fail?.pass).toBe(false);
+    } finally {
+      Object.assign(tools.note_search, { description: original });
+    }
   });
 
   it('enforces the Anthropic tool-name format on every tool', () => {
@@ -73,17 +82,20 @@ describe('MCP conformance evaluation (grounded in vendor guidance)', () => {
     // gate-coherence check must fail (a read-only token would otherwise pass).
     const noteAttachments = tools.note_attachments;
     const original = noteAttachments.readOnlyActions;
-    Object.assign(noteAttachments, {
-      readOnlyActions: [...(original ?? []), 'upload'],
-    });
-    const results = evaluateAll();
-    const fail = results.find(
-      (r) =>
-        r.target === 'tool:note_attachments' &&
-        r.check === 'readOnlyActions contain no write actions',
-    );
-    expect(fail?.pass).toBe(false);
-    Object.assign(noteAttachments, { readOnlyActions: original });
+    try {
+      Object.assign(noteAttachments, {
+        readOnlyActions: [...(original ?? []), 'upload'],
+      });
+      const results = evaluateAll();
+      const fail = results.find(
+        (r) =>
+          r.target === 'tool:note_attachments' &&
+          r.check === 'readOnlyActions contain no write actions',
+      );
+      expect(fail?.pass).toBe(false);
+    } finally {
+      Object.assign(noteAttachments, { readOnlyActions: original });
+    }
   });
 
   it('reports stable totals and lists failures', () => {

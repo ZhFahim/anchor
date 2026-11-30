@@ -105,6 +105,11 @@ export function applyTargetedEdit(content: string, edit: TargetedEdit): string {
 
     case 'check_item': {
       assertLine(edit.line, lines.length);
+      if (typeof edit.checked !== 'boolean') {
+        throw new BadRequestException(
+          'check_item requires a boolean "checked" field',
+        );
+      }
       const target = lines[edit.line - 1];
       const attrs = target.newlineOp.attributes ?? {};
       if (attrs.list !== 'checked' && attrs.list !== 'unchecked') {

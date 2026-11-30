@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   Inject,
   Injectable,
+  NotFoundException,
   Post,
   Req,
   Res,
@@ -15,8 +16,6 @@ import type { Request, Response } from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { ExtractJwt } from 'passport-jwt';
 import { TokenResolverService } from '../auth/token-resolver.service';
-import { OAuthKeysService } from '../auth/oauth/oauth-keys.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { NotesService } from '../notes/services/notes.service';
 import { NoteHistoryService } from '../notes/services/note-history.service';
 import { NoteAttachmentsService } from '../notes/services/note-attachments.service';
@@ -26,7 +25,7 @@ import type { McpUserContext } from './mcp-auth.context';
 import { createMcpServer } from './mcp-server.factory';
 import { McpAuditService } from './mcp-audit.service';
 import { McpEnableService } from './mcp-enable.service';
-import { AppConfig } from '../config/configuration';
+import { AppConfig, McpConfig } from '../config/configuration';
 import { UserStatus } from '../generated/prisma/enums';
 
 export const parseToolsParam = (
@@ -40,23 +39,20 @@ export const parseToolsParam = (
   return names.length ? [...new Set(names)] : undefined;
 };
 
-export const isMcpEnabled = (v: string | undefined): boolean => v === 'true';
-
 const bearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
 
 /**
- * MCP transport guard: authenticates the bearer session JWT, API token, or
- * OAuth 2.1 access token and loads the per-request MCP auth context so tools
- * resolve the current user. On failure it advertises the authorization server
- * via `WWW-Authenticate` (RFC 9728 resource-metadata pointer), so conformant
- * MCP clients can discover and perform the OAuth flow.
+ * MCP transport guard: gates on the MCP enable switch first (404 when
+ * disabled, before any auth), then authenticates the bearer session JWT, API
+ * token, or OAuth 2.1 access token and loads the per-request MCP auth context.
+ * On auth failure it advertises the authorization server via `WWW-Authenticate`
+ * (RFC 9728 resource-metadata pointer).
  */
 @Injectable()
 export class McpAuthGuard implements CanActivate {
   constructor(
     private readonly tokenResolver: TokenResolverService,
-    private readonly oauthKeys: OAuthKeysService,
-    private readonly prisma: PrismaService,
+    private readonly mcpEnable: McpEnableService,
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
   ) {}
@@ -64,6 +60,12 @@ export class McpAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     const res = context.switchToHttp().getResponse<Response>();
+
+    // Disabled → 404, without leaking auth state.
+    if (!(await this.mcpEnable.isEnabled())) {
+      throw new NotFoundException('MCP is not enabled');
+    }
+
     const token = bearerToken(req);
     const challenge = `Bearer resource_metadata="${this.appConfig.appUrl}/.well-known/oauth-protected-resource"`;
 
@@ -72,43 +74,22 @@ export class McpAuthGuard implements CanActivate {
       throw new UnauthorizedException('Missing authentication token');
     }
 
-    // 1. Session JWT or static API token (PAT).
     const user = await this.tokenResolver.resolveUser(token);
-    if (user) {
-      if (user.status !== UserStatus.active) {
-        throw new UnauthorizedException('Account pending approval');
-      }
-      (req as unknown as { mcpUser: unknown }).mcpUser = {
-        userId: user.id,
-        authMethod: user.authMethod,
-        // The PAT scope only applies to API-token auth; a session JWT is always
-        // full-access (matching AuthGuard's behaviour for the rest of the API).
-        scope:
-          user.authMethod === 'apiToken' ? user.apiTokenScope : 'readWrite',
-      } satisfies McpUserContext;
-      return true;
+    if (!user) {
+      res.setHeader('WWW-Authenticate', challenge);
+      throw new UnauthorizedException('Invalid authentication token');
+    }
+    if (user.status !== UserStatus.active) {
+      throw new UnauthorizedException('Account pending approval');
     }
 
-    // 2. OAuth 2.1 access token (RS256, scope-bound).
-    const oauth = await this.oauthKeys.verifyAccessToken(token);
-    if (oauth) {
-      const dbUser = await this.prisma.user.findUnique({
-        where: { id: oauth.sub },
-        select: { status: true },
-      });
-      if (!dbUser || dbUser.status !== UserStatus.active) {
-        throw new UnauthorizedException('Account pending approval');
-      }
-      (req as unknown as { mcpUser: unknown }).mcpUser = {
-        userId: oauth.sub,
-        authMethod: 'oauth',
-        scope: oauth.scope === 'read-write' ? 'readWrite' : 'readOnly',
-      } satisfies McpUserContext;
-      return true;
-    }
-
-    res.setHeader('WWW-Authenticate', challenge);
-    throw new UnauthorizedException('Invalid authentication token');
+    (req as unknown as { mcpUser: unknown }).mcpUser = {
+      userId: user.id,
+      authMethod: user.authMethod,
+      // A session JWT is always full-access; PAT and OAuth tokens carry a scope.
+      scope: user.authMethod === 'jwt' ? 'readWrite' : user.apiTokenScope,
+    } satisfies McpUserContext;
+    return true;
   }
 }
 
@@ -121,19 +102,14 @@ export class McpController {
     private readonly attachments: NoteAttachmentsService,
     private readonly tags: TagsService,
     private readonly audit: McpAuditService,
-    private readonly mcpEnable: McpEnableService,
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
+    @Inject(McpConfig.KEY)
+    private readonly mcpConfig: ConfigType<typeof McpConfig>,
   ) {}
 
   @Post()
   async handle(@Req() req: Request, @Res() res: Response): Promise<void> {
-    const enabled = await this.mcpEnable.isEnabled();
-    if (!enabled) {
-      res.status(404).json({ message: 'MCP is not enabled' });
-      return;
-    }
-
     const user = (req as unknown as { mcpUser: McpUserContext }).mcpUser;
     if (!user) {
       res.status(401).json({ message: 'Unauthorized' });
@@ -156,7 +132,7 @@ export class McpController {
         history: this.history,
         attachments: this.attachments,
         tags: this.tags,
-        baseUrl: this.appConfig.appUrl,
+        baseUrl: this.mcpConfig.publicUrl ?? this.appConfig.appUrl,
       },
       tools,
       (rec) => this.audit.record(rec),

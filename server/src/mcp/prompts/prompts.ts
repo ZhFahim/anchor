@@ -26,7 +26,7 @@ export const capturePrompt: McpPrompt = {
 Workflow:
 1. note_search to see if a matching note already exists (search the topic).
 2. If one exists, note_get it (summary first) to decide whether to update.
-3. Write via note_edit: set a clear title and Delta content. Reuse an existing note when it's a natural fit; otherwise create a summary of what was agreed, with an explicit next step.
+3. Update it via note_edit (note_edit needs an existing noteId). Reuse an existing note when it's a natural fit. If no note matches, ask the user to create the note in the app first, then you can edit it here.
 
 Propose a title and up to 3 tags for the note from the content.`;
   },

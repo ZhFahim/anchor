@@ -149,7 +149,7 @@ describe('mcp tools', () => {
     );
     const sc = out.structuredContent as { url: string; command: string };
     expect(sc.url).toBe('https://notes.example.com/api/notes/n1/attachments');
-    expect(sc.command).toContain('-F "file=@/tmp/x.png"');
+    expect(sc.command).toContain("-F 'file=@/tmp/x.png'");
   });
 
   it('note_attachments action=remove requires confirm and calls the removal service', async () => {

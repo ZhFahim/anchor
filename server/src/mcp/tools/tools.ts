@@ -65,6 +65,9 @@ const err = (message: string): ToolResult => ({
   isError: true,
 });
 
+/** Single-quote a value for safe interpolation into a suggested shell command. */
+const shellQuote = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
+
 function tryJson(raw: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -134,7 +137,7 @@ export const noteGet: ToolBinding = {
   title: 'Get a Note',
   description: `Return a single note. The mode parameter controls how much is returned: summary (id, title, state, updatedAt) is the default and cheapest; full returns the raw content too.
 
-Prefer summary or range over full to keep the response small.`,
+Prefer summary over full to keep the response small.`,
   inputShape: {
     noteId: 'string (required).',
     mode: "string (optional): 'summary' | 'full'. Default 'summary'.",
@@ -247,7 +250,7 @@ export const noteHistory: ToolBinding = {
 export const noteRender: ToolBinding = {
   name: 'note_render',
   title: 'Render a Note (app-only)',
-  description: `App-only: return the full note rendering payload (id, title, and Quill Delta content) for the embedded review UI. Not intended for direct LLM use.`,
+  description: `App-only: return the full note rendering payload (id, title, and Quill Delta content) for the embedded review UI. Not intended for direct LLM use; the embedded viewer calls it from inside the MCP Apps iframe to render a note faithfully. Prefer note_get for ordinary client reads.`,
   inputShape: {
     noteId: 'string (required).',
   },
@@ -285,9 +288,7 @@ Edits are recoverable: the prior content is saved as a revision and the server's
     content:
       'string (optional). Full Quill Delta JSON replacement — use only when edit_op cannot express the change.',
     reminder:
-      'string (optional). JSON object {"remindAt":"YYYY-MM-DDTHH:mm","recurrence":"none|daily|weekly|monthly|yearly"}.',
-    reminderRecurrence:
-      'string (optional). One of none|daily|weekly|monthly|yearly.',
+      'object (optional). {"remindAt":"YYYY-MM-DDTHH:mm","recurrence":"none|daily|weekly|monthly|yearly"}.',
     baseVersion:
       'number (optional). The version the edit is based on, to detect concurrent edits.',
   },
@@ -298,70 +299,88 @@ Edits are recoverable: the prior content is saved as a revision and the server's
       return err('Missing required string parameter: noteId');
     }
     const titleParam = params.title;
-    const contentParam = params.content;
     if (titleParam !== undefined && typeof titleParam !== 'string') {
       return err('title must be a string when provided');
     }
-    if (contentParam !== undefined && typeof contentParam !== 'string') {
-      return err('content must be a string when provided');
+    if (params.content !== undefined && params.edit_op !== undefined) {
+      return err('Provide either content or edit_op, not both.');
     }
     const data: Record<string, unknown> = {};
     if (titleParam !== undefined) data.title = titleParam;
-    if (contentParam !== undefined) {
+
+    if (params.edit_op !== undefined) {
+      // P2: the LLM names the intent; the server performs the Delta transform.
+      const note = await notes.findOne(user.userId, noteId);
+      try {
+        data.content = applyTargetedEdit(
+          note.content || '{"ops":[]}',
+          params.edit_op as never,
+        );
+      } catch (e) {
+        return err(
+          `edit_op failed: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+      // Bind the edit to the version we read unless the caller supplied one,
+      // so a concurrent edit between read and write is detected (409).
+      if (typeof params.baseVersion !== 'number') {
+        data.baseVersion = note.version;
+      }
+    } else if (params.content !== undefined) {
+      if (typeof params.content !== 'string') {
+        return err('content must be a string when provided');
+      }
       // Never persist a malformed body: the web editor silently empties on open.
       try {
-        validateDelta(contentParam);
+        validateDelta(params.content);
       } catch {
         return err(
           'Invalid content: it must be Quill Delta JSON like {"ops":[...]}. Prefer edit_op for line edits.',
         );
       }
-      data.content = contentParam;
+      data.content = params.content;
     }
-    if (params.edit_op !== undefined) {
-      // P2: the LLM names the intent; the server performs the Delta transform.
-      const note = await notes.findOne(user.userId, noteId);
-      const op = params.edit_op;
-      try {
-        data.content = applyTargetedEdit(
-          note.content ?? '{"ops":[]}',
-          op as never,
-        );
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        return err(`edit_op failed: ${msg}`);
-      }
-    }
+
     if (typeof params.baseVersion === 'number')
       data.baseVersion = params.baseVersion;
-    if (params.reminder) {
-      let remindAt: unknown;
-      let recurrence: unknown;
-      if (typeof params.reminder === 'object' && params.reminder !== null) {
-        const r = params.reminder as Record<string, unknown>;
-        remindAt = r.remindAt;
-        recurrence = r.recurrence;
-      } else if (typeof params.reminder === 'string') {
-        const parsed = tryJson(params.reminder);
-        if (!parsed) {
-          return err(
-            'Invalid reminder: expected JSON like {"remindAt":"2026-09-01T09:00","recurrence":"daily"}.',
-          );
-        }
-        remindAt = parsed.remindAt;
-        recurrence = parsed.recurrence;
+
+    if (params.reminder !== undefined && params.reminder !== null) {
+      const reminder =
+        typeof params.reminder === 'object'
+          ? (params.reminder as Record<string, unknown>)
+          : typeof params.reminder === 'string'
+            ? tryJson(params.reminder)
+            : null;
+      if (!reminder || typeof reminder.remindAt !== 'string') {
+        return err(
+          'Invalid reminder: expected {"remindAt":"YYYY-MM-DDTHH:mm","recurrence":"daily"}.',
+        );
       }
-      if (typeof remindAt !== 'string' || !remindAt) {
-        return err('Invalid reminder: remindAt must be a non-empty string.');
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(reminder.remindAt)) {
+        return err('Invalid reminder: remindAt must be "YYYY-MM-DDTHH:mm".');
+      }
+      const recurrence = reminder.recurrence;
+      if (
+        recurrence !== undefined &&
+        recurrence !== 'none' &&
+        recurrence !== 'daily' &&
+        recurrence !== 'weekly' &&
+        recurrence !== 'monthly' &&
+        recurrence !== 'yearly'
+      ) {
+        return err(
+          'Invalid reminder: recurrence must be none|daily|weekly|monthly|yearly.',
+        );
       }
       data.reminder = {
-        remindAt,
+        remindAt: reminder.remindAt,
         recurrence: typeof recurrence === 'string' ? recurrence : 'none',
       };
     }
+
     if (Object.keys(data).length === 0) {
       return err(
-        'Nothing to edit: provide at least title, content, or reminder.',
+        'Nothing to edit: provide at least title, content, edit_op, or reminder.',
       );
     }
     const updated = await notes.update(user.userId, noteId, data);
@@ -652,7 +671,7 @@ export const noteAttachments: ToolBinding = {
       }
       const base = (baseUrl || '').replace(/\/+$/, '');
       const url = `${base}/api/notes/${encodeURIComponent(noteId)}/attachments/${encodeURIComponent(attachmentId)}`;
-      const cmd = `curl -L -H "Authorization: Bearer $ANCHOR_TOKEN" -o "attachment-${attachmentId}" "${url}"`;
+      const cmd = `curl -L -H "Authorization: Bearer $ANCHOR_TOKEN" -o ${shellQuote(`attachment-${attachmentId}`)} ${shellQuote(url)}`;
       return ok(`Download URL: ${url}\n\n${cmd}`, { url, command: cmd });
     }
 
@@ -663,7 +682,7 @@ export const noteAttachments: ToolBinding = {
       }
       const base = (baseUrl || '').replace(/\/+$/, '');
       const url = `${base}/api/notes/${encodeURIComponent(noteId)}/attachments`;
-      const cmd = `curl -X POST -H "Authorization: Bearer $ANCHOR_TOKEN" -F "file=@${filename}" "${url}"`;
+      const cmd = `curl -X POST -H "Authorization: Bearer $ANCHOR_TOKEN" -F ${shellQuote(`file=@${filename}`)} ${shellQuote(url)}`;
       return ok(`Upload URL: ${url}\n\n${cmd}`, { url, command: cmd });
     }
 

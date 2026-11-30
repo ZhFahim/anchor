@@ -63,7 +63,7 @@ export class AdminService {
 
   async getMcpSettings() {
     const enabled = await this.mcpEnableService.isEnabled();
-    return { enabled };
+    return { enabled, isLocked: this.mcpEnableService.isEnvLocked() };
   }
 
   async updateMcpSettings(enabled: boolean) {

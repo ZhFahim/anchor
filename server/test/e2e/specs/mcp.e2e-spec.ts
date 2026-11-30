@@ -210,7 +210,18 @@ describe('OAuth 2.1 authorization server', () => {
     user = await ctx.registerUser();
   });
 
+  it('returns 404 on the OAuth endpoints while MCP is disabled', async () => {
+    await request(ctx.http)
+      .get('/.well-known/oauth-authorization-server')
+      .expect(404);
+    await request(ctx.http)
+      .post('/api/oauth/register')
+      .send({ redirect_uris: ['https://app.example/cb'] })
+      .expect(404);
+  });
+
   it('serves discovery and JWKS documents at the root', async () => {
+    await enableMcp(ctx);
     const meta = await request(ctx.http)
       .get('/.well-known/oauth-authorization-server')
       .expect(200);
@@ -299,6 +310,7 @@ describe('OAuth 2.1 authorization server', () => {
   });
 
   it('denies consent redirects with access_denied and issues no token', async () => {
+    await enableMcp(ctx);
     const { challenge } = pkce();
     const dcr = await request(ctx.http)
       .post('/api/oauth/register')

@@ -5,8 +5,7 @@ import { MCP_SERVER_INSTRUCTIONS } from '../mcp-server.factory';
 
 /**
  * Deterministic conformance evaluation of the MCP server surface, anchored in
- * Anthropic / OpenAI / MCP published guidance (see
- * `outputs/anchor-mcp/vendor-guidance-notes.md` for the cited sources).
+ * Anthropic / OpenAI / MCP published guidance.
  *
  * Guidance anchors:
  * - Anthropic "Define tools": tool names must match `^[a-zA-Z0-9_-]{1,128}$`;
@@ -92,7 +91,7 @@ export function evaluateAll(): EvalResult[] {
     // factory's action-aware gate would let a read-only token through a write.
     if (tool.readOnlyActions && tool.readOnlyActions.length > 0) {
       const writey = tool.readOnlyActions.filter((a) =>
-        /upload|remove|delete|create|update|edit|add|delete/i.test(a),
+        /upload|remove|delete|create|update|edit|add/i.test(a),
       );
       rec(
         'readOnlyActions contain no write actions',

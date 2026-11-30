@@ -16,7 +16,7 @@ export const UI_VIEWER_URI = 'ui://anchor/note-viewer';
 const VIEWER_PATH = '/mcp-app/note-viewer';
 const CACHE_TTL_MS = 60_000;
 
-let cached: { html: string; at: number } | null = null;
+let cached: { baseUrl: string; html: string; at: number } | null = null;
 
 /** Clear the viewer HTML cache (tests / manual refresh). */
 export function clearViewerCache(): void {
@@ -25,11 +25,11 @@ export function clearViewerCache(): void {
 
 /** Fetch (and cache) the SSR viewer HTML from the web app. */
 export async function fetchViewerHtml(baseUrl: string): Promise<string> {
+  const base = (baseUrl || '').replace(/\/+$/, '');
   const now = Date.now();
-  if (cached && now - cached.at < CACHE_TTL_MS) {
+  if (cached && cached.baseUrl === base && now - cached.at < CACHE_TTL_MS) {
     return cached.html;
   }
-  const base = (baseUrl || '').replace(/\/+$/, '');
   const res = await fetch(`${base}${VIEWER_PATH}`, {
     headers: { accept: 'text/html' },
   });
@@ -37,7 +37,7 @@ export async function fetchViewerHtml(baseUrl: string): Promise<string> {
     throw new Error(`viewer route returned ${res.status}`);
   }
   const html = await res.text();
-  cached = { html, at: now };
+  cached = { baseUrl: base, html, at: now };
   return html;
 }
 

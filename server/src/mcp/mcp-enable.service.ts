@@ -37,6 +37,12 @@ export class McpEnableService {
     return false;
   }
 
+  /** True when `MCP_ENABLED` pins the state, overriding the admin toggle. */
+  isEnvLocked(): boolean {
+    const rawEnv = process.env.MCP_ENABLED;
+    return rawEnv !== undefined && rawEnv !== '';
+  }
+
   async setEnabled(enabled: boolean): Promise<void> {
     await this.prisma.settings.upsert({
       where: { key: 'mcp_enabled' },
