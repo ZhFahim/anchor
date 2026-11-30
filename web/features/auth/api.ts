@@ -76,6 +76,14 @@ export async function revokeApiToken(): Promise<ApiTokenResponse> {
   return api.delete("api/auth/api-token").json<ApiTokenResponse>();
 }
 
+export async function setApiTokenScope(
+  scope: "readOnly" | "readWrite",
+): Promise<{ scope: "readOnly" | "readWrite" }> {
+  return api
+    .patch("api/auth/api-token/scope", { json: { scope } })
+    .json<{ scope: "readOnly" | "readWrite" }>();
+}
+
 export async function getOidcConfig(): Promise<OidcConfig> {
   return api.get("api/auth/oidc/config").json<OidcConfig>();
 }

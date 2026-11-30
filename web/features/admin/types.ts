@@ -79,3 +79,11 @@ export interface UpdateOidcSettingsDto {
   clearClientSecret?: boolean;
   disableInternalAuth?: boolean;
 }
+
+export interface McpSettings {
+  enabled: boolean;
+}
+
+export interface UpdateMcpSettingsDto {
+  enabled: boolean;
+}
