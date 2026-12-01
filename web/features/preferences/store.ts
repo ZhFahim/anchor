@@ -32,7 +32,8 @@ interface PreferencesState {
   notes: NotesPreferences;
   tags: TagsPreferences;
   editor: EditorPreferences;
-  setTagOrder: (order: TagOrder) => void;
+  /** null goes back to following the tags. */
+  setTagOrder: (order: TagOrder | null) => void;
   setUIPreference: <K extends keyof UIPreferences>(
     key: K,
     value: UIPreferences[K],

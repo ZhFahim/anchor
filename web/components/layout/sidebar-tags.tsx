@@ -52,6 +52,21 @@ import { cn } from "@/lib/utils";
 
 const MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 
+interface TagOrderWrite {
+  changes: PositionChange[];
+  /** The order this write switched away from, to go back to if it fails. */
+  switchedFrom?: TagOrder | null;
+}
+
+/** The write that puts the tags back where they were. */
+const reverse = ({ changes }: TagOrderWrite): TagOrderWrite => ({
+  changes: changes.map(({ id, position, previous }) => ({
+    id,
+    position: previous,
+    previous: position,
+  })),
+});
+
 /**
  * Tags in the sidebar can be dragged into the person's own order. The first
  * drag while the list is sorted by name switches it to Custom order.
@@ -89,12 +104,24 @@ export function SortableTags({
     }),
   );
 
+  const showInCache = ({ changes }: TagOrderWrite) =>
+    queryClient.setQueryData<Tag[]>(["tags"], (cached) =>
+      cached ? withPositions(cached, changes) : cached,
+    );
+
   const save = useMutation({
     mutationKey: REORDER_MUTATION_KEY,
     scope: { id: "tag-order" },
-    mutationFn: (changes: Pick<PositionChange, "id" | "position">[]) =>
-      setTagPositions(changes),
-    onError: () => {
+    mutationFn: ({ changes }: TagOrderWrite) =>
+      setTagPositions(changes.map(({ id, position }) => ({ id, position }))),
+    onError: (_, write) => {
+      showInCache(reverse(write));
+      // The first drag's order never saved, so Custom would show a stale order.
+      // Read the order now: this callback is from the render that saved.
+      const { order } = usePreferencesStore.getState().tags;
+      if (write.switchedFrom !== undefined && order === "custom") {
+        setTagOrder(write.switchedFrom);
+      }
       toast.error(t("navTagOrderSaveFailed"));
     },
     onSettled: () => {
@@ -103,12 +130,10 @@ export function SortableTags({
     },
   });
 
-  const write = (changes: Pick<PositionChange, "id" | "position">[]) => {
+  const write = (order: TagOrderWrite) => {
     void queryClient.cancelQueries({ queryKey: ["tags"] });
-    queryClient.setQueryData<Tag[]>(["tags"], (cached) =>
-      cached ? withPositions(cached, changes) : cached,
-    );
-    save.mutate(changes);
+    showInCache(order);
+    save.mutate(order);
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -119,17 +144,22 @@ export function SortableTags({
     const to = tags.findIndex((tag) => tag.id === over.id);
     if (from < 0 || to < 0) return;
     const ordered = arrayMove(tags, from, to);
-    const wasCustom = tagOrder === "custom";
+    // The stored choice, which may be null (follow the tags), not the one shown.
+    const switchedFrom =
+      tagOrder === "custom"
+        ? undefined
+        : usePreferencesStore.getState().tags.order;
     const changes = planPositions(ordered, String(active.id), {
-      placeAll: !wasCustom,
+      placeAll: switchedFrom !== undefined,
     });
-    write(changes);
-    if (wasCustom) return;
+    const order: TagOrderWrite = { changes, switchedFrom };
+    write(order);
+    if (switchedFrom === undefined) return;
     setTagOrder("custom");
     toast.success(t("navTagsCustomOrderOn"), {
       undo: () => {
-        setTagOrder("name");
-        write(changes.map(({ id, previous }) => ({ id, position: previous })));
+        setTagOrder(switchedFrom);
+        write(reverse(order));
       },
     });
   };

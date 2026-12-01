@@ -11,6 +11,11 @@ import {
   stepInOrder,
   withPositions,
 } from "@/features/ordering";
+import {
+  type SortBy,
+  type SortOrder,
+  usePreferencesStore,
+} from "@/features/preferences";
 import { REORDER_MUTATION_KEY } from "@/features/sync/use-sync";
 import { bulkPinNotes, getNotes, setNotePositions } from "../api";
 import type { BoardDrop, BoardReorder } from "../components/board-drag";
@@ -20,9 +25,21 @@ import type { Note } from "../types";
 import type { NoteList } from "./use-note-list";
 
 interface OrderWrite {
-  changes: Pick<PositionChange, "id" | "position">[];
+  changes: PositionChange[];
   pin?: { noteId: string; isPinned: boolean };
+  /** The sort this write switched away from, to go back to if it fails. */
+  switchedFrom?: { by: SortBy; order: SortOrder };
 }
+
+/** The write that puts everything back the way it was. */
+const reverse = ({ changes, pin }: OrderWrite): OrderWrite => ({
+  changes: changes.map(({ id, position, previous }) => ({
+    id,
+    position: previous,
+    previous: position,
+  })),
+  pin: pin && { noteId: pin.noteId, isPinned: !pin.isPinned },
+});
 
 const SORTABLE_GROUPS = ["pinned", "others"];
 const titleOf = (note?: Note) =>
@@ -82,7 +99,15 @@ export function useNoteReorder({
           changes.map(({ id, position }) => ({ noteId: id, position })),
         );
     },
-    onError: (_, { pin }) => {
+    onError: (_, write) => {
+      const { pin, switchedFrom } = write;
+      showInCache(reverse(write));
+      // The first drag's order never saved, so Custom would show a stale order.
+      // Read the sort now: this callback is from the render that saved.
+      const sortBy = usePreferencesStore.getState().notes.sortBy;
+      if (switchedFrom && sortBy === "custom") {
+        list.setSort(switchedFrom.by, switchedFrom.order);
+      }
       const note = notes.find((n) => n.id === pin?.noteId);
       toast.error(
         pin ? t("notesMoveFailed", titleOf(note)) : t("notesOrderSaveFailed"),
@@ -120,23 +145,19 @@ export function useNoteReorder({
 
       await queryClient.cancelQueries({ queryKey: ["notes"] });
       list.prepareCardMotion();
-      const write: OrderWrite = { changes, pin };
+      const switchedFrom = wasCustom
+        ? undefined
+        : { by: list.sortBy, order: list.sortOrder };
+      const write: OrderWrite = { changes, pin, switchedFrom };
       showInCache(write);
       save.mutate(write);
 
-      if (wasCustom) return;
-      const previousSort = { by: list.sortBy, order: list.sortOrder };
+      if (!switchedFrom) return;
       list.setSort("custom", list.sortOrder);
       toast.success(t("notesCustomOrderOn"), {
         undo: () => {
-          const back: OrderWrite = {
-            changes: changes.map(({ id, previous }) => ({
-              id,
-              position: previous,
-            })),
-            pin: pin && { noteId, isPinned: !pin.isPinned },
-          };
-          list.setSort(previousSort.by, previousSort.order);
+          const back = reverse(write);
+          list.setSort(switchedFrom.by, switchedFrom.order);
           showInCache(back);
           save.mutate(back);
         },
