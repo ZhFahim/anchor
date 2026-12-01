@@ -220,7 +220,7 @@ export class AuthService {
     }
 
     // Throws when the person still has a second step to take.
-    await this.twoFactor.gateForPasswordLogin(user.id);
+    await this.twoFactor.gateForSignIn(user.id);
 
     return this.issueSession(user.id);
   }

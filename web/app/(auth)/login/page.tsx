@@ -67,26 +67,41 @@ export default function LoginPage() {
 
   const backToPassword = (message: string | null = null) => {
     setStep({ kind: "password" });
+    oidcCallback.clearChallenge();
     setNotice(message);
     setPassword("");
     login.reset();
   };
 
-  if (step.kind === "code")
+  // A provider sign-in can ask for the same next step as a password one.
+  const providerChallenge = oidcCallback.challenge;
+  const current: Step =
+    step.kind !== "password" || !providerChallenge
+      ? step
+      : providerChallenge.kind === "codeRequired"
+        ? { kind: "code", challenge: providerChallenge.challenge }
+        : {
+            kind: "setup",
+            challenge: providerChallenge.challenge,
+            methods: providerChallenge.methods,
+          };
+
+  if (current.kind === "code")
     return (
       <TwoFactorStep
-        email={email.trim()}
-        challenge={step.challenge}
+        // The provider sign-in leaves no email behind to show.
+        email={providerChallenge ? undefined : email.trim()}
+        challenge={current.challenge}
         onBack={() => backToPassword()}
         onExpired={() => backToPassword(t("authTwoFactorExpired"))}
       />
     );
 
-  if (step.kind === "setup")
+  if (current.kind === "setup")
     return (
       <EnrollmentGate
-        challenge={step.challenge}
-        methods={step.methods}
+        challenge={current.challenge}
+        methods={current.methods}
         onLeave={() => backToPassword()}
         onExpired={() => backToPassword(t("authTwoFactorExpired"))}
       />

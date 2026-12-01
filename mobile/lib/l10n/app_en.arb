@@ -460,6 +460,10 @@
       }
     }
   },
+  "authTwoFactorSubtitleNoEmail": "Enter the 6-digit code from your authenticator app.",
+  "@authTwoFactorSubtitleNoEmail": {
+    "description": "Under the title of the authenticator code page after signing in through the sign-in provider, when there is no email address to show."
+  },
   "authTwoFactorCodeLabel": "Authenticator code",
   "@authTwoFactorCodeLabel": {
     "description": "Name of the 6-digit code input for screen readers."

@@ -155,10 +155,13 @@ export class TwoFactorService {
   // ---- sign-in -----------------------------------------------------------
 
   /**
-   * Called once the password is right. Returns when a plain sign-in may go
-   * ahead; otherwise throws the answer that tells the client what's next.
+   * Called once the password, or the OIDC provider, has vouched for the
+   * person. Returns when a plain sign-in may go ahead; otherwise throws the
+   * answer that tells the client what's next: a code to enter
+   * (TWO_FACTOR_REQUIRED) or a factor to set up (TWO_FACTOR_SETUP_REQUIRED).
+   * The admin policy covers accounts with a password, however they sign in.
    */
-  async gateForPasswordLogin(userId: string): Promise<void> {
+  async gateForSignIn(userId: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { isAdmin: true, password: true, totpEnabledAt: true },

@@ -124,11 +124,4 @@ export interface OidcConfig {
   disableInternalAuth: boolean;
 }
 
-export interface OidcExchangeResponse {
-  access_token: string;
-  refresh_token: string;
-  user: User;
-  redirectUrl: string;
-}
-
 export type RegistrationMode = "disabled" | "enabled" | "review";

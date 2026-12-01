@@ -20,10 +20,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Answers the second step of signing in with whatever [onVerify] throws.
 class _Account extends AuthController {
-  _Account({this.onVerify, this.needsCode = true});
+  _Account({this.onVerify, this.needsCode = true, this.providerFailure});
 
   final Object? Function(String? code, String? recoveryCode)? onVerify;
   final bool needsCode;
+
+  /// What signing in through the OIDC provider answers with.
+  final AuthFailure? providerFailure;
   final verified = <(String challenge, String? code, String? recoveryCode)>[];
   int logins = 0;
 
@@ -36,6 +39,13 @@ class _Account extends AuthController {
     throw needsCode
         ? const TwoFactorRequiredFailure('challenge-1')
         : const TwoFactorSetupRequiredFailure();
+  }
+
+  @override
+  Future<bool> loginWithOidc() async {
+    final failure = providerFailure;
+    if (failure != null) throw failure;
+    return true;
   }
 
   @override
@@ -56,6 +66,7 @@ Future<void> _pump(
   WidgetTester tester,
   _Account account, {
   String initialLocation = AppRoutes.login,
+  OidcConfig oidc = const OidcConfig(),
 }) async {
   _router = GoRouter(
     initialLocation: initialLocation,
@@ -67,10 +78,12 @@ Future<void> _pump(
       GoRoute(
         path: AppRoutes.twoFactor,
         builder: (context, state) => TwoFactorScreen(
-          challenge: const TwoFactorChallenge(
-            email: 'ada@example.com',
-            challenge: 'challenge-1',
-          ),
+          challenge:
+              state.extra as TwoFactorChallenge? ??
+              const TwoFactorChallenge(
+                email: 'ada@example.com',
+                challenge: 'challenge-1',
+              ),
         ),
       ),
       GoRoute(
@@ -85,7 +98,7 @@ Future<void> _pump(
         isOnlineProvider.overrideWithValue(true),
         authControllerProvider.overrideWith(() => account),
         serverUrlProvider.overrideWithValue('https://anchor.example.com'),
-        oidcConfigProvider.overrideWith((ref) async => const OidcConfig()),
+        oidcConfigProvider.overrideWith((ref) async => oidc),
         registrationModeProvider.overrideWith(
           (ref) async => RegistrationMode.enabled,
         ),
@@ -118,6 +131,46 @@ Future<void> _verifyCode(WidgetTester tester, String code) async {
 }
 
 void main() {
+  group('after signing in through the provider', () {
+    const pocketId = OidcConfig(enabled: true, providerName: 'Pocket ID');
+
+    testWidgets('an account with two-factor gets the same code step', (
+      tester,
+    ) async {
+      final account = _Account(
+        providerFailure: const TwoFactorRequiredFailure('challenge-oidc'),
+      );
+      await _pump(tester, account, oidc: pocketId);
+
+      await tester.tap(find.text('Continue with Pocket ID'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Check your authenticator app'), findsWidgets);
+      // There is no email from the provider to show.
+      expect(
+        find.text('Enter the 6-digit code from your authenticator app.'),
+        findsOne,
+      );
+
+      await _verifyCode(tester, '482913');
+      expect(account.verified, [('challenge-oidc', '482913', null)]);
+    });
+
+    testWidgets('an account that has to set up two-factor is sent there', (
+      tester,
+    ) async {
+      final account = _Account(
+        providerFailure: const TwoFactorSetupRequiredFailure(),
+      );
+      await _pump(tester, account, oidc: pocketId);
+
+      await tester.tap(find.text('Continue with Pocket ID'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TwoFactorSetupScreen), findsOne);
+    });
+  });
+
   group('the code step', () {
     testWidgets('a login that wants a code opens it for that email', (
       tester,

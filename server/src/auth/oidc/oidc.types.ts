@@ -32,13 +32,15 @@ interface OidcUserPayload {
 export interface OidcAuthResult {
   access_token: string;
   refresh_token: string;
-  user: OidcUserPayload;
-  redirectUrl?: string;
+  user: OidcUserPayload & { hasPassword: boolean };
+  redirectUrl: string;
 }
 
-export interface OidcExchangeResult {
-  access_token: string;
-  refresh_token: string;
-  user: OidcUserPayload;
+/**
+ * A provider sign-in that went through, kept behind the one-time code. The
+ * session itself is handed out on exchange, after the two-factor check.
+ */
+export interface OidcSignIn {
+  userId: string;
   redirectUrl: string;
 }

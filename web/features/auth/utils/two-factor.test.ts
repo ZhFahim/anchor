@@ -24,6 +24,7 @@ import {
   retryAfterMinutes,
   signInChallenge,
   signInChallengeOf,
+  signInOutcomeOf,
   twoFactorFailure,
 } from "./two-factor";
 
@@ -42,6 +43,70 @@ async function failed(status: number, body: object): Promise<Error> {
 }
 
 const user = { id: "u1", email: "ada@example.com", name: "Ada" };
+
+/** A sign-in call that the server answers with `status` and `body`. */
+const answering = (status: number, body: object) => () =>
+  api
+    .extend({
+      baseUrl: "http://anchor.test",
+      fetch: () => Promise.resolve(Response.json(body, { status })),
+    })
+    .post("api/auth/oidc/exchange")
+    .json<{
+      access_token?: string;
+      refresh_token?: string;
+      user: typeof user;
+    }>();
+
+describe("signInOutcomeOf", () => {
+  it("signs in with the session the server sends", async () => {
+    await expect(
+      signInOutcomeOf(
+        answering(201, { user, access_token: "a", refresh_token: "r" }),
+      ),
+    ).resolves.toEqual({
+      kind: "signedIn",
+      session: { user, access_token: "a", refresh_token: "r" },
+    });
+  });
+
+  it("turns a provider sign-in that needs a code into the code step", async () => {
+    await expect(
+      signInOutcomeOf(
+        answering(401, {
+          statusCode: 401,
+          code: "TWO_FACTOR_REQUIRED",
+          challenge: "after-the-provider",
+        }),
+      ),
+    ).resolves.toEqual({
+      kind: "codeRequired",
+      challenge: "after-the-provider",
+    });
+  });
+
+  it("turns one that needs a factor set up into the setup step", async () => {
+    await expect(
+      signInOutcomeOf(
+        answering(403, {
+          code: "TWO_FACTOR_SETUP_REQUIRED",
+          challenge: "enroll",
+          methods: { totp: true },
+        }),
+      ),
+    ).resolves.toEqual({
+      kind: "setupRequired",
+      challenge: "enroll",
+      methods: { totp: true },
+    });
+  });
+
+  it("lets every other refusal through as an error", async () => {
+    await expect(
+      signInOutcomeOf(answering(400, { code: "OIDC_LOGIN_CODE_INVALID" })),
+    ).rejects.toThrow();
+  });
+});
 
 describe("signInChallenge", () => {
   it("asks for a code when the server says a code is required", () => {

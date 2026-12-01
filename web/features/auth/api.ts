@@ -6,7 +6,6 @@ import type {
   ChangePasswordCredentials,
   LoginCredentials,
   OidcConfig,
-  OidcExchangeResponse,
   RegisterCredentials,
   RegisterOutcome,
   RegistrationMode,
@@ -20,31 +19,15 @@ import type {
   UpdateProfileDto,
   User,
 } from "./types";
-import { registerOutcome, signInChallengeOf } from "./utils/two-factor";
+import { registerOutcome, signInOutcomeOf } from "./utils/two-factor";
 
 /** A sign-in is a session, or a challenge: one more step to take first. */
 export async function login(
   credentials: LoginCredentials,
 ): Promise<SignInOutcome> {
-  try {
-    const body = await api
-      .post("api/auth/login", { json: credentials })
-      .json<AuthResponse>();
-    if (!body.access_token || !body.refresh_token)
-      throw new Error("The server sent no session");
-    return {
-      kind: "signedIn",
-      session: {
-        access_token: body.access_token,
-        refresh_token: body.refresh_token,
-        user: body.user,
-      },
-    };
-  } catch (error) {
-    const challenge = signInChallengeOf(error);
-    if (challenge) return challenge;
-    throw error;
-  }
+  return signInOutcomeOf(() =>
+    api.post("api/auth/login", { json: credentials }).json<AuthResponse>(),
+  );
 }
 
 export async function register(
@@ -174,12 +157,11 @@ export async function getOidcConfig(): Promise<OidcConfig> {
   return api.get("api/auth/oidc/config").json<OidcConfig>();
 }
 
-export async function exchangeOidcCode(
-  code: string,
-): Promise<OidcExchangeResponse> {
-  return api
-    .post("api/auth/oidc/exchange", { json: { code } })
-    .json<OidcExchangeResponse>();
+/** Like login(): an account with two-factor gets a challenge, not a session. */
+export async function exchangeOidcCode(code: string): Promise<SignInOutcome> {
+  return signInOutcomeOf(() =>
+    api.post("api/auth/oidc/exchange", { json: { code } }).json<AuthResponse>(),
+  );
 }
 
 export async function revokeRefreshToken(

@@ -23,7 +23,8 @@ import 'widgets/auth_widgets.dart';
 class TwoFactorChallenge {
   const TwoFactorChallenge({required this.email, required this.challenge});
 
-  final String email;
+  /// Null after signing in through the OIDC provider: none was typed in.
+  final String? email;
   final String challenge;
 }
 
@@ -185,7 +186,10 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
           title: _isRecovery ? l10n.authRecoveryTitle : l10n.authTwoFactorTitle,
           subtitle: _isRecovery
               ? l10n.authRecoverySubtitle
-              : l10n.authTwoFactorSubtitle(widget.challenge.email),
+              : switch (widget.challenge.email) {
+                  final email? => l10n.authTwoFactorSubtitle(email),
+                  null => l10n.authTwoFactorSubtitleNoEmail,
+                },
         ),
         SizedBox(height: density.space24),
         FormNotices(errorMessage: notice, offlineText: l10n.authCodeOffline),

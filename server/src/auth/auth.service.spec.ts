@@ -222,7 +222,7 @@ describe('AuthService', () => {
     deleteUser: vi.fn(() => Promise.resolve()),
   };
   const twoFactor = {
-    gateForPasswordLogin: vi.fn().mockResolvedValue(undefined),
+    gateForSignIn: vi.fn().mockResolvedValue(undefined),
     mustEnrollNewUser: vi.fn().mockResolvedValue(false),
   } as unknown as TwoFactorService;
 

@@ -44,6 +44,33 @@ export function signInChallengeOf(error: unknown) {
     : null;
 }
 
+/**
+ * Runs a sign-in call: a password sign-in or the exchange after the OIDC
+ * provider. Both answer with a session, or with a challenge for one more
+ * step; any other refusal stays an error.
+ */
+export async function signInOutcomeOf(
+  call: () => Promise<AuthResponse>,
+): Promise<SignInOutcome> {
+  try {
+    const body = await call();
+    if (!body.access_token || !body.refresh_token)
+      throw new Error("The server sent no session");
+    return {
+      kind: "signedIn",
+      session: {
+        access_token: body.access_token,
+        refresh_token: body.refresh_token,
+        user: body.user,
+      },
+    };
+  } catch (error) {
+    const challenge = signInChallengeOf(error);
+    if (challenge) return challenge;
+    throw error;
+  }
+}
+
 type RegisterBody = AuthResponse & {
   twoFactorSetupRequired?: boolean;
   challenge?: string;

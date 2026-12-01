@@ -348,6 +348,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get authTwoFactorSubtitleNoEmail =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
   String get authTwoFactorCodeLabel => 'Authenticator code';
 
   @override

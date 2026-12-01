@@ -25,7 +25,8 @@ export function TwoFactorStep({
   onBack,
   onExpired,
 }: {
-  email: string;
+  /** Left out after a provider sign-in, where there is none to show. */
+  email?: string;
   challenge: string;
   onBack: () => void;
   /** The challenge ran out: start the sign-in again. */
@@ -96,12 +97,16 @@ export function TwoFactorStep({
       ) : (
         <AuthHeading
           title={t("authTwoFactorTitle")}
-          sub={t.rich("authTwoFactorSubtitle", {
-            email,
-            b: (chunks) => (
-              <b className="font-semibold text-foreground">{chunks}</b>
-            ),
-          })}
+          sub={
+            email
+              ? t.rich("authTwoFactorSubtitle", {
+                  email,
+                  b: (chunks) => (
+                    <b className="font-semibold text-foreground">{chunks}</b>
+                  ),
+                })
+              : t("authTwoFactorSubtitleNoEmail")
+          }
         />
       )}
       {failure && (

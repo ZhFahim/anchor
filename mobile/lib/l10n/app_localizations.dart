@@ -666,6 +666,12 @@ abstract class AppLocalizations {
   /// **'Enter the 6-digit code for {email}.'**
   String authTwoFactorSubtitle(String email);
 
+  /// Under the title of the authenticator code page after signing in through the sign-in provider, when there is no email address to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your authenticator app.'**
+  String get authTwoFactorSubtitleNoEmail;
+
   /// Name of the 6-digit code input for screen readers.
   ///
   /// In en, this message translates to:
