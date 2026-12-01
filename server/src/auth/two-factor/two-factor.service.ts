@@ -472,7 +472,10 @@ export class TwoFactorService {
     return codes;
   }
 
-  /** Admin: wipes the second factors and signs the person out everywhere. */
+  /**
+   * Admin: wipes the second factors and signs the person out everywhere,
+   * the API token included: whoever the reset is for gets a new one.
+   */
   async resetUser(userId: string): Promise<void> {
     await this.prisma.$transaction([
       // First, so its row lock orders it against refreshes (revokeSessions).
@@ -486,6 +489,7 @@ export class TwoFactorService {
           totpLastUsedAt: null,
           twoFactorFailedAttempts: 0,
           twoFactorLockedUntil: null,
+          apiToken: null,
           ...revokeSessions(),
         },
       }),

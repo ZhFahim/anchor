@@ -4940,8 +4940,8 @@
       }
     }
   },
-  "adminTwoFactorResetText": "This removes their authenticator app and recovery codes, and signs them out everywhere. They can sign in with their password, and have to set up two-factor again if you require it.",
-  "@adminTwoFactorResetText": {
+  "adminTwoFactorResetWithApiTokenText": "This removes their authenticator app, recovery codes and API token, and signs them out everywhere. They can sign in with their password, and have to set up two-factor again if you require it.",
+  "@adminTwoFactorResetWithApiTokenText": {
     "description": "Text of the dialog that resets a person's two-factor."
   },
   "adminTwoFactorResetSelf": "That’s you. You’ll be signed out within minutes.",

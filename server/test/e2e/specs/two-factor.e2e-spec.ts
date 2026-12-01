@@ -657,6 +657,31 @@ describe('two-factor with an authenticator app', () => {
       });
     });
 
+    it('clears the API token too', async () => {
+      await enableTotp(ctx, user);
+      const { apiToken } = bodyOf<{ apiToken: string }>(
+        await user.http.post('/api/auth/api-token/regenerate').expect(200),
+      );
+      await request(ctx.http)
+        .get('/api/tags')
+        .set('Authorization', `Bearer ${apiToken}`)
+        .expect(200);
+
+      await admin.http
+        .post(`/api/admin/users/${user.id}/reset-2fa`)
+        .expect(200);
+
+      await request(ctx.http)
+        .get('/api/tags')
+        .set('Authorization', `Bearer ${apiToken}`)
+        .expect(401);
+      const row = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { apiToken: true },
+      });
+      expect(row.apiToken).toBeNull();
+    });
+
     it('is for admins only', async () => {
       await user.http
         .post(`/api/admin/users/${admin.id}/reset-2fa`)

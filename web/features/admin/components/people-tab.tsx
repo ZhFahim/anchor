@@ -512,7 +512,7 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
         })}
         description={
           <>
-            {t("adminTwoFactorResetText")}
+            {t("adminTwoFactorResetWithApiTokenText")}
             {shownResettingTwoFactor?.id === me?.id && (
               <span className="mt-3 flex items-center gap-2 rounded-lg bg-warn px-3 py-2.5 text-meta text-warn-foreground [&_svg]:size-4">
                 <ShieldAlert aria-hidden />

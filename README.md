@@ -243,7 +243,7 @@ What it does not cover:
 
 - The policy is checked **when someone signs in**. Sessions that are already open keep working until they expire.
 - Turning on an authenticator or an admin reset signs the person out everywhere. Event streams that were already open can last a little longer (at most one hour, and they carry no note content).
-- **API tokens** and accounts that only sign in through OIDC are not asked for a code. OIDC accounts rely on their provider's own two-factor.
+- **API tokens** and accounts that only sign in through OIDC are not asked for a code. OIDC accounts rely on their provider's own two-factor. An admin reset clears the person's API token.
 - The mobile app asks for the code at sign-in, but setting up an authenticator is done on the web.
 - If the admin policy locks everyone out (for example the key was lost), set it back in the database:
   `UPDATE "Settings" SET value = 'optional' WHERE key = 'two_factor_policy';`
