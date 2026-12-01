@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { TwoFactorService } from '../auth/two-factor/two-factor.service';
+import type { TwoFactorPolicy } from '../auth/two-factor/two-factor.constants';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { NoteState } from 'src/generated/prisma/enums';
@@ -26,6 +28,7 @@ export class AdminService {
     private settingsService: SettingsService,
     private oidcConfigService: OidcConfigService,
     private userDeletionService: UserDeletionService,
+    private twoFactorService: TwoFactorService,
   ) {}
 
   async getStats() {
@@ -89,6 +92,8 @@ export class AdminService {
           isAdmin: true,
           status: true,
           oidcSubject: true,
+          password: true,
+          totpEnabledAt: true,
           createdAt: true,
           updatedAt: true,
           _count: {
@@ -106,10 +111,14 @@ export class AdminService {
       this.prisma.user.count({ where }),
     ]);
 
-    const usersWithAuthMethod = users.map(({ oidcSubject, ...rest }) => ({
-      ...rest,
-      authMethod: oidcSubject ? ('oidc' as const) : ('local' as const),
-    }));
+    const usersWithAuthMethod = users.map(
+      ({ oidcSubject, password, totpEnabledAt, ...rest }) => ({
+        ...rest,
+        authMethod: oidcSubject ? ('oidc' as const) : ('local' as const),
+        hasPassword: !!password,
+        twoFactor: totpEnabledAt ? ('totp' as const) : ('none' as const),
+      }),
+    );
 
     return {
       users: usersWithAuthMethod,
@@ -117,6 +126,26 @@ export class AdminService {
       skip,
       take,
     };
+  }
+
+  getTwoFactorSettings() {
+    return this.twoFactorService.getAdminSettings();
+  }
+
+  updateTwoFactorPolicy(policy: TwoFactorPolicy, actingUserId: string) {
+    return this.twoFactorService.setPolicy(policy, actingUserId);
+  }
+
+  async resetTwoFactor(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw coded(
+        new NotFoundException('User not found'),
+        ErrorCode.USER_NOT_FOUND,
+      );
+    }
+    await this.twoFactorService.resetUser(id);
+    return { message: 'Two-factor reset' };
   }
 
   async getPendingUsers() {
