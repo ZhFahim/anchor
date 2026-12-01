@@ -53,7 +53,7 @@ export class TwoFactorController {
   @Post('enroll/totp/setup')
   async enrollTotpSetup(@Body() dto: ChallengeDto) {
     const { userId } = await this.twoFactor.userForEnrollment(dto.challenge);
-    return this.twoFactor.setupTotp(userId);
+    return this.twoFactor.setupTotpForEnrollment(userId);
   }
 
   @HttpCode(HttpStatus.OK)

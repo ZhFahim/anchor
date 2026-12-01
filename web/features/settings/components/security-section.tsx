@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, ShieldCheck, Smartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
@@ -20,11 +20,7 @@ import { RecoveryCodesDialog } from "@/features/auth/components/recovery-codes-d
 import { TotpSetupDialog } from "@/features/auth/components/totp-setup-dialog";
 import { setAccessToken, setRefreshToken } from "@/features/auth/store";
 import type { TotpSetup } from "@/features/auth/types";
-import {
-  describeFailure,
-  lastUsedLabel,
-  twoFactorFailure,
-} from "@/features/auth/utils/two-factor";
+import { lastUsedLabel } from "@/features/auth/utils/two-factor";
 import { useRetry } from "@/lib/hooks/use-retry";
 import { cn } from "@/lib/utils";
 import { securityKeys, useSecurity } from "../hooks/use-security";
@@ -59,7 +55,7 @@ const dayOf = (iso: string, locale: string) =>
     year: "numeric",
   }).format(new Date(iso));
 
-type TotpDialog = "replace" | "disable" | "codes" | null;
+type TotpDialog = "setup" | "replace" | "disable" | "codes" | null;
 
 /** Settings → Security: the authenticator app and its recovery codes. */
 export function SecuritySection() {
@@ -126,18 +122,6 @@ function SecurityBody() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: securityKeys.status });
 
-  const startSetup = useMutation({
-    mutationFn: () => setupTotp(),
-    onSuccess: setSetup,
-    onError: (error) => {
-      const failure = twoFactorFailure(error);
-      toast.error(
-        failure.kind === "other" || failure.kind === "wrong-code"
-          ? t("settingsTwoFactorStartFailed")
-          : describeFailure(t, failure),
-      );
-    },
-  });
   if (!data) return null;
   const { available, totp } = data;
   const few = totp.recoveryCodesRemaining <= 3;
@@ -201,10 +185,7 @@ function SecurityBody() {
                 </Button>
               </div>
             ) : (
-              <Button
-                busy={startSetup.isPending && t("settingsTwoFactorStarting")}
-                onClick={() => !startSetup.isPending && startSetup.mutate()}
-              >
+              <Button onClick={() => setDialog("setup")}>
                 {t("settingsTwoFactorSetUp")}
               </Button>
             )}
@@ -260,17 +241,35 @@ function SecurityBody() {
       />
 
       <CodeConfirmDialog
+        open={dialog === "setup"}
+        onOpenChange={(open) => !open && setDialog(null)}
+        title={t("settingsTwoFactorSetUpTitle")}
+        description={t("settingsTwoFactorSetUpText")}
+        confirmLabel={t("settingsTwoFactorContinue")}
+        busyLabel={t("settingsTwoFactorStarting")}
+        needsPassword
+        needsCode={false}
+        allowRecovery={false}
+        onConfirm={async ({ password }) => {
+          setSetup(await setupTotp({ password }));
+        }}
+      />
+      <CodeConfirmDialog
         open={dialog === "replace"}
         onOpenChange={(open) => !open && setDialog(null)}
         title={t("settingsTwoFactorReplaceTitle")}
-        description={t("settingsTwoFactorReplaceText")}
+        description={t("settingsTwoFactorReplacePasswordText")}
         confirmLabel={t("settingsTwoFactorContinue")}
         busyLabel={t("settingsTwoFactorChecking")}
-        needsPassword={false}
+        needsPassword
         allowRecovery
-        onConfirm={async ({ code, isRecoveryCode }) => {
+        onConfirm={async ({ password, code, isRecoveryCode }) => {
           setSetup(
-            await setupTotp(isRecoveryCode ? { recoveryCode: code } : { code }),
+            await setupTotp(
+              isRecoveryCode
+                ? { password, recoveryCode: code }
+                : { password, code },
+            ),
           );
         }}
       />

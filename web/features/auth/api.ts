@@ -90,10 +90,12 @@ export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
   return api.get("api/auth/2fa").json<TwoFactorStatus>();
 }
 
-/** A code is needed only to replace an authenticator that is already on. */
-export async function setupTotp(
-  current: { code?: string; recoveryCode?: string } = {},
-): Promise<TotpSetup> {
+/** Always the password; a code too, to replace an authenticator that is on. */
+export async function setupTotp(current: {
+  password: string;
+  code?: string;
+  recoveryCode?: string;
+}): Promise<TotpSetup> {
   return api.post("api/auth/2fa/setup", { json: current }).json<TotpSetup>();
 }
 

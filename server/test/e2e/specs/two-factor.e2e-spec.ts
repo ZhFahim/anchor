@@ -80,7 +80,10 @@ describe('two-factor with an authenticator app', () => {
   describe('turning it on', () => {
     it('hands out an otpauth link and ten recovery codes', async () => {
       const setup = bodyOf<{ secret: string; otpauthUri: string }>(
-        await user.http.post('/api/auth/2fa/setup').send({}).expect(200),
+        await user.http
+          .post('/api/auth/2fa/setup')
+          .send({ password: 'password-123' })
+          .expect(200),
       );
       expect(setup.secret).toMatch(/^[A-Z2-7]{32}$/);
       expect(setup.otpauthUri).toContain(`secret=${setup.secret}`);
@@ -131,7 +134,10 @@ describe('two-factor with an authenticator app', () => {
     });
 
     it('refuses a wrong code and does not turn on', async () => {
-      await user.http.post('/api/auth/2fa/setup').send({}).expect(200);
+      await user.http
+        .post('/api/auth/2fa/setup')
+        .send({ password: 'password-123' })
+        .expect(200);
 
       const res = await user.http
         .post('/api/auth/2fa/enable')
@@ -173,6 +179,25 @@ describe('two-factor with an authenticator app', () => {
         .expect(200);
     });
 
+    it('asks for the password before setting up', async () => {
+      for (const body of [{}, { password: 'wrong-password' }]) {
+        const res = await user.http
+          .post('/api/auth/2fa/setup')
+          .send(body)
+          .expect(403);
+        expect(bodyOf(res)).toMatchObject({
+          message: 'Current password is incorrect',
+          code: 'CURRENT_PASSWORD_INCORRECT',
+        });
+      }
+
+      const row = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { totpPendingSecretEnc: true },
+      });
+      expect(row.totpPendingSecretEnc).toBeNull();
+    });
+
     it('is only for accounts with a password', async () => {
       const oidcOnly = await ctx.prisma.user.create({
         data: { email: 'sso@e2e.test', name: 'SSO', oidcSubject: 'sub-1' },
@@ -183,7 +208,7 @@ describe('two-factor with an authenticator app', () => {
       const res = await request(ctx.http)
         .post('/api/auth/2fa/setup')
         .set('Authorization', `Bearer ${token}`)
-        .send({})
+        .send({ password: 'anything' })
         .expect(400);
       expect(bodyOf<{ message: string }>(res).message).toMatch(/password/);
     });
@@ -496,7 +521,7 @@ describe('two-factor with an authenticator app', () => {
       it('asks for the current code before swapping the authenticator', async () => {
         const noCode = await user.http
           .post('/api/auth/2fa/setup')
-          .send({})
+          .send({ password: 'password-123' })
           .expect(403);
         expect(bodyOf(noCode)).toMatchObject({
           message: 'Current code required',
@@ -506,7 +531,7 @@ describe('two-factor with an authenticator app', () => {
         const replaced = bodyOf<{ secret: string }>(
           await user.http
             .post('/api/auth/2fa/setup')
-            .send({ code: authenticator.next() })
+            .send({ password: 'password-123', code: authenticator.next() })
             .expect(200),
         );
         const next = new Authenticator(replaced.secret);
@@ -532,6 +557,34 @@ describe('two-factor with an authenticator app', () => {
           challenge: after.challenge,
           code: next.next(),
         }).expect(200);
+      });
+
+      it('asks for the password before swapping the authenticator', async () => {
+        for (const body of [
+          { code: authenticator.next() },
+          { password: 'wrong-password', code: authenticator.next() },
+        ]) {
+          const res = await user.http
+            .post('/api/auth/2fa/setup')
+            .send(body)
+            .expect(403);
+          expect(bodyOf(res)).toMatchObject({
+            code: 'CURRENT_PASSWORD_INCORRECT',
+          });
+        }
+
+        const row = await ctx.prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+          select: {
+            totpPendingSecretEnc: true,
+            twoFactorFailedAttempts: true,
+          },
+        });
+        // Nothing was started, and the codes were never looked at.
+        expect(row).toEqual({
+          totpPendingSecretEnc: null,
+          twoFactorFailedAttempts: 0,
+        });
       });
     });
 

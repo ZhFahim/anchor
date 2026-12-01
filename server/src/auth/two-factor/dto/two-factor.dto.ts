@@ -37,6 +37,11 @@ export class EnrollEnableDto extends ChallengeDto {
 }
 
 export class SetupTotpDto {
+  /** Checked by the service, like deleting the account: a missing one is wrong. */
+  @IsOptional()
+  @IsString()
+  password?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(32)

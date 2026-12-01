@@ -36,7 +36,8 @@ export interface CodeConfirmation {
 
 /**
  * Asks for what proves it’s you before a change to two-factor: the password
- * and/or a code from the app, or a recovery code instead.
+ * and/or a code from the app, or a recovery code instead. Without
+ * `needsCode` it asks for the password alone.
  */
 export function CodeConfirmDialog({
   open,
@@ -47,6 +48,7 @@ export function CodeConfirmDialog({
   busyLabel,
   variant = "primary",
   needsPassword,
+  needsCode = true,
   allowRecovery,
   onConfirm,
 }: {
@@ -58,6 +60,7 @@ export function CodeConfirmDialog({
   busyLabel: string;
   variant?: "primary" | "destructive";
   needsPassword: boolean;
+  needsCode?: boolean;
   allowRecovery: boolean;
   /** Rejects with the server’s error when something is wrong. */
   onConfirm: (input: CodeConfirmation) => Promise<void>;
@@ -102,7 +105,9 @@ export function CodeConfirmDialog({
   }, [isPending, failure]);
 
   const locked = failure?.kind === "locked";
-  const hasCode = useRecovery ? isRecoveryCode(recovery) : isOtpComplete(code);
+  const hasCode =
+    !needsCode ||
+    (useRecovery ? isRecoveryCode(recovery) : isOtpComplete(code));
   const canSubmit = hasCode && (!needsPassword || !!password) && !locked;
   const passwordError =
     failure?.kind === "wrong-password" ? describeFailure(t, failure) : null;
@@ -145,7 +150,7 @@ export function CodeConfirmDialog({
                 />
               </Field>
             )}
-            {useRecovery ? (
+            {!needsCode ? null : useRecovery ? (
               <Field label={t("authRecoveryCodeLabel")}>
                 <Input
                   mono
@@ -181,7 +186,7 @@ export function CodeConfirmDialog({
                 />
               </div>
             )}
-            {allowRecovery && (
+            {needsCode && allowRecovery && (
               <button
                 type="button"
                 className={`${linkButtonClass} justify-self-start text-meta`}

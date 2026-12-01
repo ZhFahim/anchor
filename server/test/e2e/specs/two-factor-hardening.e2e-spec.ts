@@ -96,7 +96,7 @@ describe('two-factor edge cases', () => {
 
       const res = await user.http
         .post('/api/auth/2fa/setup')
-        .send({ recoveryCode: recoveryCodes[0] })
+        .send({ password: 'password-123', recoveryCode: recoveryCodes[0] })
         .expect(200);
 
       expect(bodyOf<{ secret: string }>(res).secret).toBeTruthy();
@@ -139,7 +139,10 @@ describe('two-factor edge cases', () => {
   describe('simultaneous requests', () => {
     it('lets only one of two enable calls win', async () => {
       const setup = bodyOf<{ secret: string }>(
-        await user.http.post('/api/auth/2fa/setup').send({}).expect(200),
+        await user.http
+          .post('/api/auth/2fa/setup')
+          .send({ password: 'password-123' })
+          .expect(200),
       );
       const code = new Authenticator(setup.secret).current();
 

@@ -305,12 +305,22 @@ export class TwoFactorService {
 
   // ---- enrollment --------------------------------------------------------
 
-  /** Starts (or restarts) an authenticator; nothing counts until enable(). */
-  async setupTotp(userId: string, current: CodeInput = {}) {
+  /**
+   * Settings: starts (or restarts) an authenticator. A session alone isn't
+   * enough, or a stolen one could put its own authenticator on the account:
+   * the password is checked first, then the current code when one is on.
+   * Nothing counts until enable().
+   */
+  async setupTotp(
+    userId: string,
+    current: CodeInput & { password?: string } = {},
+  ) {
     await this.assertTotpUsable(userId);
+    // Before the code, so a wrong password doesn't spend a code attempt.
+    await this.assertPassword(userId, current.password);
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { email: true, totpEnabledAt: true },
+      select: { totpEnabledAt: true },
     });
     if (user.totpEnabledAt) {
       if (!current.code && !current.recoveryCode) {
@@ -321,6 +331,24 @@ export class TwoFactorService {
       }
       await this.verifyForSession(userId, current);
     }
+    return this.startTotp(userId);
+  }
+
+  /**
+   * Enrollment gate: the enroll challenge stands in for the password. It is
+   * handed out only by a sign-in that has just checked the password or the
+   * provider, carries no session, and stops working once a factor is on.
+   */
+  async setupTotpForEnrollment(userId: string) {
+    await this.assertTotpUsable(userId);
+    return this.startTotp(userId);
+  }
+
+  private async startTotp(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { email: true },
+    });
     const secret = base32Encode(generateTotpSecret());
     await this.prisma.user.update({
       where: { id: userId },
@@ -623,12 +651,16 @@ export class TwoFactorService {
     );
   }
 
-  private async assertPassword(userId: string, password: string) {
+  private async assertPassword(userId: string, password: string | undefined) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { password: true },
     });
-    if (!user.password || !(await bcrypt.compare(password, user.password))) {
+    if (
+      !password ||
+      !user.password ||
+      !(await bcrypt.compare(password, user.password))
+    ) {
       throw coded(
         new ForbiddenException('Current password is incorrect'),
         ErrorCode.CURRENT_PASSWORD_INCORRECT,

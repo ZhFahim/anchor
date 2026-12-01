@@ -30,9 +30,13 @@ export class Authenticator {
 }
 
 /** Turns an authenticator on for `actor`; returns what the person would keep. */
-export async function enableTotp(ctx: E2EApp, actor: Actor) {
+export async function enableTotp(
+  ctx: E2EApp,
+  actor: Actor,
+  password = 'password-123',
+) {
   const setup = bodyOf<{ secret: string; otpauthUri: string }>(
-    await actor.http.post('/api/auth/2fa/setup').send({}).expect(200),
+    await actor.http.post('/api/auth/2fa/setup').send({ password }).expect(200),
   );
   const authenticator = new Authenticator(setup.secret);
   const enabled = bodyOf<{ recoveryCodes: string[] } & Tokens>(
