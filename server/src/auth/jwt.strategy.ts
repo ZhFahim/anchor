@@ -22,7 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; iat?: number }) {
+  async validate(payload: { sub: string; sv?: unknown }) {
     const row = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -34,7 +34,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         status: true,
         createdAt: true,
         updatedAt: true,
-        sessionsRevokedAt: true,
+        sessionVersion: true,
       },
     });
 
@@ -44,9 +44,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         ErrorCode.USER_NOT_FOUND,
       );
     }
-    const { sessionsRevokedAt, ...user } = row;
+    const { sessionVersion, ...user } = row;
 
-    if (isSessionRevoked(payload.iat, sessionsRevokedAt)) {
+    if (isSessionRevoked(payload.sv, sessionVersion)) {
       throw coded(
         new UnauthorizedException('Session ended'),
         ErrorCode.TOKEN_INVALID,

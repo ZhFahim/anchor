@@ -45,6 +45,8 @@ export async function enableTotp(
       .send({ code: authenticator.current() })
       .expect(200),
   );
+  // Turning it on signs out everywhere; the apps keep the pair handed back.
+  actor.useToken(enabled.access_token);
   return { authenticator, ...enabled, secret: setup.secret };
 }
 

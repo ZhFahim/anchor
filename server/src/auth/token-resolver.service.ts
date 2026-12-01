@@ -41,7 +41,7 @@ export class TokenResolverService {
 
   private async resolveUserFromJwt(token: string): Promise<AuthUser | null> {
     try {
-      const payload = this.jwtService.verify<{ sub?: string; iat?: number }>(
+      const payload = this.jwtService.verify<{ sub?: string; sv?: unknown }>(
         token,
       );
 
@@ -51,11 +51,11 @@ export class TokenResolverService {
 
       const row = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { ...AUTH_USER_SELECT, sessionsRevokedAt: true },
+        select: { ...AUTH_USER_SELECT, sessionVersion: true },
       });
       if (!row) return null;
-      const { sessionsRevokedAt, ...user } = row;
-      return isSessionRevoked(payload.iat, sessionsRevokedAt) ? null : user;
+      const { sessionVersion, ...user } = row;
+      return isSessionRevoked(payload.sv, sessionVersion) ? null : user;
     } catch {
       return null;
     }

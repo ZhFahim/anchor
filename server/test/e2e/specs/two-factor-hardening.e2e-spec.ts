@@ -9,6 +9,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
+import { AuthService } from 'src/auth/auth.service';
 import {
   Actor,
   Authenticator,
@@ -17,6 +18,7 @@ import {
   E2EApp,
   enableTotp,
   passwordLogin,
+  type Tokens,
 } from '../support';
 
 interface Gate {
@@ -65,13 +67,13 @@ describe('two-factor edge cases', () => {
 
   describe('signing out everywhere', () => {
     it('ends open access tokens when an authenticator is turned on', async () => {
-      await me(user.token).expect(200);
-      vi.setSystemTime(Date.now() + 5000);
+      const before = user.token;
+      await me(before).expect(200);
 
       const { access_token } = await enableTotp(ctx, user);
 
-      await me(user.token).expect(401);
-      await tags(user.token).expect(401);
+      await me(before).expect(401);
+      await tags(before).expect(401);
       await me(access_token).expect(200);
       await tags(access_token).expect(200);
     });
@@ -79,7 +81,6 @@ describe('two-factor edge cases', () => {
     it('ends open access tokens when an admin resets two-factor', async () => {
       const { access_token } = await enableTotp(ctx, user);
       await me(access_token).expect(200);
-      vi.setSystemTime(Date.now() + 5000);
 
       await admin.http
         .post(`/api/admin/users/${user.id}/reset-2fa`)
@@ -87,6 +88,137 @@ describe('two-factor edge cases', () => {
 
       await me(access_token).expect(401);
       await tags(access_token).expect(401);
+    });
+  });
+
+  describe('a refresh at the same moment as signing out everywhere', () => {
+    const refresh = (refresh_token: string) =>
+      request(ctx.http).post('/api/auth/refresh').send({ refresh_token });
+    const realDelay = (ms: number) =>
+      new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    it('keeps no session alive when the reset lands between reading the token and the new pair', async () => {
+      const session = bodyOf<Tokens>(
+        await passwordLogin(ctx, user.email).expect(200),
+      );
+      const auth = ctx.get(AuthService);
+      let reset: Promise<number> | undefined;
+      const hook = vi
+        .spyOn(auth, 'createTokenPair')
+        .mockImplementationOnce(async (...args) => {
+          // The refresh token has been read and found good; now the admin
+          // resets. With the fix the reset waits for this refresh, so don't
+          // wait for it forever here.
+          reset = (async () =>
+            (await admin.http.post(`/api/admin/users/${user.id}/reset-2fa`))
+              .status)();
+          await Promise.race([reset, realDelay(300)]);
+          // The once-implementation is used up: this is the real one.
+          return auth.createTokenPair(...args);
+        });
+
+      const res = await refresh(session.refresh_token);
+      expect(hook).toHaveBeenCalled();
+      expect(await reset).toBe(200);
+      hook.mockRestore();
+
+      // Whichever went first, nothing from before or during the reset works.
+      if (res.status === 200) {
+        const fresh = bodyOf<Tokens>(res);
+        await me(fresh.access_token).expect(401);
+        await tags(fresh.access_token).expect(401);
+        await refresh(fresh.refresh_token).expect(401);
+      } else {
+        expect(res.status).toBe(401);
+      }
+      await me(session.access_token).expect(401);
+      await refresh(session.refresh_token).expect(401);
+      expect(
+        await ctx.prisma.refreshToken.count({ where: { userId: user.id } }),
+      ).toBe(0);
+    });
+
+    it('keeps no session alive when turning two-factor on lands between reading the token and the new pair', async () => {
+      const session = bodyOf<Tokens>(
+        await passwordLogin(ctx, user.email).expect(200),
+      );
+      const { secret } = bodyOf<{ secret: string }>(
+        await user.http
+          .post('/api/auth/2fa/setup')
+          .send({ password: 'password-123' })
+          .expect(200),
+      );
+      const code = new Authenticator(secret).current();
+      const auth = ctx.get(AuthService);
+      let enabled: Promise<{ status: number; body: unknown }> | undefined;
+      const hook = vi
+        .spyOn(auth, 'createTokenPair')
+        .mockImplementationOnce(async (...args) => {
+          // The refresh token has been read and found good; now the person
+          // confirms the authenticator in another session. With the fix that
+          // waits for this refresh, so don't wait for it forever here.
+          enabled = (async () =>
+            await user.http.post('/api/auth/2fa/enable').send({ code }))();
+          await Promise.race([enabled, realDelay(300)]);
+          // The once-implementation is used up: this is the real one.
+          return auth.createTokenPair(...args);
+        });
+
+      const res = await refresh(session.refresh_token);
+      expect(hook).toHaveBeenCalled();
+      const confirmed = await enabled!;
+      expect(confirmed.status).toBe(200);
+      hook.mockRestore();
+
+      // Whichever went first, nothing from before or during it works.
+      if (res.status === 200) {
+        const fresh = bodyOf<Tokens>(res);
+        await me(fresh.access_token).expect(401);
+        await tags(fresh.access_token).expect(401);
+        await refresh(fresh.refresh_token).expect(401);
+      } else {
+        expect(res.status).toBe(401);
+      }
+      await me(session.access_token).expect(401);
+      await refresh(session.refresh_token).expect(401);
+
+      // Only the pair handed back by turning it on is left, and it works.
+      const handedBack = bodyOf<Tokens>(confirmed);
+      const left = await ctx.prisma.refreshToken.findMany({
+        where: { userId: user.id },
+        select: { token: true },
+      });
+      expect(left).toEqual([{ token: handedBack.refresh_token }]);
+      await me(handedBack.access_token).expect(200);
+    });
+
+    it('turns down a refresh token issued before the sign-out', async () => {
+      const session = bodyOf<Tokens>(
+        await passwordLogin(ctx, user.email).expect(200),
+      );
+      // As if the sign-out had not reached this token.
+      await ctx.prisma.user.update({
+        where: { id: user.id },
+        data: { sessionsRevokedAt: new Date(Date.now() + 1000) },
+      });
+
+      await refresh(session.refresh_token).expect(401);
+    });
+
+    it('keeps the reuse window for a client that missed the reply', async () => {
+      const session = bodyOf<Tokens>(
+        await passwordLogin(ctx, user.email).expect(200),
+      );
+      const first = bodyOf<Tokens>(
+        await refresh(session.refresh_token).expect(200),
+      );
+      const second = bodyOf<Tokens>(
+        await refresh(session.refresh_token).expect(200),
+      );
+
+      await me(first.access_token).expect(200);
+      await me(second.access_token).expect(200);
+      await refresh(second.refresh_token).expect(200);
     });
   });
 

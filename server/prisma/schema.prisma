@@ -94,8 +94,12 @@ model User {
   totpLastUsedAt          DateTime?
   twoFactorFailedAttempts Int            @default(0)
   twoFactorLockedUntil    DateTime?
-  // Access tokens issued before this moment are refused (sign out everywhere).
+  // When the person was last signed out everywhere. Refresh tokens created
+  // before it are refused.
   sessionsRevokedAt       DateTime?
+  // Goes up with every sign-out everywhere. Access tokens carry the value
+  // they were issued under and stop working once it changes.
+  sessionVersion          Int            @default(0)
   recoveryCodes           RecoveryCode[]
   loginChallenges         LoginChallenge[]
 }

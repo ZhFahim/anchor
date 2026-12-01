@@ -102,6 +102,8 @@ describe('two-factor with an authenticator app', () => {
       for (const code of enabled.recoveryCodes) {
         expect(code).toMatch(/^[a-z0-9]{5}-[a-z0-9]{5}$/);
       }
+      // Turning it on ended the old session; carry on with the new one.
+      user.useToken(enabled.access_token);
 
       const status = bodyOf<{
         totp: { enabled: boolean; recoveryCodesRemaining: number };
@@ -628,15 +630,21 @@ describe('two-factor with an authenticator app', () => {
         .post(`/api/admin/users/${user.id}/reset-2fa`)
         .expect(200);
 
-      await passwordLogin(ctx, user.email).expect(200);
+      const fresh = bodyOf<Tokens>(
+        await passwordLogin(ctx, user.email).expect(200),
+      );
       await request(ctx.http)
         .post('/api/auth/refresh')
         .send({ refresh_token })
         .expect(401);
+      await request(ctx.http)
+        .get('/api/auth/2fa')
+        .set('Authorization', `Bearer ${access_token}`)
+        .expect(401);
       const status = bodyOf<{ totp: { enabled: boolean } }>(
         await request(ctx.http)
           .get('/api/auth/2fa')
-          .set('Authorization', `Bearer ${access_token}`)
+          .set('Authorization', `Bearer ${fresh.access_token}`)
           .expect(200),
       );
       expect(status.totp.enabled).toBe(false);

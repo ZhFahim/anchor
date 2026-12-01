@@ -38,6 +38,7 @@ import {
   generateRecoveryCodes,
   normalizeRecoveryCode,
 } from './recovery-codes.util';
+import { revokeSessions } from '../utils/session-revocation';
 
 export interface Capabilities {
   totp: boolean;
@@ -391,6 +392,7 @@ export class TwoFactorService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       // Only one of several simultaneous requests gets to claim the secret.
+      // First, so its row lock orders it against refreshes (revokeSessions).
       const claimed = await tx.user.updateMany({
         where: { id: userId, totpPendingSecretEnc: user.totpPendingSecretEnc },
         data: {
@@ -399,7 +401,7 @@ export class TwoFactorService {
           totpEnabledAt: now,
           totpLastStep: step,
           totpLastUsedAt: now,
-          sessionsRevokedAt: now,
+          ...revokeSessions(now),
         },
       });
       if (claimed.count !== 1) {
@@ -473,6 +475,7 @@ export class TwoFactorService {
   /** Admin: wipes the second factors and signs the person out everywhere. */
   async resetUser(userId: string): Promise<void> {
     await this.prisma.$transaction([
+      // First, so its row lock orders it against refreshes (revokeSessions).
       this.prisma.user.update({
         where: { id: userId },
         data: {
@@ -483,7 +486,7 @@ export class TwoFactorService {
           totpLastUsedAt: null,
           twoFactorFailedAttempts: 0,
           twoFactorLockedUntil: null,
-          sessionsRevokedAt: new Date(),
+          ...revokeSessions(),
         },
       }),
       this.prisma.recoveryCode.deleteMany({ where: { userId } }),
