@@ -4804,7 +4804,7 @@
   "@adminTwoFactorLocked": {
     "description": "Note in the admin two-factor section when the choice is fixed in the server's configuration."
   },
-  "adminTwoFactorUnavailable": "Two-factor isn’t available on this server yet. Set <code>{setting}</code> for authenticator apps, then restart it.",
+  "adminTwoFactorUnavailable": "Two-factor isn’t available on this server yet. Set <code>{setting}</code> for authenticator apps, then restart the server.",
   "@adminTwoFactorUnavailable": {
     "description": "Note in the admin two-factor section when the server has no key for authenticator apps. {setting} is the name of a server setting, shown as code; keep the <code> tags around it.",
     "placeholders": {
@@ -4948,7 +4948,7 @@
   "@adminTwoFactorResetWithApiTokenText": {
     "description": "Text of the dialog that resets a person's two-factor."
   },
-  "adminTwoFactorResetSelf": "That’s you. You’ll be signed out within minutes.",
+  "adminTwoFactorResetSelf": "That’s you. You’ll be signed out right away.",
   "@adminTwoFactorResetSelf": {
     "description": "Warning in the reset two-factor dialog when the admin picked their own account."
   },

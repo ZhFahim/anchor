@@ -449,11 +449,11 @@ void main() {
       expect(lockMinutes(const Duration(seconds: 61)), 2);
       expect(lockMinutes(Duration.zero), 1);
       expect(
-        _english.authCodeLockedUseRecovery(1),
+        _english.authCodeLocked(1),
         'Too many wrong codes. Try again in 1 minute.',
       );
       expect(
-        _english.authCodeLockedUseRecovery(10),
+        _english.authCodeLocked(10),
         'Too many wrong codes. Try again in 10 minutes.',
       );
     });

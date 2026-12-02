@@ -298,8 +298,8 @@ void main() {
       );
     });
 
-    testWidgets('too many wrong codes lock the boxes, not the recovery '
-        'code', (tester) async {
+    testWidgets('too many wrong codes lock both steps until the wait is '
+        'over', (tester) async {
       final account = _Account(
         onVerify: (code, _) => code == null
             ? null
@@ -317,28 +317,28 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(_isEnabled(tester, 'Verify'), isFalse);
 
+      // The server counts recovery codes against the same wait.
       await tester.tap(find.text('Use a recovery code instead'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Too many wrong codes'), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
-      expect(_isEnabled(tester, 'Verify'), isTrue);
-
-      // Back on the boxes, the wait is still on.
-      await tester.tap(find.text('Use an authenticator code instead'));
-      await tester.pumpAndSettle();
       expect(find.textContaining('Try again in 10 minutes'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(_isEnabled(tester, 'Verify'), isFalse);
 
-      // They open again when the wait is over.
+      // Both open again when the wait is over.
       await tester.pump(const Duration(minutes: 10));
       await tester.pumpAndSettle();
       expect(find.textContaining('Too many wrong codes'), findsNothing);
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
       expect(_isEnabled(tester, 'Verify'), isTrue);
+
+      await tester.tap(find.text('Use an authenticator code instead'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+      expect(_isEnabled(tester, 'Verify'), isTrue);
     });
 
-    testWidgets('a lock on the recovery code does not offer one', (
+    testWidgets('a lock on the recovery code step shows the wait', (
       tester,
     ) async {
       final account = _Account(

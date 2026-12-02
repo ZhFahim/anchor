@@ -413,17 +413,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String authCodeLockedUseRecovery(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: 'Too many wrong codes. Try again in $minutes minutes.',
-      one: 'Too many wrong codes. Try again in 1 minute.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get authCodeOffline =>
       'You’re offline. Connect to the internet to verify your code.';
 

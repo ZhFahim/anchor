@@ -768,12 +768,6 @@ abstract class AppLocalizations {
   /// **'{minutes, plural, =1{Too many wrong codes. Try again in 1 minute.} other{Too many wrong codes. Try again in {minutes} minutes.}}'**
   String authCodeLocked(int minutes);
 
-  /// Error on the authenticator code page when too many wrong codes were entered in a row and the next try has to wait. {minutes} is how long.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes, plural, =1{Too many wrong codes. Try again in 1 minute.} other{Too many wrong codes. Try again in {minutes} minutes.}}'**
-  String authCodeLockedUseRecovery(int minutes);
-
   /// Notice at the top of the two-factor pages while the phone is offline.
   ///
   /// In en, this message translates to:

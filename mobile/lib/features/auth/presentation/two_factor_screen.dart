@@ -47,8 +47,9 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
   final _recoveryFocus = FocusNode();
   bool _isRecovery = false;
 
-  // Too many wrong codes: which step it was on, and until the timer is up.
-  ({Duration retryAfter, bool isRecovery})? _lock;
+  // Too many wrong codes, until the timer is up. The server counts both
+  // kinds of code together, so the lock holds on both steps.
+  Duration? _lock;
   Timer? _lockTimer;
 
   @override
@@ -61,7 +62,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
     super.dispose();
   }
 
-  bool get _isLocked => _lock?.isRecovery == _isRecovery;
+  bool get _isLocked => _lock != null;
 
   void _switchStep() {
     // The error of the other step doesn't belong here.
@@ -78,9 +79,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
         if (mounted && !_isRecovery) _codeFocus.requestFocus();
       });
     });
-    setState(
-      () => _lock = (retryAfter: failure.retryAfter, isRecovery: _isRecovery),
-    );
+    setState(() => _lock = failure.retryAfter);
   }
 
   void _failed(Object error) {
@@ -149,13 +148,10 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
     final density = context.density;
     final isBusy = isSubmitting();
     final isLocked = _isLocked;
-    final lockedText = switch (_lock) {
-      (:final retryAfter, :final isRecovery) when isLocked =>
-        isRecovery
-            ? l10n.authCodeLocked(lockMinutes(retryAfter))
-            : l10n.authCodeLockedUseRecovery(lockMinutes(retryAfter)),
-      _ => null,
-    };
+    final lock = _lock;
+    final lockedText = lock == null
+        ? null
+        : l10n.authCodeLocked(lockMinutes(lock));
     final notice = lockedText ?? errorMessage;
 
     return FormPage(
@@ -201,6 +197,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
             label: l10n.fieldRecoveryCode,
             hint: l10n.authRecoveryCodeHint,
             autofocus: true,
+            enabled: !isLocked,
             autocorrect: false,
             enableSuggestions: false,
             textInputAction: TextInputAction.go,
