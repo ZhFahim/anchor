@@ -471,7 +471,7 @@ packages:
     source: hosted
     version: "13.1.0"
   flutter_appauth_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: flutter_appauth_platform_interface
       sha256: "69dd2ab937a995e17428173bcbf97a11ca5be568f6e2518c3fcf28afb5a7148c"
@@ -1205,7 +1205,7 @@ packages:
     source: hosted
     version: "3.2.0"
   plugin_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: plugin_platform_interface
       sha256: "4820fbfdb9478b1ebae27888254d445073732dae3d6ea81f0b7e06d5dedc3f02"

@@ -158,11 +158,16 @@ class AuthRepository {
       throw const ProviderNotSetUpFailure();
     }
 
+    // AppAuth's default Android connection builder rejects http:// issuers
+    // with a fatal native crash (#250), so opt into insecure connections for
+    // them (self-hosted setups on a LAN without TLS).
+    final issuer = Uri.tryParse(issuerUrl);
     final request = AuthorizationTokenRequest(
       clientId,
       _oidcRedirectUri,
       issuer: issuerUrl,
       scopes: ['openid', 'email', 'profile'],
+      allowInsecureConnections: issuer?.scheme == 'http',
     );
 
     final AuthorizationTokenResponse result;
