@@ -28,6 +28,7 @@ import 'editor_format.dart';
 import 'editor_link.dart';
 import 'editor_palette.dart';
 import 'editor_styles.dart';
+import 'editor_text_menu.dart';
 import 'highlight_underlay.dart';
 import 'line_kind.dart';
 import 'list_markers.dart';
@@ -108,6 +109,7 @@ class RichTextEditorState extends State<RichTextEditor>
   late final ChecklistDragController _drag;
   StreamSubscription<DocChange>? _onChangedSub;
   final GlobalKey<EditorState> _editorKey = GlobalKey<EditorState>();
+  late final EditorMenuReopener _menuReopener;
   final GlobalKey _stackKey = GlobalKey();
   final ValueNotifier<int> _paintTick = ValueNotifier(0);
   final ValueNotifier<String?> _slashQuery = ValueNotifier(null);
@@ -173,6 +175,17 @@ class RichTextEditorState extends State<RichTextEditor>
     _listen();
     widget.focusNode.addListener(_onFocusChanged);
     _repaintMarks();
+    unawaited(EditorTextMenu.prepare());
+    _menuReopener = EditorMenuReopener(
+      isScrolling: () => mounted
+          ? context
+                .findAncestorStateOfType<ScrollableState>()
+                ?.position
+                .isScrollingNotifier
+          : null,
+      selection: () => _controller.selection,
+      open: () => _editorKey.currentState?.showToolbar(),
+    );
   }
 
   /// `changes` belongs to the document: listen again after `document =`.
@@ -345,6 +358,7 @@ class RichTextEditorState extends State<RichTextEditor>
 
   @override
   void dispose() {
+    _menuReopener.dispose();
     _caretScroll.dispose();
     for (final timer in _justCheckedTimers.values) {
       timer.cancel();
@@ -383,7 +397,7 @@ class RichTextEditorState extends State<RichTextEditor>
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
-        onClipboardPaste: () => _controller.pasteAddressAsLink(),
+        onClipboardPaste: _pasteClipboardAddress,
       ),
     );
     return QuillController(
@@ -407,13 +421,149 @@ class RichTextEditorState extends State<RichTextEditor>
       return false;
     }
     if (_isApplying || data is! String || data.isEmpty) return true;
+    if (length > 0 && index + length == _controller.document.length) {
+      _replaceKeepingLastBreak(index, length, data);
+      return false;
+    }
+    if (data.length > 1 && _pasteTyped(index, length, data)) return false;
+    final isRewrite =
+        data.length > 1 && length > 0 && _replaceChanged(index, length, data);
     if (data == '/') _typedSlashOffset = index;
     if (_typedBreak.hasMatch(data)) {
       final caret = index + data.length;
       final isTyped = data.length == 1 || length > 0;
       scheduleMicrotask(() => _afterTyping(caret, isTyped: isTyped));
     }
+    return !isRewrite;
+  }
+
+  /// Keeps the line break every note ends with, which Quill can't take out,
+  /// when a keyboard replaces text up to the end.
+  void _replaceKeepingLastBreak(int index, int length, String data) {
+    final text = data.endsWith('\n')
+        ? data.substring(0, data.length - 1)
+        : data;
+    _controller.replaceText(
+      index,
+      length - 1,
+      text,
+      TextSelection.collapsed(offset: index + text.length),
+    );
+  }
+
+  /// The keyboard's text and caret when the change is the keyboard's own,
+  /// null for one the app or Quill makes, such as a paste.
+  TextEditingValue? _keyboardChange(int index, int length, String data) {
+    final value = switch (_editorKey.currentState) {
+      final TextInputClient client => client.currentTextEditingValue,
+      _ => null,
+    };
+    if (value == null) return null;
+    final after = _controller.document.toPlainText().replaceRange(
+      index,
+      index + length,
+      data,
+    );
+    // Without the last line break when the keyboard replaced that too.
+    return value.text == after || '${value.text}\n' == after ? value : null;
+  }
+
+  /// Replaces only the words that differ, so the others keep their
+  /// formatting. False when nothing is kept.
+  bool _replaceChanged(int index, int length, String data) {
+    final keyboard = _keyboardChange(index, length, data);
+    if (keyboard == null) return false;
+    final old = _controller.document.getPlainText(index, length);
+    final caret = keyboard.selection;
+    if (old == data) {
+      _controller.updateSelection(caret, ChangeSource.local);
+      return true;
+    }
+    final changes = (Delta()..insert(old)).diff(Delta()..insert(data));
+    if (!changes.toList().any((op) => op.isRetain)) return false;
+    final edits = <({int at, int deleted, String inserted})>[];
+    var at = 0;
+    for (final op in changes.toList()) {
+      if (op.isRetain) {
+        at += op.length!;
+        continue;
+      }
+      final deleted = op.isDelete ? op.length! : 0;
+      final inserted = op.isInsert ? op.data! as String : '';
+      final last = edits.lastOrNull;
+      if (last != null && last.at + last.deleted == at) {
+        edits.last = (
+          at: last.at,
+          deleted: last.deleted + deleted,
+          inserted: last.inserted + inserted,
+        );
+      } else {
+        edits.add((at: at, deleted: deleted, inserted: inserted));
+      }
+      at += deleted;
+    }
+    // From the end, so earlier offsets stay valid.
+    for (final (order, edit) in edits.reversed.indexed) {
+      final start = index + edit.at;
+      _apply(
+        () => _controller.replaceText(
+          start,
+          edit.deleted,
+          edit.inserted,
+          order == edits.length - 1
+              ? caret
+              : TextSelection.collapsed(offset: start + edit.inserted.length),
+        ),
+      );
+    }
     return true;
+  }
+
+  /// The menu's Paste: an address goes in as a link.
+  Future<bool> _pasteClipboardAddress() async {
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final selection = _controller.selection;
+    if (!mounted || !selection.isValid) return false;
+    return _pasteAddress(
+      selection.start,
+      selection.end - selection.start,
+      clip?.text ?? '',
+    );
+  }
+
+  /// Apple's Paste and a keyboard's clipboard put text in as if typed. As
+  /// with the menu's Paste, an address goes in as a link, and words copied
+  /// from a note keep their formatting.
+  bool _pasteTyped(int index, int length, String data) {
+    final selection = _controller.selection;
+    // Quill sends only what changed: over a selection, the start the pasted
+    // text shares with it is left out.
+    final isOverSelection =
+        !selection.isCollapsed &&
+        index >= selection.start &&
+        index + length == selection.end;
+    final start = isOverSelection ? selection.start : index;
+    final end = index + length;
+    final text = isOverSelection
+        ? _controller.document.getPlainText(start, index - start) + data
+        : data;
+    final formatting = EditorTextMenu.copiedFormatting(text);
+    if (formatting == null) return _pasteAddress(start, end - start, text);
+    _apply(
+      () => _controller.replaceText(
+        start,
+        end - start,
+        formatting,
+        TextSelection.collapsed(offset: start + text.length),
+      ),
+    );
+    return true;
+  }
+
+  bool _pasteAddress(int start, int length, String text) {
+    var isLinked = false;
+    _apply(() => isLinked = _controller.pasteAddress(start, length, text));
+    return isLinked;
   }
 
   bool _isBackspaceAtLineStart(int index) {
@@ -851,14 +1001,29 @@ class RichTextEditorState extends State<RichTextEditor>
     return false;
   }
 
+  /// A long press selects words, except on iOS in a note being edited, where
+  /// it moves the caret.
+  bool _isLongPressOnWords = false;
+
   bool _onLongPressStart(
     LongPressStartDetails details,
     TextPosition Function(Offset offset) getPosition,
   ) {
+    final isEditing = widget.canEdit && widget.focusNode.hasFocus;
     if (widget.canEdit && !widget.focusNode.hasFocus) {
       widget.focusNode.requestFocus();
     }
-    return false;
+    _isLongPressOnWords = !context.isCupertino || !isEditing;
+    final editor = _renderEditor;
+    // Quill selects the word itself everywhere but on iOS.
+    if (editor == null || !context.isCupertino || !_isLongPressOnWords) {
+      return false;
+    }
+    editor.onSelectionChanged(
+      editor.selectWordAtPosition(getPosition(details.globalPosition)),
+      SelectionChangedCause.longPress,
+    );
+    return true;
   }
 
   bool _onLongPressMove(
@@ -866,7 +1031,7 @@ class RichTextEditorState extends State<RichTextEditor>
     TextPosition Function(Offset offset) getPosition,
   ) {
     final editor = _renderEditor;
-    if (editor == null || context.isCupertino) return false;
+    if (editor == null || !_isLongPressOnWords) return false;
     final pressed = editor.selectWordAtPosition(
       getPosition(details.globalPosition - details.offsetFromOrigin),
     );
@@ -886,6 +1051,18 @@ class RichTextEditorState extends State<RichTextEditor>
       editor.onSelectionChanged(selection, SelectionChangedCause.longPress);
     }
     return true;
+  }
+
+  /// Where the note shows, for the text menu.
+  Rect _visibleArea() {
+    final area = widget.visibleArea?.call();
+    if (area != null) return area;
+    final scroll = widget.scrollController;
+    final box = scroll.hasClients
+        ? scroll.position.context.notificationContext?.findRenderObject()
+        : null;
+    if (box is! RenderBox || !box.hasSize) return Rect.largest;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 
   void tapBeside(Offset globalPosition) {
@@ -1009,6 +1186,11 @@ class RichTextEditorState extends State<RichTextEditor>
               onSingleLongTapStart: _onLongPressStart,
               onSingleLongTapMoveUpdate: _onLongPressMove,
               customRecognizerBuilder: _buildLinkRecognizer,
+              contextMenuBuilder: (context, editor) => EditorTextMenu(
+                editor: editor,
+                visibleArea: _visibleArea,
+                onClosedByIos: _menuReopener.closedByIos,
+              ),
             ),
           ),
         ),

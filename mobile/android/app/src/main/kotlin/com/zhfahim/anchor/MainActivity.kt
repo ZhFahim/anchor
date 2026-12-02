@@ -5,16 +5,17 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import com.zhfahim.anchor.appearance.AppearancePlugin
 import com.zhfahim.anchor.language.LanguageSettingsPlugin
 import com.zhfahim.anchor.photos.PhotoConverterPlugin
 import com.zhfahim.anchor.share.ShareFolderPlugin
+import com.zhfahim.anchor.textmenu.TextMenuFlutterActivity
 import com.zhfahim.anchor.widget.WidgetStore
 import com.zhfahim.anchor.widget.WidgetsPlugin
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity() {
+class MainActivity : TextMenuFlutterActivity() {
     private var lastConfiguration: Configuration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +28,11 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         lastConfiguration = Configuration(resources.configuration)
         preferFastestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppearancePlugin.restore(this)
     }
 
     // Widgets draw their words and, before Android 12, their colors when they update.
@@ -44,6 +50,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(PhotoConverterPlugin())
         flutterEngine.plugins.add(LanguageSettingsPlugin())
+        flutterEngine.plugins.add(AppearancePlugin())
         flutterEngine.plugins.add(ShareFolderPlugin(listens = true))
         flutterEngine.plugins.add(WidgetsPlugin())
     }
