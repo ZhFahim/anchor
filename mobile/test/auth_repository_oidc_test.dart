@@ -275,6 +275,23 @@ void main() {
       expect(appAuth.authorizeRequests, isEmpty);
     });
 
+    test('fails gracefully when the issuer URL has no host (#250)', () async {
+      final service = _FakeAuthService(
+        config: const OidcConfig(
+          enabled: true,
+          providerName: 'Authentik',
+          issuerUrl: 'https://',
+          clientId: 'client-1',
+        ),
+      );
+
+      expect(
+        () => repo(service).loginWithOidc(),
+        throwsA(isA<ProviderSignInFailure>()),
+      );
+      expect(appAuth.authorizeRequests, isEmpty);
+    });
+
     test('trims surrounding whitespace from the issuer URL (#250)', () async {
       const spacedConfig = OidcConfig(
         enabled: true,

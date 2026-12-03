@@ -5,35 +5,32 @@ import { OidcConfigService } from './oidc-config.service';
 describe('OidcConfigService issuer normalization (#250)', () => {
   let service: OidcConfigService;
 
-  beforeEach(() => {
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
-    const prismaSettings = { findMany: vi.fn(() => Promise.resolve([])) };
-    service = new OidcConfigService(
-      { get: vi.fn(() => undefined) } as never,
-      prismaSettings as never,
-      { appUrl: 'https://notes.example.com' } as never,
-    );
-    vi.clearAllMocks();
-  });
-
-  it('trims surrounding whitespace from the env issuer URL', async () => {
-    const configService = {
-      get: vi.fn((key: string) =>
-        key === 'OIDC_ISSUER_URL'
-          ? ' https://auth.example.com/application/o/anchor/ '
-          : key === 'OIDC_CLIENT_ID'
-            ? 'anchor-client'
-            : key === 'OIDC_ENABLED'
-              ? 'true'
-              : undefined,
-      ),
-    };
-
-    service = new OidcConfigService(
-      configService as never,
+  /** An env-backed config with the given values. */
+  const fromEnv = (values: Record<string, string | undefined>) =>
+    new OidcConfigService(
+      { get: vi.fn((key: string) => values[key]) } as never,
       { settings: { findMany: vi.fn(() => Promise.resolve([])) } } as never,
       { appUrl: 'https://notes.example.com' } as never,
     );
+
+  /** A database-backed config with the given rows. */
+  const fromDb = (rows: { key: string; value: string }[]) =>
+    new OidcConfigService(
+      { get: vi.fn(() => undefined) } as never,
+      { settings: { findMany: vi.fn(() => Promise.resolve(rows)) } } as never,
+      { appUrl: 'https://notes.example.com' } as never,
+    );
+
+  beforeEach(() => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+  });
+
+  it('trims surrounding whitespace from the env issuer URL', async () => {
+    service = fromEnv({
+      OIDC_ENABLED: 'true',
+      OIDC_ISSUER_URL: ' https://auth.example.com/application/o/anchor/ ',
+      OIDC_CLIENT_ID: 'anchor-client',
+    });
 
     const config = await service.getConfig();
 
@@ -42,29 +39,39 @@ describe('OidcConfigService issuer normalization (#250)', () => {
     );
   });
 
-  it('trims surrounding whitespace from a database issuer URL', async () => {
-    const rows = [
-      { key: 'oidc_enabled', value: 'true' },
-      {
-        key: 'oidc_issuer_url',
-        value: ' https://auth.example.com ',
-      },
-      { key: 'oidc_client_id', value: 'anchor-client' },
-    ];
-    const configService = {
-      get: vi.fn(() => undefined),
-    };
+  it('treats a whitespace-only env issuer URL as not configured', async () => {
+    service = fromEnv({
+      OIDC_ENABLED: 'true',
+      OIDC_ISSUER_URL: '   ',
+      OIDC_CLIENT_ID: 'anchor-client',
+    });
 
-    service = new OidcConfigService(
-      configService as never,
-      {
-        settings: { findMany: vi.fn(() => Promise.resolve(rows)) },
-      } as never,
-      { appUrl: 'https://notes.example.com' } as never,
-    );
+    const config = await service.getConfig();
+
+    expect(config.enabled).toBe(false);
+  });
+
+  it('trims surrounding whitespace from a database issuer URL', async () => {
+    service = fromDb([
+      { key: 'oidc_enabled', value: 'true' },
+      { key: 'oidc_issuer_url', value: ' https://auth.example.com ' },
+      { key: 'oidc_client_id', value: 'anchor-client' },
+    ]);
 
     const config = await service.getConfig();
 
     expect(config.issuerUrl).toBe('https://auth.example.com');
+  });
+
+  it('treats a whitespace-only database issuer URL as not configured', async () => {
+    service = fromDb([
+      { key: 'oidc_enabled', value: 'true' },
+      { key: 'oidc_issuer_url', value: '   ' },
+      { key: 'oidc_client_id', value: 'anchor-client' },
+    ]);
+
+    const config = await service.getConfig();
+
+    expect(config.enabled).toBe(false);
   });
 });

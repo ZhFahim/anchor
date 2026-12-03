@@ -181,7 +181,9 @@ class AuthRepository {
     // scheme, so bad configuration can never crash the process.
     final issuer = Uri.tryParse(issuerUrl);
     final scheme = issuer?.scheme;
-    if (issuer == null || (scheme != 'http' && scheme != 'https')) {
+    if (issuer == null ||
+        issuer.host.isEmpty ||
+        (scheme != 'http' && scheme != 'https')) {
       throw const ProviderSignInFailure(
         'The provider URL is not a valid http:// or https:// address.',
       );

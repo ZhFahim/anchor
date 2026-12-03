@@ -91,6 +91,23 @@ void main() {
       });
     });
 
+    test('treats whitespace-only nonce and iss as absent', () async {
+      final adapter = _FakeAdapter((201, {}));
+      final service = AuthService(Dio()..httpClientAdapter = adapter);
+
+      await service.exchangeOidcMobileCode(
+        'c',
+        'v',
+        nonce: '   ',
+        iss: ' ',
+      );
+
+      expect(adapter.lastOptions?.data, {
+        'code': 'c',
+        'code_verifier': 'v',
+      });
+    });
+
     test('throws an AuthFailure on a server error', () async {
       final service = _service(
         (400, {'message': 'invalid_grant', 'code': 'OIDC_SIGN_IN_FAILED'}),

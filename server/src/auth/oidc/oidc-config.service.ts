@@ -56,6 +56,17 @@ export class OidcConfigService {
     const disableInternalAuth =
       this.getBooleanEnv('DISABLE_INTERNAL_AUTH', false) ?? false;
 
+    if (!issuerUrl) {
+      this.logger.warn(
+        'OIDC is enabled but the issuer URL is empty after trimming',
+      );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+      };
+    }
+
     return {
       enabled: true,
       providerName,
@@ -94,6 +105,11 @@ export class OidcConfigService {
       this.logger.warn(
         'OIDC is enabled in database but missing issuer URL or client ID',
       );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+      };
     }
 
     const providerName =

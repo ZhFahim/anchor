@@ -131,14 +131,19 @@ class AuthService {
     String? nonce,
     String? iss,
   }) async {
+    final trimmedNonce = nonce?.trim();
+    final trimmedIss = iss?.trim();
     try {
       final response = await _dio.post(
         '/api/auth/oidc/exchange/mobile-code',
         data: {
           'code': code,
           'code_verifier': codeVerifier,
-          if (nonce != null && nonce.isNotEmpty) 'nonce': nonce,
-          if (iss != null && iss.isNotEmpty) 'iss': iss,
+          // Blank strings are treated like absent values, matching the
+          // server's validation.
+          if (trimmedNonce != null && trimmedNonce.isNotEmpty)
+            'nonce': trimmedNonce,
+          if (trimmedIss != null && trimmedIss.isNotEmpty) 'iss': trimmedIss,
         },
       );
       final data = response.data;
