@@ -156,7 +156,7 @@ class AuthRepository {
   /// Returns null if the user cancelled.
   Future<User?> loginWithOidc() async {
     final config = await _authService.getOidcConfig();
-    final issuerUrl = config.issuerUrl;
+    final issuerUrl = config.issuerUrl?.trim();
     final clientId = config.clientId;
     if (!config.enabled ||
         issuerUrl == null ||
@@ -172,11 +172,24 @@ class AuthRepository {
     await _storage.delete(key: StorageKeys.idpIdToken);
     await _storage.delete(key: StorageKeys.idpIssuerUrl);
 
-    // AppAuth's default Android connection builder rejects http:// issuers
-    // with a fatal native crash (#250), so opt into insecure connections for
-    // them (self-hosted setups on a LAN without TLS).
+    // AppAuth's Android connection builder rejects anything that does not
+    // parse as a strict https URL with a fatal native crash inside its
+    // discovery AsyncTask (#250) — a pasted issuer with surrounding
+    // whitespace passes the server's own checks but kills the app, because
+    // Node strips the space while Android's Uri yields no scheme. Normalize
+    // here, and fail as a user-facing error when it still has no http(s)
+    // scheme, so bad configuration can never crash the process.
     final issuer = Uri.tryParse(issuerUrl);
-    final insecure = issuer?.scheme == 'http';
+    final scheme = issuer?.scheme;
+    if (issuer == null || (scheme != 'http' && scheme != 'https')) {
+      throw const ProviderSignInFailure(
+        'The provider URL is not a valid http:// or https:// address.',
+      );
+    }
+
+    // http:// issuers (self-hosted setups on a LAN without TLS) need the
+    // insecure connection builder for the same reason.
+    final insecure = scheme == 'http';
     final request = AuthorizationRequest(
       clientId,
       _oidcRedirectUri,

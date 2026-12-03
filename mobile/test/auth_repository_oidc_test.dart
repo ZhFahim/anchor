@@ -255,6 +255,47 @@ void main() {
       );
     });
 
+    test('fails gracefully when the issuer URL has no http(s) scheme (#250)',
+        () async {
+      // A scheme-less issuer kills the Android process inside AppAuth's
+      // discovery AsyncTask; the repository must never reach AppAuth.
+      final service = _FakeAuthService(
+        config: const OidcConfig(
+          enabled: true,
+          providerName: 'Authentik',
+          issuerUrl: 'auth.example.test',
+          clientId: 'client-1',
+        ),
+      );
+
+      expect(
+        () => repo(service).loginWithOidc(),
+        throwsA(isA<ProviderSignInFailure>()),
+      );
+      expect(appAuth.authorizeRequests, isEmpty);
+    });
+
+    test('trims surrounding whitespace from the issuer URL (#250)', () async {
+      const spacedConfig = OidcConfig(
+        enabled: true,
+        providerName: 'Authentik',
+        issuerUrl: '  http://auth.example.test  ',
+        clientId: 'client-1',
+      );
+      final service = _FakeAuthService(
+        config: spacedConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
+
+      await repo(service).loginWithOidc();
+
+      expect(appAuth.authorizeRequests.single.issuer, 'http://auth.example.test');
+      expect(
+        await const FlutterSecureStorage().read(key: StorageKeys.idpIssuerUrl),
+        'http://auth.example.test',
+      );
+    });
+
     test('redeems the code + verifier on the server (#118)', () async {
       final service = _FakeAuthService(
         config: _enabledConfig,

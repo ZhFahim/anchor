@@ -20,6 +20,7 @@
         android:enableOnBackInvokedCallback="true"
         android:localeConfig="@xml/locales_config"
         android:requestLegacyExternalStorage="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

@@ -48,7 +48,7 @@ export class OidcConfigService {
       };
     }
 
-    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!;
+    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!.trim();
     const clientId = this.configService.get<string>('OIDC_CLIENT_ID')!;
     const clientSecret = this.configService.get<string>('OIDC_CLIENT_SECRET');
     const providerName =
@@ -87,7 +87,7 @@ export class OidcConfigService {
       };
     }
 
-    const issuerUrl = dbSettings.get('oidc_issuer_url');
+    const issuerUrl = dbSettings.get('oidc_issuer_url')?.trim();
     const clientId = dbSettings.get('oidc_client_id');
 
     if (!issuerUrl || !clientId) {

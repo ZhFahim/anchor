@@ -264,12 +264,14 @@ services:
 `NODE_EXTRA_CA_CERTS` is read at startup, so recreate the container after changing it. Node's usual hostname checks stay enabled; this only adds the CA to the trust list.
 
 Mobile apps and browsers need their own trust configuration:
-- **Android**: the OIDC browser tab uses the OS trust store. Install your CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+- **Android**: install your CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*. The app's network security config already trusts user-installed CAs, so AppAuth's OIDC requests honor it.
 - **iOS**: install the CA profile via *Settings → General → VPN & Device Management*, then enable full trust for it in *Settings → General → About → Certificate Trust Settings*.
 
-#### Mobile sign-in crashes with an `http://` issuer (#250)
+#### Mobile sign-in crashes with an `http://` or malformed issuer (#250)
 
-OIDC issuers reachable over plain `http://` (e.g. a LAN address without TLS) work in the mobile app — the app allows insecure connections for `http://` issuers automatically. If sign-in still fails, check that the issuer URL in the Anchor OIDC settings is reachable from the phone (not just from the server), and that it exactly matches the provider's own issuer value.
+The Android app used to crash (a fatal native error no dialog could catch) whenever the issuer URL did not parse as a strict `https://` address — this includes `http://` issuers, an issuer entered without a scheme, and an issuer pasted with leading/trailing whitespace. The last one is easy to miss: the web flow keeps working (Node strips the space), so only Android users crash. The app now normalizes the issuer and shows a normal sign-in error instead of crashing, and `http://` issuers work over cleartext.
+
+If sign-in still fails, check that the issuer URL in the Anchor OIDC settings is reachable from the phone (not just from the server) and that it exactly matches the provider's own issuer value.
 
 #### Google as the provider (#80)
 
