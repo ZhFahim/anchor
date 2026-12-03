@@ -1072,6 +1072,10 @@
   "@noteLoading": {
     "description": "Screen reader name of the placeholder shown while a note loads."
   },
+  "noteViewerFailed": "Couldn’t load the note",
+  "@noteViewerFailed": {
+    "description": "Message shown in the embedded MCP note viewer when the note content couldn't be loaded."
+  },
   "noteLoadFailedTitle": "Couldn’t load this note",
   "@noteLoadFailedTitle": {
     "description": "Title of the page shown when a note couldn’t be loaded."
@@ -3742,6 +3746,26 @@
   "@settingsTokenRevokeFailed": {
     "description": "Error message when the API token couldn't be stopped, with a Try again button."
   },
+  "settingsTokenScope": "Token access",
+  "@settingsTokenScope": {
+    "description": "Label for the control that picks what an API token may do."
+  },
+  "settingsTokenScopeHelpReadOnly": "Read-only: apps can view notes but not change them.",
+  "@settingsTokenScopeHelpReadOnly": {
+    "description": "Help text shown when the API token is read-only."
+  },
+  "settingsTokenScopeHelpReadWrite": "Read and write: apps can view and edit notes.",
+  "@settingsTokenScopeHelpReadWrite": {
+    "description": "Help text shown when the API token has read and write access."
+  },
+  "settingsTokenScopeChanged": "Token access updated",
+  "@settingsTokenScopeChanged": {
+    "description": "Message after the API token access is changed."
+  },
+  "settingsTokenScopeChangeFailed": "Couldn’t update token access",
+  "@settingsTokenScopeChangeFailed": {
+    "description": "Error message when the API token access couldn't be changed, with a Try again button."
+  },
   "settingsRegenerateTitle": "Regenerate the API token?",
   "@settingsRegenerateTitle": {
     "description": "Title of the dialog that asks before the API token is replaced."
@@ -4345,5 +4369,41 @@
   "adminSsoSaveFailed": "Couldn’t save single sign-on",
   "@adminSsoSaveFailed": {
     "description": "Error message when the single sign-on settings couldn't be saved, with a Try again button."
+  },
+  "adminMcpTitle": "Model Context Protocol (MCP)",
+  "@adminMcpTitle": {
+    "description": "Heading for the MCP server settings."
+  },
+  "adminMcpHelp": "Let AI clients read and edit notes over the MCP API. Disabled by default.",
+  "@adminMcpHelp": {
+    "description": "Help text under the MCP settings heading."
+  },
+  "adminMcpLabel": "Enable MCP server",
+  "@adminMcpLabel": {
+    "description": "Label for the MCP server on/off switch."
+  },
+  "adminMcpOn": "On — AI clients can connect.",
+  "@adminMcpOn": {
+    "description": "Status text shown when the MCP server is enabled."
+  },
+  "adminMcpOff": "Off — AI clients cannot connect.",
+  "@adminMcpOff": {
+    "description": "Status text shown when the MCP server is disabled."
+  },
+  "adminMcpSaved": "MCP settings updated",
+  "@adminMcpSaved": {
+    "description": "Message after the MCP settings are saved."
+  },
+  "adminMcpSaveFailed": "Couldn’t update MCP settings",
+  "@adminMcpSaveFailed": {
+    "description": "Error message when the MCP settings couldn't be saved, with a Try again button."
+  },
+  "adminMcpLoadFailed": "Couldn’t load MCP settings",
+  "@adminMcpLoadFailed": {
+    "description": "Error message when the MCP settings couldn't be loaded, with a Try again button."
+  },
+  "adminMcpLocked": "Set by <code>{variable}</code> on the server. Remove it there to change this here.",
+  "@adminMcpLocked": {
+    "description": "Note shown when the MCP server on/off switch is locked by an environment variable."
   }
 }

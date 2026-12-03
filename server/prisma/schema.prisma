@@ -19,6 +19,11 @@ enum UserStatus {
   pending
 }
 
+enum ApiTokenScope {
+  readOnly
+  readWrite
+}
+
 enum NoteSharePermission {
   viewer
   editor
@@ -63,6 +68,7 @@ model User {
   name                 String
   profileImage         String?
   apiToken             String?          @unique
+  apiTokenScope        ApiTokenScope    @default(readWrite)
   isAdmin              Boolean          @default(false)
   status               UserStatus       @default(active)
   oidcSubject          String?          @unique
@@ -186,12 +192,16 @@ model NoteShare {
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
+  id        String    @id @default(uuid())
+  token     String    @unique
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  // OAuth-issued refresh tokens carry the granted scope + client so a refresh
+  // can re-issue a scope-bound access token. App-issued tokens leave these null.
+  scope     String?
+  clientId  String?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([token])
@@ -255,4 +265,17 @@ model NoteAttachment {
 
   @@index([noteId])
   @@index([uploadedByUserId])
+}
+
+// OAuth 2.1 dynamically-registered client (authorization_code + PKCE).
+model OAuthClient {
+  id             String   @id @default(uuid())
+  clientId       String   @unique
+  clientSecret   String? // null for public clients (PKCE)
+  name           String
+  redirectUris   String[] @default([])
+  scopes         String[] @default(["read-only"])
+  isConfidential Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

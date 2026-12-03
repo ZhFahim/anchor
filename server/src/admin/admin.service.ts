@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { McpEnableService } from '../mcp/mcp-enable.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { NoteState } from 'src/generated/prisma/enums';
@@ -26,6 +27,7 @@ export class AdminService {
     private settingsService: SettingsService,
     private oidcConfigService: OidcConfigService,
     private userDeletionService: UserDeletionService,
+    private mcpEnableService: McpEnableService,
   ) {}
 
   async getStats() {
@@ -57,6 +59,22 @@ export class AdminService {
   async updateRegistrationMode(mode: 'disabled' | 'enabled' | 'review') {
     await this.settingsService.setRegistrationMode(mode);
     return this.settingsService.getRegistrationSettings();
+  }
+
+  async getMcpSettings() {
+    const enabled = await this.mcpEnableService.isEnabled();
+    return { enabled, isLocked: this.mcpEnableService.isEnvLocked() };
+  }
+
+  async updateMcpSettings(enabled: boolean) {
+    // Don't write a dormant value when the env var pins the state.
+    if (!this.mcpEnableService.isEnvLocked()) {
+      await this.mcpEnableService.setEnabled(enabled);
+    }
+    return {
+      enabled: await this.mcpEnableService.isEnabled(),
+      isLocked: this.mcpEnableService.isEnvLocked(),
+    };
   }
 
   async findUsers(

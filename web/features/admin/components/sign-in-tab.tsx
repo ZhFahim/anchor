@@ -18,6 +18,7 @@ import { getRegistrationSettings, updateRegistrationMode } from "../api";
 import { adminKeys } from "../queries";
 import type { RegistrationMode } from "../types";
 import { LockNote } from "./admin-parts";
+import { McpSettings } from "./mcp-settings";
 import { SingleSignOn } from "./single-sign-on";
 
 const code = (chunks: ReactNode) => <code>{chunks}</code>;
@@ -112,6 +113,7 @@ export function SignInTab({ hidden }: { hidden?: boolean }) {
         )}
       </section>
       <SingleSignOn isHidden={hidden} />
+      <McpSettings hidden={hidden} />
     </div>
   );
 }
