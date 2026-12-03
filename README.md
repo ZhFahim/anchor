@@ -179,10 +179,10 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for standard OIDC providers (Pocket ID, Authelia, Authentik, Keycloak, etc.)
 - Configuration via environment variables or admin settings UI
 - OIDC only mode: disable local username/password login
-- Support for public and confidential OIDC clients (public uses PKCE, no client secret)
+- Support for public and confidential OIDC clients
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email
-- Signing out of the mobile app ends the provider session too (RP-initiated logout)
+- Signing out of the mobile app also ends the provider's session
 
 ### Configuration
 
@@ -194,13 +194,9 @@ Add this redirect URI in your OIDC provider:
 anchor://oidc/callback
 ```
 
-The mobile app runs the browser part of the authorization-code + PKCE flow itself, then sends the authorization code to your Anchor server, which performs the token exchange with its configured credentials. Because the exchange happens server-side, **both public (no secret) and confidential (client secret) clients work** — providers that only accept confidential clients (e.g. TSIDP) are supported as long as `OIDC_CLIENT_SECRET` is set on the server. The client secret never ships inside the app.
+Both public and confidential clients work. If your provider requires a client secret, set `OIDC_CLIENT_SECRET` on the server — the secret never leaves the server.
 
-Signing out of the app also ends your provider session. Providers that require a registered post-logout redirect URI (Authentik, Keycloak, Azure/Entra) need the same URI allowlisted for logout:
-
-```
-anchor://oidc/callback
-```
+If your provider needs a registered post-logout redirect URI (Authentik, Keycloak, Azure/Entra), register the same URI for logout.
 
 #### Required Callback URL (Web)
 
@@ -240,17 +236,9 @@ Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single s
 
 ### Troubleshooting
 
-#### Private CA certificates (#150)
+#### Private CA certificates
 
-If your OIDC provider's TLS certificate is issued by a private CA, the Anchor **server** fails to reach it:
-
-```
-[OidcClientService] [TypeError: fetch failed] {
-  [cause]: Error: unable to get local issuer certificate (code: UNABLE_TO_GET_ISSUER_CERT_LOCALLY)
-}
-```
-
-Node only trusts the system store, so mount the CA certificate and point `NODE_EXTRA_CA_CERTS` at it:
+If your provider's certificate is issued by a private CA, add the CA to both the server and the phone. For the server, mount the certificate and point `NODE_EXTRA_CA_CERTS` at it, then recreate the container:
 
 ```yaml
 services:
@@ -261,28 +249,20 @@ services:
       - ./certs/root_ca.crt:/usr/local/share/ca-certificates/root_ca.crt:ro
 ```
 
-`NODE_EXTRA_CA_CERTS` is read at startup, so recreate the container after changing it. Node's usual hostname checks stay enabled; this only adds the CA to the trust list.
+- **Android**: install the CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+- **iOS**: install the profile via *Settings → General → VPN & Device Management*, then enable trust for it in *Settings → General → About → Certificate Trust Settings*.
 
-Mobile apps and browsers need their own trust configuration:
-- **Android**: install your CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*. The app's network security config already trusts user-installed CAs, so AppAuth's OIDC requests honor it.
-- **iOS**: install the CA profile via *Settings → General → VPN & Device Management*, then enable full trust for it in *Settings → General → About → Certificate Trust Settings*.
+#### Mobile sign-in over `http://`
 
-#### Mobile sign-in crashes with an `http://` or malformed issuer (#250)
+`http://` issuers work in the mobile app. If sign-in fails, check that the issuer URL is reachable from the phone (not just from the server) and that it matches the provider's own issuer value exactly, with no extra spaces.
 
-The Android app used to crash (a fatal native error no dialog could catch) whenever the issuer URL did not parse as a strict `https://` address — this includes `http://` issuers, an issuer entered without a scheme, and an issuer pasted with leading/trailing whitespace. The last one is easy to miss: the web flow keeps working (Node strips the space), so only Android users crash. The app now normalizes the issuer and shows a normal sign-in error instead of crashing, and `http://` issuers work over cleartext.
+#### Google
 
-If sign-in still fails, check that the issuer URL in the Anchor OIDC settings is reachable from the phone (not just from the server) and that it exactly matches the provider's own issuer value.
+Google does not accept custom-scheme redirect URIs. Create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app or the installed PWA.
 
-#### Google as the provider (#80)
+#### Multi-factor authentication
 
-Google does not accept custom-scheme redirect URIs like `anchor://oidc/callback`. For Google accounts:
-
-- Use the **web** flow: create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app (or the installed PWA).
-- The native mobile app cannot use Google OAuth clients of type *Android* with Anchor's fixed `anchor://` scheme, because Google requires a client-specific reverse-DNS redirect scheme per application.
-
-#### Multi-factor authentication (#194)
-
-Anchor delegates authentication to your OIDC provider, so MFA/2FA is enforced by the provider, not by Anchor. Configure MFA (TOTP, WebAuthn, push) in Authentik/Keycloak/Pocket ID and it applies to Anchor sign-ins automatically. The mobile app shows the provider's MFA prompts in the embedded browser tab, so no extra setup is needed.
+MFA is enforced by your OIDC provider. Configure it in your provider (TOTP, WebAuthn, push) and it applies to Anchor sign-ins automatically.
 
 ## Backup and Restore
 
