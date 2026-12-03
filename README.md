@@ -182,6 +182,7 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for public OIDC clients (PKCE, no client secret required)
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email
+- Signing out of the mobile app ends the provider session too (RP-initiated logout)
 
 ### Configuration
 
@@ -192,6 +193,8 @@ If you want to use OIDC in the mobile app, configure Anchor as a **Public client
 ```
 anchor://oidc/callback
 ```
+
+The mobile app performs the authorization-code + PKCE flow directly with your provider, so the client must allow a public (no-secret) client. Authentik, Pocket ID, Authelia, and Keycloak all support this; if your provider only offers confidential clients (a client secret is mandatory), configure the Anchor **web** flow and use the mobile app against a provider that allows PKCE.
 
 #### Required Callback URL (Web)
 
@@ -228,6 +231,50 @@ services:
 #### Admin UI Configuration
 
 Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single sign-on) when the three env vars are not all set.
+
+### Troubleshooting
+
+#### Private CA certificates (#150)
+
+If your OIDC provider's TLS certificate is issued by a private CA, the Anchor **server** fails to reach it:
+
+```
+[OidcClientService] [TypeError: fetch failed] {
+  [cause]: Error: unable to get local issuer certificate (code: UNABLE_TO_GET_ISSUER_CERT_LOCALLY)
+}
+```
+
+Node only trusts the system store, so mount the CA certificate and point `NODE_EXTRA_CA_CERTS` at it:
+
+```yaml
+services:
+  anchor:
+    environment:
+      - NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/root_ca.crt
+    volumes:
+      - ./certs/root_ca.crt:/usr/local/share/ca-certificates/root_ca.crt:ro
+```
+
+`NODE_EXTRA_CA_CERTS` is read at startup, so recreate the container after changing it. Node's usual hostname checks stay enabled; this only adds the CA to the trust list.
+
+Mobile apps and browsers need their own trust configuration:
+- **Android**: the OIDC browser tab uses the OS trust store. Install your CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+- **iOS**: install the CA profile via *Settings → General → VPN & Device Management*, then enable full trust for it in *Settings → General → About → Certificate Trust Settings*.
+
+#### Mobile sign-in crashes with an `http://` issuer (#250)
+
+OIDC issuers reachable over plain `http://` (e.g. a LAN address without TLS) work in the mobile app — the app allows insecure connections for `http://` issuers automatically. If sign-in still fails, check that the issuer URL in the Anchor OIDC settings is reachable from the phone (not just from the server), and that it exactly matches the provider's own issuer value.
+
+#### Google as the provider (#80)
+
+Google does not accept custom-scheme redirect URIs like `anchor://oidc/callback`. For Google accounts:
+
+- Use the **web** flow: create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app (or the installed PWA).
+- The native mobile app cannot use Google OAuth clients of type *Android* with Anchor's fixed `anchor://` scheme, because Google requires a client-specific reverse-DNS redirect scheme per application.
+
+#### Multi-factor authentication (#194)
+
+Anchor delegates authentication to your OIDC provider, so MFA/2FA is enforced by the provider, not by Anchor. Configure MFA (TOTP, WebAuthn, push) in Authentik/Keycloak/Pocket ID and it applies to Anchor sign-ins automatically. The mobile app shows the provider's MFA prompts in the embedded browser tab, so no extra setup is needed.
 
 ## Backup and Restore
 
