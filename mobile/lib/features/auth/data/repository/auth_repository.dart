@@ -80,6 +80,7 @@ class AuthRepository {
     if (refreshToken != null) {
       await _authService.revokeRefreshToken(refreshToken);
     }
+    await _endProviderSession();
     await _clearSession();
   }
 
@@ -199,8 +200,45 @@ class AuthRepository {
       return null;
     }
 
+    // Keep the IdP id token + issuer so logout can end the provider session
+    // too (RP-initiated logout, #238).
+    final idToken = result.idToken;
+    if (idToken != null && idToken.isNotEmpty) {
+      await _storage.write(key: StorageKeys.idpIdToken, value: idToken);
+      await _storage.write(key: StorageKeys.idpIssuerUrl, value: issuerUrl);
+    }
+
     return _saveSession(
       await _authService.exchangeOidcMobileToken(idpAccessToken),
     );
+  }
+
+  /// Ends the IdP session when the sign-in came from OIDC (#238), so signing
+  /// out of Anchor signs out of the provider as well. A provider failure must
+  /// never block the local sign-out.
+  Future<void> _endProviderSession() async {
+    final idToken = await _storage.read(key: StorageKeys.idpIdToken);
+    final issuerUrl = await _storage.read(key: StorageKeys.idpIssuerUrl);
+    if (idToken == null || issuerUrl == null || issuerUrl.isEmpty) return;
+
+    final issuer = Uri.tryParse(issuerUrl);
+    try {
+      await FlutterAppAuth().endSession(
+        EndSessionRequest(
+          idTokenHint: idToken,
+          issuer: issuerUrl,
+          allowInsecureConnections: issuer?.scheme == 'http',
+        ),
+      );
+    } catch (error) {
+      AppLogger.instance.warn(
+        LogTags.auth,
+        'Ending the provider session failed',
+        error: error,
+      );
+    } finally {
+      await _storage.delete(key: StorageKeys.idpIdToken);
+      await _storage.delete(key: StorageKeys.idpIssuerUrl);
+    }
   }
 }
