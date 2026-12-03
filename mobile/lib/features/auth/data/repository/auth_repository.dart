@@ -163,17 +163,18 @@ class AuthRepository {
     // with a fatal native crash (#250), so opt into insecure connections for
     // them (self-hosted setups on a LAN without TLS).
     final issuer = Uri.tryParse(issuerUrl);
-    final request = AuthorizationTokenRequest(
+    final insecure = issuer?.scheme == 'http';
+    final request = AuthorizationRequest(
       clientId,
       _oidcRedirectUri,
       issuer: issuerUrl,
       scopes: ['openid', 'email', 'profile'],
-      allowInsecureConnections: issuer?.scheme == 'http',
+      allowInsecureConnections: insecure,
     );
 
-    final AuthorizationTokenResponse result;
+    final AuthorizationResponse result;
     try {
-      result = await FlutterAppAuth().authorizeAndExchangeCode(request);
+      result = await FlutterAppAuth().authorize(request);
     } on FlutterAppAuthUserCancelledException {
       return null;
     } on FlutterAppAuthPlatformException catch (error) {
@@ -195,21 +196,92 @@ class AuthRepository {
       );
       throw const ProviderSignInFailure();
     }
-    final idpAccessToken = result.accessToken;
-    if (idpAccessToken == null || idpAccessToken.isEmpty) {
+    final code = result.authorizationCode;
+    final codeVerifier = result.codeVerifier;
+    if (code == null || code.isEmpty) {
       return null;
+    }
+
+    // The server performs the token exchange with its configured credentials,
+    // so providers that require a client secret work too (#118). Older
+    // servers without the endpoint fall back to the direct exchange.
+    Map<String, dynamic>? session;
+    String? idToken;
+    if (codeVerifier != null && codeVerifier.isNotEmpty) {
+      final response = await _authService.exchangeOidcMobileCode(
+        code,
+        codeVerifier,
+      );
+      if (response != null) {
+        session = response;
+        idToken = response['id_token'] as String?;
+      }
+    }
+    if (session == null) {
+      final TokenResponse token;
+      try {
+        token = await _exchangeCodeLocally(
+          clientId,
+          issuerUrl,
+          insecure,
+          code,
+          codeVerifier,
+        );
+      } on FlutterAppAuthPlatformException catch (error) {
+        AppLogger.instance.warn(
+          LogTags.auth,
+          'Provider token exchange failed',
+          error: error,
+        );
+        final details = error.platformErrorDetails;
+        final detail = details.errorDescription ?? error.message;
+        throw ProviderSignInFailure(
+          detail == null || detail.trim().isEmpty ? null : detail.trim(),
+        );
+      } catch (error) {
+        AppLogger.instance.warn(
+          LogTags.auth,
+          'Provider token exchange failed',
+          error: error,
+        );
+        throw const ProviderSignInFailure();
+      }
+      final idpAccessToken = token.accessToken;
+      if (idpAccessToken == null || idpAccessToken.isEmpty) {
+        return null;
+      }
+      session = await _authService.exchangeOidcMobileToken(idpAccessToken);
+      idToken = token.idToken;
     }
 
     // Keep the IdP id token + issuer so logout can end the provider session
     // too (RP-initiated logout, #238).
-    final idToken = result.idToken;
     if (idToken != null && idToken.isNotEmpty) {
       await _storage.write(key: StorageKeys.idpIdToken, value: idToken);
       await _storage.write(key: StorageKeys.idpIssuerUrl, value: issuerUrl);
     }
 
-    return _saveSession(
-      await _authService.exchangeOidcMobileToken(idpAccessToken),
+    return _saveSession(session);
+  }
+
+  /// Fallback for older servers: exchange the code on the device (#118 note —
+  /// this is the pre-existing public-client path).
+  Future<TokenResponse> _exchangeCodeLocally(
+    String clientId,
+    String issuerUrl,
+    bool insecure,
+    String code,
+    String? codeVerifier,
+  ) async {
+    return FlutterAppAuth().token(
+      TokenRequest(
+        clientId,
+        _oidcRedirectUri,
+        issuer: issuerUrl,
+        authorizationCode: code,
+        codeVerifier: codeVerifier,
+        allowInsecureConnections: insecure,
+      ),
     );
   }
 

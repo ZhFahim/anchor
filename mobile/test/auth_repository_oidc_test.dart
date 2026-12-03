@@ -26,16 +26,34 @@ const _enabledConfig = OidcConfig(
 
 /// A fake [AuthService] whose OIDC endpoints can be scripted per test.
 class _FakeAuthService extends AuthService {
-  _FakeAuthService({this.config = const OidcConfig(), this.session})
-      : super(Dio());
+  _FakeAuthService({
+    this.config = const OidcConfig(),
+    this.session,
+    this.mobileCodeResponse,
+  }) : super(Dio());
 
   final OidcConfig config;
   final Map<String, dynamic>? session;
+
+  /// What POST /api/auth/oidc/exchange/mobile-code answers. When null the
+  /// app falls back to the direct exchange (older server, 404 → null).
+  final Map<String, dynamic>? mobileCodeResponse;
+
   final exchangedTokens = <String>[];
+  final exchangedCodes = <({String code, String verifier})>[];
   final revokedTokens = <String?>[];
 
   @override
   Future<OidcConfig> getOidcConfig() async => config;
+
+  @override
+  Future<Map<String, dynamic>?> exchangeOidcMobileCode(
+    String code,
+    String codeVerifier,
+  ) async {
+    exchangedCodes.add((code: code, verifier: codeVerifier));
+    return mobileCodeResponse;
+  }
 
   @override
   Future<Map<String, dynamic>> exchangeOidcMobileToken(
@@ -53,28 +71,47 @@ class _FakeAuthService extends AuthService {
 }
 
 /// A fake AppAuth platform that returns whatever the test scripts.
-typedef _AuthorizeHandler = FutureOr<AuthorizationTokenResponse>
-    Function(AuthorizationTokenRequest);
+typedef _AuthorizeHandler = FutureOr<AuthorizationResponse> Function(
+    AuthorizationRequest);
+typedef _TokenHandler = FutureOr<TokenResponse> Function(TokenRequest);
 typedef _EndSessionHandler = FutureOr<EndSessionResponse> Function(
     EndSessionRequest);
 
 class _FakeAppAuthPlatform extends FlutterAppAuthPlatform
     with MockPlatformInterfaceMixin {
-  _FakeAppAuthPlatform({_AuthorizeHandler? onAuthorize, _EndSessionHandler? onEndSession})
-      : _onAuthorize = onAuthorize,
+  _FakeAppAuthPlatform({
+    _AuthorizeHandler? onAuthorize,
+    _TokenHandler? onToken,
+    _EndSessionHandler? onEndSession,
+  })  : _onAuthorize = onAuthorize,
+        _onToken = onToken,
         _onEndSession = onEndSession;
 
   final _AuthorizeHandler? _onAuthorize;
+  final _TokenHandler? _onToken;
   final _EndSessionHandler? _onEndSession;
 
-  final authorizeRequests = <AuthorizationTokenRequest>[];
+  final authorizeRequests = <AuthorizationRequest>[];
+  final tokenRequests = <TokenRequest>[];
   final endSessionRequests = <EndSessionRequest>[];
 
   @override
-  Future<AuthorizationTokenResponse> authorizeAndExchangeCode(
-      AuthorizationTokenRequest request) {
+  Future<AuthorizationResponse> authorize(AuthorizationRequest request) {
     authorizeRequests.add(request);
     final handler = _onAuthorize;
+    if (handler == null) {
+      throw FlutterAppAuthPlatformException(
+        code: 'no-handler',
+        platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
+      );
+    }
+    return Future.value(handler(request));
+  }
+
+  @override
+  Future<TokenResponse> token(TokenRequest request) {
+    tokenRequests.add(request);
+    final handler = _onToken;
     if (handler == null) {
       throw FlutterAppAuthPlatformException(
         code: 'no-handler',
@@ -98,18 +135,26 @@ class _FakeAppAuthPlatform extends FlutterAppAuthPlatform
   }
 }
 
-AuthorizationTokenResponse _tokenResponse(
+AuthorizationResponse _authResponse({
+  String? code = 'app-code',
+  String? codeVerifier = 'pkce-verifier',
+}) =>
+    AuthorizationResponse(
+      authorizationCode: code,
+      codeVerifier: codeVerifier,
+    );
+
+TokenResponse _tokenResponse(
   String accessToken, {
   String? idToken,
 }) =>
-    AuthorizationTokenResponse(
+    TokenResponse(
       accessToken,
       'refresh',
       null,
       idToken,
       'Bearer',
       ['openid', 'email', 'profile'],
-      const {},
       const {},
     );
 
@@ -119,7 +164,8 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     appAuth = _FakeAppAuthPlatform(
-      onAuthorize: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
+      onAuthorize: (_) async => _authResponse(),
+      onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
       onEndSession: (_) async => EndSessionResponse(null),
     );
     FlutterAppAuthPlatform.instance = appAuth;
@@ -173,9 +219,10 @@ void main() {
       );
     });
 
-    test('returns null when the IdP access token is missing', () async {
+    test('returns null when the provider sends no authorization code',
+        () async {
       appAuth = _FakeAppAuthPlatform(
-          onAuthorize: (_) async => _tokenResponse(''));
+          onAuthorize: (_) async => _authResponse(code: ''));
       FlutterAppAuthPlatform.instance = appAuth;
       final service = _FakeAuthService(config: _enabledConfig);
 
@@ -191,24 +238,83 @@ void main() {
       );
     });
 
-    test('exchanges the IdP access token and saves the session', () async {
-      final service = _FakeAuthService(config: _enabledConfig, session: _session);
+    test('redeems the code + verifier on the server (#118)', () async {
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
+
+      final user = await repo(service).loginWithOidc();
+
+      expect(user, isNotNull);
+      expect(
+        service.exchangedCodes.single,
+        (code: 'app-code', verifier: 'pkce-verifier'),
+        reason: 'the app must hand the authorization code to its own server '
+            'instead of exchanging it on the device',
+      );
+      expect(
+        service.exchangedTokens,
+        isEmpty,
+        reason: 'the direct token exchange must not run when the server '
+            'already redeemed the code',
+      );
+      expect(appAuth.tokenRequests, isEmpty);
+      expect(
+        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
+        'id-1',
+      );
+    });
+
+    test('falls back to the direct exchange on older servers', () async {
+      // mobileCodeResponse null = server predates the endpoint (404).
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        session: _session,
+      );
 
       final user = await repo(service).loginWithOidc();
 
       expect(user, isNotNull);
       expect(service.exchangedTokens, ['idp-token']);
+      final request = appAuth.tokenRequests.single;
+      expect(request.authorizationCode, 'app-code');
+      expect(request.codeVerifier, 'pkce-verifier');
       expect(
-        await const FlutterSecureStorage()
-            .read(key: StorageKeys.idpIdToken),
+        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
         'id-1',
       );
     });
 
-    test('builds the request with the configured issuer and client id',
+    test('throws ProviderSignInFailure when the direct exchange fails',
         () async {
+      appAuth = _FakeAppAuthPlatform(
+        onAuthorize: (_) async => _authResponse(),
+        onToken: (_) async {
+          throw FlutterAppAuthPlatformException(
+            code: 'x',
+            platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
+              errorDescription: 'token exchange failed',
+            ),
+          );
+        },
+      );
+      FlutterAppAuthPlatform.instance = appAuth;
       final service =
           _FakeAuthService(config: _enabledConfig, session: _session);
+
+      expect(
+        () => repo(service).loginWithOidc(),
+        throwsA(isA<ProviderSignInFailure>()),
+      );
+    });
+
+    test('builds the authorization request with the configured issuer and '
+        'client id', () async {
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
 
       await repo(service).loginWithOidc();
 
@@ -228,7 +334,10 @@ void main() {
         issuerUrl: 'http://auth.example.test',
         clientId: 'client-1',
       );
-      final service = _FakeAuthService(config: httpConfig, session: _session);
+      final service = _FakeAuthService(
+        config: httpConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
 
       await repo(service).loginWithOidc();
 
@@ -241,8 +350,10 @@ void main() {
     });
 
     test('keeps secure connections for an https issuer', () async {
-      final service =
-          _FakeAuthService(config: _enabledConfig, session: _session);
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
 
       await repo(service).loginWithOidc();
 
@@ -253,7 +364,10 @@ void main() {
 
   group('logout', () {
     test('ends the IdP session after an OIDC sign-in (#238)', () async {
-      final service = _FakeAuthService(config: _enabledConfig, session: _session);
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
       final repository = repo(service);
       await repository.loginWithOidc();
 
@@ -277,13 +391,16 @@ void main() {
 
     test('local sign-out completes even when the IdP end-session fails',
         () async {
-      final service =
-          _FakeAuthService(config: _enabledConfig, session: _session);
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
+      );
       final repository = repo(service);
       await repository.loginWithOidc();
 
       appAuth = _FakeAppAuthPlatform(
-        onAuthorize: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
+        onAuthorize: (_) async => _authResponse(),
+        onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
         onEndSession: (_) async {
           throw FlutterAppAuthPlatformException(
             code: 'x',
@@ -295,8 +412,10 @@ void main() {
 
       await repository.logout();
 
-      expect(await const FlutterSecureStorage()
-          .read(key: StorageKeys.accessToken), isNull);
+      expect(
+          await const FlutterSecureStorage()
+              .read(key: StorageKeys.accessToken),
+          isNull);
     });
   });
 }

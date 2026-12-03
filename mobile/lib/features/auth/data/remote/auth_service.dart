@@ -118,6 +118,25 @@ class AuthService {
         ),
       );
 
+  /// Redeems an app-issued authorization code + PKCE verifier on the server,
+  /// which performs the token exchange with its configured credentials
+  /// (#118). Returns null when the server predates the endpoint (404), so the
+  /// caller can fall back to the direct exchange.
+  Future<Map<String, dynamic>?> exchangeOidcMobileCode(
+    String code,
+    String codeVerifier,
+  ) async {
+    try {
+      return await _dio.post(
+        '/api/auth/oidc/exchange/mobile-code',
+        data: {'code': code, 'code_verifier': codeVerifier},
+      ).then((response) => response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      throw authFailureOf(error);
+    }
+  }
+
   Future<T> _send<T>(Future<Response<dynamic>> Function() request) async {
     try {
       final response = await request();
