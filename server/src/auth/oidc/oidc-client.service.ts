@@ -12,6 +12,7 @@ import {
   randomPKCECodeVerifier,
   calculatePKCECodeChallenge,
   skipSubjectCheck,
+  skipStateCheck,
   type Configuration,
   type UserInfoResponse,
   type TokenEndpointResponse,
@@ -20,6 +21,9 @@ import {
 import { OidcConfigService } from './oidc-config.service';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
+
+/** The mobile app's OAuth redirect URI (see the README's mobile setup). */
+const MOBILE_REDIRECT_URI = 'anchor://oidc/callback';
 
 /**
  * Client auth for public clients (no secret).
@@ -125,6 +129,27 @@ export class OidcClientService {
     }
 
     return authorizationCodeGrant(config, callbackUrl, checks);
+  }
+
+  /**
+   * Exchange an authorization code delivered to the mobile app's redirect URI
+   * (`anchor://oidc/callback`). The mobile app ran the authorize + PKCE step
+   * itself as a public client; the exchange happens here so confidential
+   * clients (mandatory client secret) work too. The state was validated by the
+   * app when the provider redirected, so only PKCE is checked again.
+   */
+  async exchangeMobileCode(
+    code: string,
+    codeVerifier: string,
+  ): Promise<TokenEndpointResponse> {
+    const config = await this.getConfiguration();
+    const callbackUrl = new URL(
+      `${MOBILE_REDIRECT_URI}?code=${encodeURIComponent(code)}`,
+    );
+    return authorizationCodeGrant(config, callbackUrl, {
+      expectedState: skipStateCheck,
+      pkceCodeVerifier: codeVerifier,
+    });
   }
 
   /**

@@ -139,6 +139,28 @@ export class OidcController {
     }
     return this.oidcService.exchangeMobileToken(accessToken);
   }
+
+  /**
+   * Exchange a mobile app's authorization code + PKCE verifier (#118).
+   *
+   * The app performs the browser authorization directly with the provider but
+   * sends the code here, so the token exchange carries the server's client
+   * secret — confidential-client-only providers (TSIDP etc.) work without the
+   * secret ever leaving the server.
+   */
+  @Post('exchange/mobile-code')
+  async exchangeMobileCode(
+    @Body('code') code: string | undefined,
+    @Body('code_verifier') codeVerifier: string | undefined,
+  ) {
+    if (!code || !codeVerifier) {
+      throw coded(
+        new BadRequestException('Missing authorization code or PKCE verifier'),
+        ErrorCode.OIDC_CALLBACK_INVALID,
+      );
+    }
+    return this.oidcService.handleMobileCodeExchange(code, codeVerifier);
+  }
 }
 
 function codeOf(error: unknown): string | undefined {

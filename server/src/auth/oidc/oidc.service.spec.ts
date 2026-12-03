@@ -28,6 +28,13 @@ describe('OidcService redirects', () => {
         claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
       }),
     ),
+    exchangeMobileCode: vi.fn(() =>
+      Promise.resolve({
+        access_token: 'idp-token',
+        id_token: 'id-token',
+        claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
+      }),
+    ),
     fetchUserInfo: vi.fn(() =>
       Promise.resolve({ sub: 'sub-1', email: 'pat@example.com', name: 'Pat' }),
     ),
@@ -135,6 +142,43 @@ describe('OidcService redirects', () => {
       expect((await finishSignIn('/notes/abc?x=1#y')).redirectUrl).toBe(
         '/notes/abc?x=1#y',
       );
+    });
+  });
+
+  describe('mobile code exchange (#118)', () => {
+    it('redeems an app-issued code server-side and issues Anchor tokens', async () => {
+      const result = await service.handleMobileCodeExchange(
+        'app-code',
+        'verifier',
+      );
+
+      expect(oidcClientService.exchangeMobileCode).toHaveBeenCalledWith(
+        'app-code',
+        'verifier',
+      );
+      expect(result.access_token).toBe('access');
+      expect(result.refresh_token).toBe('refresh');
+      expect(result.user?.email).toBe('pat@example.com');
+      // The IdP id token rides along so the app can end the provider session.
+      expect(result.id_token).toBe('id-token');
+    });
+
+    it('rejects a missing code or verifier', async () => {
+      await expect(
+        service.handleMobileCodeExchange('', 'verifier'),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.handleMobileCodeExchange('code', ''),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects a provider-side failure with OIDC sign-in codes', async () => {
+      oidcClientService.exchangeMobileCode = vi.fn(() =>
+        Promise.reject(new Error('provider is down')),
+      );
+      await expect(
+        service.handleMobileCodeExchange('app-code', 'verifier'),
+      ).rejects.toThrow('provider is down');
     });
   });
 });
