@@ -62,6 +62,18 @@
 		<string>Anchor uses your music library to add audio files to notes.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>Anchor uses the camera to take pictures for your notes and your profile photo.</string>
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<!-- Self-hosted Anchor servers and OIDC providers are often served
+			     over plain http on a LAN. AppAuth's discovery request goes
+			     through App Transport Security, which blocks http endpoints —
+			     the Dart HTTP client is unaffected. Same intent as Android's
+			     usesCleartextTraffic (#250). -->
+			<key>NSAllowsArbitraryLoads</key>
+			<true/>
+			<key>NSAllowsLocalNetworking</key>
+			<true/>
+		</dict>
 		<key>NSLocalNetworkUsageDescription</key>
 		<string>Anchor connects to your server when it is on your local network.</string>
 		<key>NSMicrophoneUsageDescription</key>

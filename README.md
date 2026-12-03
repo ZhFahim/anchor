@@ -186,15 +186,15 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 
 ### Configuration
 
-#### Mobile app and Public client
+#### Mobile app
 
-If you want to use OIDC in the mobile app, configure Anchor as a **Public client** (PKCE, no client secret) in your OIDC provider. Add this redirect URI in your OIDC provider:
+Add this redirect URI in your OIDC provider:
 
 ```
 anchor://oidc/callback
 ```
 
-The mobile app performs the authorization-code + PKCE flow directly with your provider, so the client must allow a public (no-secret) client. Authentik, Pocket ID, Authelia, and Keycloak all support this; if your provider only offers confidential clients (a client secret is mandatory), configure the Anchor **web** flow and use the mobile app against a provider that allows PKCE.
+The mobile app runs the browser part of the authorization-code + PKCE flow itself, then sends the authorization code to your Anchor server, which performs the token exchange with its configured credentials. Because the exchange happens server-side, **both public (no secret) and confidential (client secret) clients work** — providers that only accept confidential clients (e.g. TSIDP) are supported as long as `OIDC_CLIENT_SECRET` is set on the server. The client secret never ships inside the app.
 
 #### Required Callback URL (Web)
 
