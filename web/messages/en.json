@@ -2058,6 +2058,26 @@
       }
     }
   },
+  "notesDropToPin": "Drop here to pin",
+  "@notesDropToPin": {
+    "description": "Shown in the empty Pinned group while a note is being dragged: dropping it there pins it."
+  },
+  "notesCustomOrderOn": "Switched to Custom order",
+  "@notesCustomOrderOn": {
+    "description": "Message after the first drag of a note, which switches the notes to custom order. An Undo button follows it."
+  },
+  "notesOrderSaveFailed": "Couldn’t save the new order",
+  "@notesOrderSaveFailed": {
+    "description": "Error message when the new order of the notes after a drag couldn’t be saved."
+  },
+  "notesMoveFailed": "{hasTitle, select, yes {Couldn’t move “{title}”} other {Couldn’t move the note}}",
+  "@notesMoveFailed": {
+    "description": "Error message when a note dragged into or out of the Pinned group couldn’t be moved. {title} is the note’s title; {hasTitle} is yes when the note has one."
+  },
+  "notesMovedTo": "{hasTitle, select, yes {Moved “{title}” to position {position} of {total}} other {Moved the note to position {position} of {total}}}",
+  "@notesMovedTo": {
+    "description": "Read by screen readers after a note is moved with Alt and an arrow key. {title} is the note’s title; {hasTitle} is yes when the note has one. {position} and {total} are numbers."
+  },
   "notesUnpinFailed": "{count, plural, =1{Couldn’t unpin note} other{Couldn’t unpin notes}}",
   "@notesUnpinFailed": {
     "description": "Error message when unpinning notes failed, with a Try again button.",
@@ -3096,6 +3116,18 @@
   "@viewZToA": {
     "description": "Sort direction for titles, in reverse alphabetical order. Short: one of two tabs in a row."
   },
+  "viewSortCustom": "Custom order",
+  "@viewSortCustom": {
+    "description": "Sort choice: the order the person set by dragging notes."
+  },
+  "viewCustomBadge": "Custom",
+  "@viewCustomBadge": {
+    "description": "Short badge beside “View” in the top bar while notes are in custom order. Adjective. Keep it very short."
+  },
+  "viewCustomHint": "Drag notes to arrange them. New notes appear at the top.",
+  "@viewCustomHint": {
+    "description": "Note in the view options in place of the sort direction while notes are in custom order."
+  },
   "colorNone": "No color",
   "@colorNone": {
     "description": "Read by screen readers for a tag whose color isn’t one of the app’s colors."
@@ -3287,6 +3319,50 @@
   "navDeleteTag": "Delete tag",
   "@navDeleteTag": {
     "description": "Item in a tag's menu, and the button of the dialog that confirms it, that deletes the tag. Verb phrase."
+  },
+  "navSortTags": "Sort tags",
+  "@navSortTags": {
+    "description": "Tooltip and screen reader label of the button beside the Tags heading in the sidebar, and the heading of the menu it opens, which chooses how tags are ordered."
+  },
+  "navTagOrderCustom": "Custom",
+  "@navTagOrderCustom": {
+    "description": "Choice in the Sort tags menu: the order the person set by dragging tags. Short."
+  },
+  "navTagOrderName": "Name A–Z",
+  "@navTagOrderName": {
+    "description": "Choice in the Sort tags menu: alphabetical by name. Short."
+  },
+  "navTagsCustomOrderOn": "Tags now in Custom order",
+  "@navTagsCustomOrderOn": {
+    "description": "Message after the first drag of a tag in the sidebar, which switches the tags to custom order. An Undo button follows it."
+  },
+  "navTagOrderSaveFailed": "Couldn’t save the tag order",
+  "@navTagOrderSaveFailed": {
+    "description": "Error message when the new order of the tags after a drag couldn’t be saved."
+  },
+  "navTagDragHelp": "To move a tag, press Space, use the arrow keys, then press Space again. Escape cancels.",
+  "@navTagDragHelp": {
+    "description": "Read by screen readers on a tag in the sidebar: how to move it with the keyboard."
+  },
+  "navTagPickedUp": "Picked up #{name}. Use the arrow keys to move it, Space to drop it.",
+  "@navTagPickedUp": {
+    "description": "Read by screen readers when a tag is picked up to be moved. {name} is the tag’s name. Keep the # before the name."
+  },
+  "navTagAt": "#{name} is at position {position} of {total}.",
+  "@navTagAt": {
+    "description": "Read by screen readers while a tag is being moved. {name} is the tag’s name; {position} and {total} are numbers. Keep the # before the name."
+  },
+  "navTagDroppedAt": "Dropped #{name} at position {position} of {total}.",
+  "@navTagDroppedAt": {
+    "description": "Read by screen readers when a moved tag is put down. {name} is the tag’s name; {position} and {total} are numbers. Keep the # before the name."
+  },
+  "navTagDropped": "Dropped #{name}.",
+  "@navTagDropped": {
+    "description": "Read by screen readers when a moved tag is put down outside the list. {name} is the tag’s name. Keep the # before the name."
+  },
+  "navTagMoveCancelled": "Moving #{name} was cancelled.",
+  "@navTagMoveCancelled": {
+    "description": "Read by screen readers when moving a tag is cancelled. {name} is the tag’s name. Keep the # before the name."
   },
   "navDeleteTagTitle": "Delete tag “{name}”?",
   "@navDeleteTagTitle": {
