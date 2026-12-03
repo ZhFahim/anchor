@@ -17,6 +17,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   UserPlus,
   UserRound,
@@ -61,9 +62,10 @@ import {
   getUsers,
   rejectUser,
   resetPassword,
+  resetTwoFactor,
 } from "../api";
 import { adminKeys } from "../queries";
-import type { AdminUser } from "../types";
+import type { AdminUser, TwoFactorKind } from "../types";
 import { cardClass } from "./admin-parts";
 import {
   AddPersonDialog,
@@ -93,6 +95,25 @@ function requested(iso: string, t: Translate, locale: string) {
       day: "numeric",
     }).format(date),
   });
+}
+
+/** What a person has for a second step, as badges. */
+function TwoFactorBadges({
+  kind,
+  hasPassword,
+  providerName,
+}: {
+  kind?: TwoFactorKind;
+  hasPassword?: boolean;
+  providerName: string;
+}) {
+  const t = useTranslations();
+  // Their provider handles it.
+  if (hasPassword === false) return <Badge>{providerName}</Badge>;
+  if (!kind) return null;
+  if (kind === "none")
+    return <Badge tone="warn">{t("adminTwoFactorBadgeOff")}</Badge>;
+  return <Badge tone="ok">{t("adminTwoFactorBadgeOn")}</Badge>;
 }
 
 function Person({
@@ -132,9 +153,15 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     user: AdminUser;
     password: string;
   } | null>(null);
+  const [resettingTwoFactor, setResettingTwoFactor] =
+    React.useState<AdminUser | null>(null);
   const [deleting, setDeleting] = React.useState<AdminUser | null>(null);
   const [declining, setDeclining] = React.useState<AdminUser | null>(null);
   const shownResetting = useLastShown(resetting, !!resetting);
+  const shownResettingTwoFactor = useLastShown(
+    resettingTwoFactor,
+    !!resettingTwoFactor,
+  );
   const shownDeleting = useLastShown(deleting, !!deleting);
   const shownDeclining = useLastShown(declining, !!declining);
 
@@ -222,6 +249,21 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     },
     onError: (_, user) =>
       toast.error(t("adminResetFailed", { name: firstName(user.name) })),
+  });
+
+  const resetSecondStep = useMutation({
+    mutationFn: (user: AdminUser) => resetTwoFactor(user.id),
+    onSuccess: async (_, user) => {
+      await refresh();
+      setResettingTwoFactor(null);
+      toast.success(
+        t("adminTwoFactorWasReset", { name: firstName(user.name) }),
+      );
+    },
+    onError: (_, user) =>
+      toast.error(
+        t("adminTwoFactorResetFailed", { name: firstName(user.name) }),
+      ),
   });
 
   const rows = users.data?.users ?? [];
@@ -328,16 +370,23 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
                       <Person user={user} you={you} />
                     </TableCell>
                     <TableCell>
-                      {user.isAdmin ? (
-                        <Badge tone="ink">
-                          <ShieldCheck aria-hidden />
-                          {t("adminRoleAdmin")}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {t("adminRoleMember")}
-                        </span>
-                      )}
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        {user.isAdmin ? (
+                          <Badge tone="ink">
+                            <ShieldCheck aria-hidden />
+                            {t("adminRoleAdmin")}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {t("adminRoleMember")}
+                          </span>
+                        )}
+                        <TwoFactorBadges
+                          kind={user.twoFactor}
+                          hasPassword={user.hasPassword}
+                          providerName={providerName}
+                        />
+                      </span>
                     </TableCell>
                     <TableCell dim>
                       {user.authMethod === "oidc"
@@ -373,6 +422,15 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
                             >
                               <KeyRound />
                               {t("adminResetPassword")}
+                            </DropdownMenuItem>
+                          )}
+                          {user.hasPassword !== false && (
+                            <DropdownMenuItem
+                              disabled={user.twoFactor === "none"}
+                              onSelect={() => setResettingTwoFactor(user)}
+                            >
+                              <ShieldOff />
+                              {t("adminTwoFactorReset")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
@@ -445,6 +503,31 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
         variant="primary"
         isPending={reset.isPending}
         onConfirm={() => resetting && reset.mutate(resetting)}
+      />
+      <ConfirmationDialog
+        open={!!resettingTwoFactor}
+        onOpenChange={(open) => !open && setResettingTwoFactor(null)}
+        title={t("adminTwoFactorResetTitle", {
+          name: firstName(shownResettingTwoFactor?.name ?? ""),
+        })}
+        description={
+          <>
+            {t("adminTwoFactorResetWithApiTokenText")}
+            {shownResettingTwoFactor?.id === me?.id && (
+              <span className="mt-3 flex items-center gap-2 rounded-lg bg-warn px-3 py-2.5 text-meta text-warn-foreground [&_svg]:size-4">
+                <ShieldAlert aria-hidden />
+                {t("adminTwoFactorResetSelf")}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t("adminTwoFactorReset")}
+        busyLabel={t("adminTwoFactorResetting")}
+        variant="primary"
+        isPending={resetSecondStep.isPending}
+        onConfirm={() =>
+          resettingTwoFactor && resetSecondStep.mutate(resettingTwoFactor)
+        }
       />
       <NewPasswordDialog
         value={newPassword}

@@ -6,6 +6,19 @@ class AppRoutes {
   static const serverConfig = '/server-config';
   static const login = '/login';
   static const register = '/register';
+
+  // Steps of signing in. The code step needs the challenge as `extra`.
+  static const twoFactor = '/login/two-factor';
+  static const twoFactorSetup = '/login/two-factor-setup';
+
+  /// Pages for someone who isn't signed in.
+  static const signedOutPages = {
+    login,
+    register,
+    twoFactor,
+    twoFactorSetup,
+    serverConfig,
+  };
   static const trash = '/trash';
   static const archive = '/archive';
 

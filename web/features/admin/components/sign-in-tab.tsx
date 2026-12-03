@@ -19,6 +19,7 @@ import { adminKeys } from "../queries";
 import type { RegistrationMode } from "../types";
 import { LockNote } from "./admin-parts";
 import { SingleSignOn } from "./single-sign-on";
+import { TwoFactorSection } from "./two-factor-section";
 
 const code = (chunks: ReactNode) => <code>{chunks}</code>;
 
@@ -111,6 +112,7 @@ export function SignInTab({ hidden }: { hidden?: boolean }) {
           />
         )}
       </section>
+      <TwoFactorSection />
       <SingleSignOn isHidden={hidden} />
     </div>
   );

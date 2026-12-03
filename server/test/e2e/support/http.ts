@@ -6,8 +6,13 @@ export type TestServer = Parameters<typeof request>[0];
 export class HttpClient {
   constructor(
     private readonly server: TestServer,
-    private readonly token: string,
+    private token: string,
   ) {}
+
+  /** After a sign-out everywhere, carry on with the session handed back. */
+  useToken(token: string): void {
+    this.token = token;
+  }
 
   get headers(): { Authorization: string } {
     return { Authorization: `Bearer ${this.token}` };

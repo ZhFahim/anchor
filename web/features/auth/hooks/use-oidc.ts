@@ -10,7 +10,7 @@ import { errorCodeOf } from "@/lib/api/error-code";
 import { firstName } from "@/lib/utils";
 import { exchangeOidcCode, getOidcConfig } from "../api";
 import { useAuthStore } from "../store";
-import type { OidcConfig } from "../types";
+import type { OidcConfig, SignInOutcome } from "../types";
 import { getSafeRedirectUrl } from "../utils/redirect";
 
 export function useOidcConfig() {
@@ -35,6 +35,12 @@ export function useOidcLogin() {
   };
 }
 
+/** The provider vouched for the person; Anchor wants one more step first. */
+export type ProviderSignInChallenge = Exclude<
+  SignInOutcome,
+  { kind: "signedIn" }
+>;
+
 /** status is 0 when the server couldn't be reached. */
 export type ProviderSignInFailure =
   | { by: "provider"; message: string }
@@ -51,6 +57,9 @@ export function useOidcCallback() {
     () => searchParams.has("code") && !searchParams.has("error"),
   );
   const [failure, setFailure] = useState<ProviderSignInFailure | null>(null);
+  const [challenge, setChallenge] = useState<ProviderSignInChallenge | null>(
+    null,
+  );
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -74,12 +83,25 @@ export function useOidcCallback() {
     if (code && !processedRef.current) {
       processedRef.current = true;
       exchangeOidcCode(code)
-        .then((result) => {
+        .then((outcome) => {
+          if (outcome.kind !== "signedIn") {
+            // Two-factor is on, or has to be set up: the same step as after
+            // a password. Keep where to go afterwards, drop the used code.
+            setChallenge(outcome);
+            const redirect = searchParams.get("redirect");
+            router.replace(
+              redirect
+                ? `/login?redirect=${encodeURIComponent(redirect)}`
+                : "/login",
+            );
+            return;
+          }
+          const { session } = outcome;
           // GuestGuard navigates once signed in.
-          setAuth(result.user, result.access_token, result.refresh_token);
+          setAuth(session.user, session.access_token, session.refresh_token);
           setInitialized(true);
           toast.success(
-            t("authWelcomeBackName", { name: firstName(result.user.name) }),
+            t("authWelcomeBackName", { name: firstName(session.user.name) }),
           );
         })
         .catch((err: unknown) => {
@@ -97,5 +119,11 @@ export function useOidcCallback() {
     }
   }, [searchParams, router, setAuth, setInitialized, t]);
 
-  return { isProcessing, failure, clearFailure: () => setFailure(null) };
+  return {
+    isProcessing,
+    failure,
+    clearFailure: () => setFailure(null),
+    challenge,
+    clearChallenge: () => setChallenge(null),
+  };
 }
