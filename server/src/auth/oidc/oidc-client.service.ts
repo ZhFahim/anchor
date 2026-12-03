@@ -13,6 +13,7 @@ import {
   calculatePKCECodeChallenge,
   skipSubjectCheck,
   skipStateCheck,
+  allowInsecureRequests,
   type Configuration,
   type UserInfoResponse,
   type TokenEndpointResponse,
@@ -64,6 +65,11 @@ export class OidcClientService {
         ? ClientSecretPost(oidcConfig.clientSecret)
         : PublicClientAuth;
 
+      // Self-hosted setups often serve the provider over plain http on a LAN
+      // — openid-client refuses non-https issuers unless explicitly allowed
+      // (the server-side twin of the mobile #250 fix).
+      const insecureIssuer = issuerUrl.protocol === 'http:';
+
       const config = await discovery(
         issuerUrl,
         oidcConfig.clientId,
@@ -72,6 +78,7 @@ export class OidcClientService {
           response_types: ['code'],
         },
         clientAuth,
+        insecureIssuer ? { execute: [allowInsecureRequests] } : undefined,
       );
 
       return config;
