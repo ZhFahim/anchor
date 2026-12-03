@@ -261,6 +261,8 @@ export class OidcService {
   async handleMobileCodeExchange(
     code: string,
     codeVerifier: string,
+    nonce?: string,
+    iss?: string,
   ): Promise<OidcAuthResult & { id_token?: string }> {
     if (!code || !codeVerifier) {
       throw coded(
@@ -273,6 +275,8 @@ export class OidcService {
       const tokenResponse = await this.oidcClientService.exchangeMobileCode(
         code,
         codeVerifier,
+        nonce,
+        iss,
       );
 
       const expectedSubject = (

@@ -13,6 +13,7 @@ import {
   calculatePKCECodeChallenge,
   skipSubjectCheck,
   skipStateCheck,
+  type AuthorizationCodeGrantChecks,
   allowInsecureRequests,
   type Configuration,
   type UserInfoResponse,
@@ -143,20 +144,31 @@ export class OidcClientService {
    * (`anchor://oidc/callback`). The mobile app ran the authorize + PKCE step
    * itself as a public client; the exchange happens here so confidential
    * clients (mandatory client secret) work too. The state was validated by the
-   * app when the provider redirected, so only PKCE is checked again.
+   * app when the provider redirected, so only PKCE is checked again. The
+   * nonce comes from AppAuth (it generates one automatically and the provider
+   * echoes it into the id token), and `iss` carries the RFC 9207 issuer
+   * parameter when the provider sends one.
    */
   async exchangeMobileCode(
     code: string,
     codeVerifier: string,
+    nonce?: string,
+    iss?: string,
   ): Promise<TokenEndpointResponse> {
     const config = await this.getConfiguration();
-    const callbackUrl = new URL(
-      `${MOBILE_REDIRECT_URI}?code=${encodeURIComponent(code)}`,
-    );
-    return authorizationCodeGrant(config, callbackUrl, {
+    const params = new URLSearchParams({ code });
+    if (iss) params.set('iss', iss);
+    const callbackUrl = new URL(`${MOBILE_REDIRECT_URI}?${params.toString()}`);
+    // AppAuth generates a nonce automatically and real providers echo it
+    // into the id token; without expectedNonce, openid-client treats the
+    // id token's nonce claim as unexpected and rejects the exchange. An
+    // app that saw no nonce gets the fail-closed "no nonce expected" check.
+    const checks: AuthorizationCodeGrantChecks = {
       expectedState: skipStateCheck,
       pkceCodeVerifier: codeVerifier,
-    });
+    };
+    if (nonce) checks.expectedNonce = nonce;
+    return authorizationCodeGrant(config, callbackUrl, checks);
   }
 
   /**

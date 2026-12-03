@@ -86,19 +86,67 @@ describe('OidcClientService', () => {
         auth: 'client-secret',
       });
     });
+
+    it('uses the public (no-secret) client auth without a secret', async () => {
+      configure('https://auth.example.com');
+      configService.getConfig.mockResolvedValue({
+        enabled: true,
+        issuerUrl: 'https://auth.example.com',
+        clientId: 'anchor-client',
+      });
+
+      await service.getConfiguration();
+
+      expect(typeof vi.mocked(discovery).mock.calls[0][3]).toBe('function');
+    });
   });
 
   describe('exchangeMobileCode (#118)', () => {
-    it('redeems the app code against the mobile redirect URI with PKCE', async () => {
+    it('redeems the app code with the PKCE verifier and the expected nonce', async () => {
       configure('https://auth.example.com');
 
-      await service.exchangeMobileCode('app-code', 'verifier-1');
+      await service.exchangeMobileCode('app-code', 'verifier-1', 'n-1');
 
       expect(authorizationCodeGrant).toHaveBeenCalledWith(
         expect.anything(),
         new URL('anchor://oidc/callback?code=app-code'),
-        { expectedState: skipStateCheck, pkceCodeVerifier: 'verifier-1' },
+        {
+          expectedState: skipStateCheck,
+          pkceCodeVerifier: 'verifier-1',
+          expectedNonce: 'n-1',
+        },
       );
+    });
+
+    it('carries the RFC 9207 iss parameter when the provider sent one', async () => {
+      configure('https://auth.example.com');
+
+      await service.exchangeMobileCode(
+        'app-code',
+        'verifier-1',
+        'n-1',
+        'https://auth.example.com',
+      );
+
+      const callbackUrl = vi.mocked(authorizationCodeGrant).mock.calls[0][1];
+      expect((callbackUrl as URL).href).toBe(
+        'anchor://oidc/callback?code=app-code&iss=' +
+          encodeURIComponent('https://auth.example.com'),
+      );
+    });
+
+    it('omits the nonce check when the app saw no nonce (fail closed)', async () => {
+      configure('https://auth.example.com');
+
+      await service.exchangeMobileCode('app-code', 'verifier-1');
+
+      const checks = vi.mocked(authorizationCodeGrant).mock.calls[0][2];
+      expect(checks).toEqual({
+        expectedState: skipStateCheck,
+        pkceCodeVerifier: 'verifier-1',
+        // No expectedNonce key: openid-client then expects the id token to
+        // carry no nonce claim and rejects one that does.
+      });
     });
   });
 });

@@ -80,8 +80,13 @@ class AuthRepository {
     if (refreshToken != null) {
       await _authService.revokeRefreshToken(refreshToken);
     }
-    await _endProviderSession();
+    final idToken = await _storage.read(key: StorageKeys.idpIdToken);
+    final issuerUrl = await _storage.read(key: StorageKeys.idpIssuerUrl);
+    // Local sign-out first: the browser round-trip to the provider must
+    // never leave the app half-signed-out if the user never returns from
+    // the logout tab.
     await _clearSession();
+    await _endProviderSession(idToken: idToken, issuerUrl: issuerUrl);
   }
 
   Future<void> deleteAccount(String? password) async {
@@ -93,6 +98,8 @@ class AuthRepository {
     await _storage.delete(key: StorageKeys.accessToken);
     await _storage.delete(key: StorageKeys.refreshToken);
     await _storage.delete(key: StorageKeys.userData);
+    await _storage.delete(key: StorageKeys.idpIdToken);
+    await _storage.delete(key: StorageKeys.idpIssuerUrl);
   }
 
   Future<String?> getToken() {
@@ -159,6 +166,12 @@ class AuthRepository {
       throw const ProviderNotSetUpFailure();
     }
 
+    // Hints from a previous sign-in must not survive into this one: if this
+    // login yields no id token, logout must not end the previous provider's
+    // session.
+    await _storage.delete(key: StorageKeys.idpIdToken);
+    await _storage.delete(key: StorageKeys.idpIssuerUrl);
+
     // AppAuth's default Android connection builder rejects http:// issuers
     // with a fatal native crash (#250), so opt into insecure connections for
     // them (self-hosted setups on a LAN without TLS).
@@ -198,6 +211,12 @@ class AuthRepository {
     }
     final code = result.authorizationCode;
     final codeVerifier = result.codeVerifier;
+    // AppAuth generates a nonce automatically and real providers echo it
+    // into the id token; providers that support RFC 9207 also return `iss`.
+    // Both must ride along or the server-side validation rejects the id
+    // token.
+    final nonce = result.nonce;
+    final iss = result.authorizationAdditionalParameters?['iss'];
     if (code == null || code.isEmpty) {
       return null;
     }
@@ -211,10 +230,13 @@ class AuthRepository {
       final response = await _authService.exchangeOidcMobileCode(
         code,
         codeVerifier,
+        nonce: nonce,
+        iss: iss is String ? iss : null,
       );
       if (response != null) {
         session = response;
-        idToken = response['id_token'] as String?;
+        idToken =
+            response['id_token'] is String ? response['id_token'] as String : null;
       }
     }
     if (session == null) {
@@ -226,6 +248,7 @@ class AuthRepository {
           insecure,
           code,
           codeVerifier,
+          nonce,
         );
       } on FlutterAppAuthPlatformException catch (error) {
         AppLogger.instance.warn(
@@ -272,6 +295,7 @@ class AuthRepository {
     bool insecure,
     String code,
     String? codeVerifier,
+    String? nonce,
   ) async {
     return FlutterAppAuth().token(
       TokenRequest(
@@ -280,6 +304,7 @@ class AuthRepository {
         issuer: issuerUrl,
         authorizationCode: code,
         codeVerifier: codeVerifier,
+        nonce: nonce,
         allowInsecureConnections: insecure,
       ),
     );
@@ -287,10 +312,12 @@ class AuthRepository {
 
   /// Ends the IdP session when the sign-in came from OIDC (#238), so signing
   /// out of Anchor signs out of the provider as well. A provider failure must
-  /// never block the local sign-out.
-  Future<void> _endProviderSession() async {
-    final idToken = await _storage.read(key: StorageKeys.idpIdToken);
-    final issuerUrl = await _storage.read(key: StorageKeys.idpIssuerUrl);
+  /// never block the local sign-out — the caller clears the local session
+  /// first.
+  Future<void> _endProviderSession({
+    required String? idToken,
+    required String? issuerUrl,
+  }) async {
     if (idToken == null || issuerUrl == null || issuerUrl.isEmpty) return;
 
     final issuer = Uri.tryParse(issuerUrl);
@@ -298,6 +325,9 @@ class AuthRepository {
       await FlutterAppAuth().endSession(
         EndSessionRequest(
           idTokenHint: idToken,
+          // Sends the browser back to the app when the provider finishes,
+          // instead of stranding the user on the provider's page.
+          postLogoutRedirectUrl: _oidcRedirectUri,
           issuer: issuerUrl,
           allowInsecureConnections: issuer?.scheme == 'http',
         ),
@@ -308,9 +338,6 @@ class AuthRepository {
         'Ending the provider session failed',
         error: error,
       );
-    } finally {
-      await _storage.delete(key: StorageKeys.idpIdToken);
-      await _storage.delete(key: StorageKeys.idpIssuerUrl);
     }
   }
 }

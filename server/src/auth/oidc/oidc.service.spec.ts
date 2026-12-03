@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestException, Logger } from '@nestjs/common';
+import { BadRequestException, HttpException, Logger } from '@nestjs/common';
 import { OidcService } from './oidc.service';
 import { AuthService } from '../auth.service';
 import { OidcConfigService } from './oidc-config.service';
@@ -150,11 +150,15 @@ describe('OidcService redirects', () => {
       const result = await service.handleMobileCodeExchange(
         'app-code',
         'verifier',
+        'n-1',
+        'https://idp.example.com',
       );
 
       expect(oidcClientService.exchangeMobileCode).toHaveBeenCalledWith(
         'app-code',
         'verifier',
+        'n-1',
+        'https://idp.example.com',
       );
       expect(result.access_token).toBe('access');
       expect(result.refresh_token).toBe('refresh');
@@ -172,13 +176,75 @@ describe('OidcService redirects', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('rejects a provider-side failure with OIDC sign-in codes', async () => {
+    it('rejects a plain failure as a sign-in failure, like the web flow', async () => {
       oidcClientService.exchangeMobileCode = vi.fn(() =>
         Promise.reject(new Error('provider is down')),
       );
       await expect(
         service.handleMobileCodeExchange('app-code', 'verifier'),
-      ).rejects.toThrow('provider is down');
+      ).rejects.toSatisfy((error: unknown) => {
+        const body = (error as HttpException).getResponse() as {
+          code?: string;
+        };
+        return (
+          body.code === 'OIDC_SIGN_IN_FAILED' &&
+          (error as HttpException).message === 'provider is down'
+        );
+      });
+    });
+
+    it('flags provider-side errors with the provider error code', async () => {
+      oidcClientService.exchangeMobileCode = vi.fn(() =>
+        Promise.reject(
+          Object.assign(new Error('bad response'), {
+            cause: new Error('fetch failed'),
+          }),
+        ),
+      );
+      await expect(
+        service.handleMobileCodeExchange('app-code', 'verifier'),
+      ).rejects.toSatisfy((error: unknown) => {
+        const body = (error as HttpException).getResponse() as {
+          code?: string;
+        };
+        return (
+          body.code === 'OIDC_PROVIDER_ERROR' &&
+          (error as HttpException).message ===
+            'OIDC provider error: bad response'
+        );
+      });
+    });
+
+    it('answers without an id_token when the provider issues none', async () => {
+      oidcClientService.exchangeMobileCode = vi.fn(() =>
+        Promise.resolve({
+          access_token: 'idp-token',
+          claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
+        }),
+      ) as typeof oidcClientService.exchangeMobileCode;
+
+      const result = await service.handleMobileCodeExchange(
+        'app-code',
+        'verifier',
+        'n-1',
+      );
+
+      expect(result.id_token).toBeUndefined();
+      expect(result.user?.email).toBe('pat@example.com');
+    });
+
+    it('rejects while the account still needs approval', async () => {
+      oidcUserService.findOrCreateUser = vi.fn(() =>
+        Promise.resolve({ status: UserStatus.pending, id: 'u1' }),
+      ) as unknown as typeof oidcUserService.findOrCreateUser;
+
+      await expect(
+        service.handleMobileCodeExchange('app-code', 'verifier', 'n-1'),
+      ).rejects.toSatisfy(
+        (error: unknown) =>
+          ((error as HttpException).getResponse() as { code?: string }).code ===
+          'ACCOUNT_PENDING',
+      );
     });
   });
 });

@@ -179,7 +179,7 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for standard OIDC providers (Pocket ID, Authelia, Authentik, Keycloak, etc.)
 - Configuration via environment variables or admin settings UI
 - OIDC only mode: disable local username/password login
-- Support for public OIDC clients (PKCE, no client secret required)
+- Support for public and confidential OIDC clients (public uses PKCE, no client secret)
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email
 - Signing out of the mobile app ends the provider session too (RP-initiated logout)
@@ -195,6 +195,12 @@ anchor://oidc/callback
 ```
 
 The mobile app runs the browser part of the authorization-code + PKCE flow itself, then sends the authorization code to your Anchor server, which performs the token exchange with its configured credentials. Because the exchange happens server-side, **both public (no secret) and confidential (client secret) clients work** — providers that only accept confidential clients (e.g. TSIDP) are supported as long as `OIDC_CLIENT_SECRET` is set on the server. The client secret never ships inside the app.
+
+Signing out of the app also ends your provider session. Providers that require a registered post-logout redirect URI (Authentik, Keycloak, Azure/Entra) need the same URI allowlisted for logout:
+
+```
+anchor://oidc/callback
+```
 
 #### Required Callback URL (Web)
 

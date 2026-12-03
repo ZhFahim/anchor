@@ -68,10 +68,9 @@
 			     over plain http on a LAN. AppAuth's discovery request goes
 			     through App Transport Security, which blocks http endpoints —
 			     the Dart HTTP client is unaffected. Same intent as Android's
-			     usesCleartextTraffic (#250). -->
+			     usesCleartextTraffic (#250). Keep this key on its own:
+			     NSAllowsLocalNetworking would make iOS ignore this exception. -->
 			<key>NSAllowsArbitraryLoads</key>
-			<true/>
-			<key>NSAllowsLocalNetworking</key>
 			<true/>
 		</dict>
 		<key>NSLocalNetworkUsageDescription</key>

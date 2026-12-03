@@ -150,16 +150,34 @@ export class OidcController {
    */
   @Post('exchange/mobile-code')
   async exchangeMobileCode(
-    @Body('code') code: string | undefined,
-    @Body('code_verifier') codeVerifier: string | undefined,
+    @Body('code') code: unknown,
+    @Body('code_verifier') codeVerifier: unknown,
+    @Body('nonce') nonce: unknown,
+    @Body('iss') iss: unknown,
   ) {
-    if (!code || !codeVerifier) {
+    const isNonEmptyString = (value: unknown): value is string =>
+      typeof value === 'string' && value.trim().length > 0;
+    const isOptionalString = (value: unknown): value is string | undefined =>
+      value === undefined || isNonEmptyString(value);
+
+    if (!isNonEmptyString(code) || !isNonEmptyString(codeVerifier)) {
       throw coded(
         new BadRequestException('Missing authorization code or PKCE verifier'),
         ErrorCode.OIDC_CALLBACK_INVALID,
       );
     }
-    return this.oidcService.handleMobileCodeExchange(code, codeVerifier);
+    if (!isOptionalString(nonce) || !isOptionalString(iss)) {
+      throw coded(
+        new BadRequestException('Invalid nonce or issuer parameter'),
+        ErrorCode.OIDC_CALLBACK_INVALID,
+      );
+    }
+    return this.oidcService.handleMobileCodeExchange(
+      code,
+      codeVerifier,
+      nonce,
+      iss,
+    );
   }
 }
 
