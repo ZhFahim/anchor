@@ -181,19 +181,24 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for standard OIDC providers (Pocket ID, Authelia, Authentik, Keycloak, etc.)
 - Configuration via environment variables or admin settings UI
 - OIDC only mode: disable local username/password login
-- Support for public OIDC clients (PKCE, no client secret required)
+- Support for public and confidential OIDC clients
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email
+- Signing out of the mobile app also ends the provider's session
 
 ### Configuration
 
-#### Mobile app and Public client
+#### Mobile app
 
-If you want to use OIDC in the mobile app, configure Anchor as a **Public client** (PKCE, no client secret) in your OIDC provider. Add this redirect URI in your OIDC provider:
+Add this redirect URI in your OIDC provider:
 
 ```
 anchor://oidc/callback
 ```
+
+Both public and confidential clients work. If your provider requires a client secret, set `OIDC_CLIENT_SECRET` on the server — the secret never leaves the server.
+
+If your provider needs a registered post-logout redirect URI (Authentik, Keycloak, Azure/Entra), register the same URI for logout.
 
 #### Required Callback URL (Web)
 
@@ -230,6 +235,36 @@ services:
 #### Admin UI Configuration
 
 Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single sign-on) when the three env vars are not all set.
+
+### Troubleshooting
+
+#### Private CA certificates
+
+If your provider's certificate is issued by a private CA, add the CA to both the server and the phone. For the server, mount the certificate and point `NODE_EXTRA_CA_CERTS` at it, then recreate the container:
+
+```yaml
+services:
+  anchor:
+    environment:
+      - NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/root_ca.crt
+    volumes:
+      - ./certs/root_ca.crt:/usr/local/share/ca-certificates/root_ca.crt:ro
+```
+
+- **Android**: install the CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+- **iOS**: install the profile via *Settings → General → VPN & Device Management*, then enable trust for it in *Settings → General → About → Certificate Trust Settings*.
+
+#### Mobile sign-in over `http://`
+
+`http://` issuers work in the mobile app. If sign-in fails, check that the issuer URL is reachable from the phone (not just from the server) and that it matches the provider's own issuer value exactly, with no extra spaces.
+
+#### Google
+
+Google does not accept custom-scheme redirect URIs. Create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app or the installed PWA.
+
+#### Multi-factor authentication
+
+MFA is enforced by your OIDC provider. Configure it in your provider (TOTP, WebAuthn, push) and it applies to Anchor sign-ins automatically.
 
 ## Backup and Restore
 

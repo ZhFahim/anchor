@@ -48,13 +48,24 @@ export class OidcConfigService {
       };
     }
 
-    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!;
+    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!.trim();
     const clientId = this.configService.get<string>('OIDC_CLIENT_ID')!;
     const clientSecret = this.configService.get<string>('OIDC_CLIENT_SECRET');
     const providerName =
       this.configService.get<string>('OIDC_PROVIDER_NAME') || 'OIDC Provider';
     const disableInternalAuth =
       this.getBooleanEnv('DISABLE_INTERNAL_AUTH', false) ?? false;
+
+    if (!issuerUrl) {
+      this.logger.warn(
+        'OIDC is enabled but the issuer URL is empty after trimming',
+      );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+      };
+    }
 
     return {
       enabled: true,
@@ -87,13 +98,18 @@ export class OidcConfigService {
       };
     }
 
-    const issuerUrl = dbSettings.get('oidc_issuer_url');
+    const issuerUrl = dbSettings.get('oidc_issuer_url')?.trim();
     const clientId = dbSettings.get('oidc_client_id');
 
     if (!issuerUrl || !clientId) {
       this.logger.warn(
         'OIDC is enabled in database but missing issuer URL or client ID',
       );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+      };
     }
 
     const providerName =

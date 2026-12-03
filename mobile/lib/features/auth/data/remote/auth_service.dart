@@ -118,6 +118,46 @@ class AuthService {
         ),
       );
 
+  /// Redeems an app-issued authorization code + PKCE verifier on the server,
+  /// which performs the token exchange with its configured credentials
+  /// (#118). [nonce] is the one AppAuth generated (real providers echo it
+  /// into the id token) and [iss] is the RFC 9207 issuer parameter, when the
+  /// provider sends one — the server needs both to validate the id token.
+  /// Returns null when the server predates the endpoint (404), so the
+  /// caller can fall back to the direct exchange.
+  Future<Map<String, dynamic>?> exchangeOidcMobileCode(
+    String code,
+    String codeVerifier, {
+    String? nonce,
+    String? iss,
+  }) async {
+    final trimmedNonce = nonce?.trim();
+    final trimmedIss = iss?.trim();
+    try {
+      final response = await _dio.post(
+        '/api/auth/oidc/exchange/mobile-code',
+        data: {
+          'code': code,
+          'code_verifier': codeVerifier,
+          // Blank strings are treated like absent values, matching the
+          // server's validation.
+          if (trimmedNonce != null && trimmedNonce.isNotEmpty)
+            'nonce': trimmedNonce,
+          if (trimmedIss != null && trimmedIss.isNotEmpty) 'iss': trimmedIss,
+        },
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        // Not the server we think it is (proxy, captive portal, …).
+        throw const ProviderSignInFailure();
+      }
+      return data;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      throw authFailureOf(error);
+    }
+  }
+
   Future<T> _send<T>(Future<Response<dynamic>> Function() request) async {
     try {
       final response = await request();
