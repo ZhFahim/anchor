@@ -59,13 +59,14 @@ import {
   deleteUser,
   getOidcSettings,
   getPendingUsers,
+  getTwoFactorSettings,
   getUsers,
   rejectUser,
   resetPassword,
   resetTwoFactor,
 } from "../api";
 import { adminKeys } from "../queries";
-import type { AdminUser, TwoFactorKind } from "../types";
+import type { AdminUser, TwoFactorPolicy } from "../types";
 import { cardClass } from "./admin-parts";
 import {
   AddPersonDialog,
@@ -97,23 +98,22 @@ function requested(iso: string, t: Translate, locale: string) {
   });
 }
 
-/** What a person has for a second step, as badges. */
-function TwoFactorBadges({
-  kind,
-  hasPassword,
-  providerName,
+function TwoFactorBadge({
+  user,
+  policy,
 }: {
-  kind?: TwoFactorKind;
-  hasPassword?: boolean;
-  providerName: string;
+  user: Pick<AdminUser, "twoFactor" | "hasPassword" | "isAdmin">;
+  policy: TwoFactorPolicy | undefined;
 }) {
   const t = useTranslations();
-  // Their provider handles it.
-  if (hasPassword === false) return <Badge>{providerName}</Badge>;
-  if (!kind) return null;
-  if (kind === "none")
-    return <Badge tone="warn">{t("adminTwoFactorBadgeOff")}</Badge>;
-  return <Badge tone="ok">{t("adminTwoFactorBadgeOn")}</Badge>;
+  if (user.hasPassword === false || !user.twoFactor) return null;
+  if (user.twoFactor !== "none")
+    return <Badge tone="ok">{t("adminTwoFactorBadgeOn")}</Badge>;
+  const isRequired =
+    policy === "everyone" || (policy === "admins" && user.isAdmin);
+  return isRequired ? (
+    <Badge tone="warn">{t("adminTwoFactorBadgeMissing")}</Badge>
+  ) : null;
 }
 
 function Person({
@@ -189,6 +189,10 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     queryFn: getOidcSettings,
   });
   const providerName = oidc.data?.providerName || t("adminSingleSignOn");
+  const twoFactorSettings = useQuery({
+    queryKey: adminKeys.twoFactor,
+    queryFn: getTwoFactorSettings,
+  });
   const joinedDate = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
@@ -251,9 +255,11 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
       toast.error(t("adminResetFailed", { name: firstName(user.name) })),
   });
 
-  const resetSecondStep = useMutation({
+  const isResettingSelf = shownResettingTwoFactor?.id === me?.id;
+  const twoFactorReset = useMutation({
     mutationFn: (user: AdminUser) => resetTwoFactor(user.id),
     onSuccess: async (_, user) => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.twoFactor });
       await refresh();
       setResettingTwoFactor(null);
       toast.success(
@@ -370,28 +376,27 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
                       <Person user={user} you={you} />
                     </TableCell>
                     <TableCell>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        {user.isAdmin ? (
-                          <Badge tone="ink">
-                            <ShieldCheck aria-hidden />
-                            {t("adminRoleAdmin")}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            {t("adminRoleMember")}
-                          </span>
-                        )}
-                        <TwoFactorBadges
-                          kind={user.twoFactor}
-                          hasPassword={user.hasPassword}
-                          providerName={providerName}
-                        />
-                      </span>
+                      {user.isAdmin ? (
+                        <Badge tone="ink">
+                          <ShieldCheck aria-hidden />
+                          {t("adminRoleAdmin")}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {t("adminRoleMember")}
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell dim>
-                      {user.authMethod === "oidc"
-                        ? providerName
-                        : t("adminSignInPassword")}
+                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        {user.authMethod === "oidc"
+                          ? providerName
+                          : t("adminSignInPassword")}
+                        <TwoFactorBadge
+                          user={user}
+                          policy={twoFactorSettings.data?.policy}
+                        />
+                      </span>
                     </TableCell>
                     <TableCell numeric>{user._count?.notes ?? 0}</TableCell>
                     <TableCell numeric>{user._count?.tags ?? 0}</TableCell>
@@ -507,26 +512,24 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
       <ConfirmationDialog
         open={!!resettingTwoFactor}
         onOpenChange={(open) => !open && setResettingTwoFactor(null)}
-        title={t("adminTwoFactorResetTitle", {
-          name: firstName(shownResettingTwoFactor?.name ?? ""),
-        })}
+        title={
+          isResettingSelf
+            ? t("adminTwoFactorResetSelfTitle")
+            : t("adminTwoFactorResetTitle", {
+                name: firstName(shownResettingTwoFactor?.name ?? ""),
+              })
+        }
         description={
-          <>
-            {t("adminTwoFactorResetWithApiTokenText")}
-            {shownResettingTwoFactor?.id === me?.id && (
-              <span className="mt-3 flex items-center gap-2 rounded-lg bg-warn px-3 py-2.5 text-meta text-warn-foreground [&_svg]:size-4">
-                <ShieldAlert aria-hidden />
-                {t("adminTwoFactorResetSelf")}
-              </span>
-            )}
-          </>
+          isResettingSelf
+            ? t("adminTwoFactorResetSelfText")
+            : t("adminTwoFactorResetText")
         }
         confirmLabel={t("adminTwoFactorReset")}
         busyLabel={t("adminTwoFactorResetting")}
         variant="primary"
-        isPending={resetSecondStep.isPending}
+        isPending={twoFactorReset.isPending}
         onConfirm={() =>
-          resettingTwoFactor && resetSecondStep.mutate(resettingTwoFactor)
+          resettingTwoFactor && twoFactorReset.mutate(resettingTwoFactor)
         }
       />
       <NewPasswordDialog

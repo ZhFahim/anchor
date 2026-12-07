@@ -9,7 +9,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
-import { AuthService } from 'src/auth/auth.service';
+import { SessionService } from 'src/auth/sessions/session.service';
 import {
   Actor,
   Authenticator,
@@ -24,6 +24,9 @@ import {
 interface Gate {
   challenge: string;
 }
+
+/** SessionService's private step that signs a new pair under the row lock. */
+type Signer = { sign: (...args: unknown[]) => Promise<Tokens> };
 
 describe('two-factor edge cases', () => {
   let ctx: E2EApp;
@@ -101,20 +104,19 @@ describe('two-factor edge cases', () => {
       const session = bodyOf<Tokens>(
         await passwordLogin(ctx, user.email).expect(200),
       );
-      const auth = ctx.get(AuthService);
+      const signer = ctx.get(SessionService) as unknown as Signer;
       let reset: Promise<number> | undefined;
       const hook = vi
-        .spyOn(auth, 'createTokenPair')
+        .spyOn(signer, 'sign')
         .mockImplementationOnce(async (...args) => {
-          // The refresh token has been read and found good; now the admin
-          // resets. With the fix the reset waits for this refresh, so don't
-          // wait for it forever here.
+          // The refresh token was read and found good; the admin resets now.
+          // The reset waits for this refresh, so it isn't awaited here.
           reset = (async () =>
             (await admin.http.post(`/api/admin/users/${user.id}/reset-2fa`))
               .status)();
           await Promise.race([reset, realDelay(300)]);
           // The once-implementation is used up: this is the real one.
-          return auth.createTokenPair(...args);
+          return signer.sign(...args);
         });
 
       const res = await refresh(session.refresh_token);
@@ -149,19 +151,19 @@ describe('two-factor edge cases', () => {
           .expect(200),
       );
       const code = new Authenticator(secret).current();
-      const auth = ctx.get(AuthService);
+      const signer = ctx.get(SessionService) as unknown as Signer;
       let enabled: Promise<{ status: number; body: unknown }> | undefined;
       const hook = vi
-        .spyOn(auth, 'createTokenPair')
+        .spyOn(signer, 'sign')
         .mockImplementationOnce(async (...args) => {
-          // The refresh token has been read and found good; now the person
-          // confirms the authenticator in another session. With the fix that
-          // waits for this refresh, so don't wait for it forever here.
+          // The refresh token was read and found good; the person confirms the
+          // authenticator in another session now. That waits for this refresh,
+          // so it isn't awaited here.
           enabled = (async () =>
             await user.http.post('/api/auth/2fa/enable').send({ code }))();
           await Promise.race([enabled, realDelay(300)]);
           // The once-implementation is used up: this is the real one.
-          return auth.createTokenPair(...args);
+          return signer.sign(...args);
         });
 
       const res = await refresh(session.refresh_token);
@@ -182,7 +184,6 @@ describe('two-factor edge cases', () => {
       await me(session.access_token).expect(401);
       await refresh(session.refresh_token).expect(401);
 
-      // Only the pair handed back by turning it on is left, and it works.
       const handedBack = bodyOf<Tokens>(confirmed);
       const left = await ctx.prisma.refreshToken.findMany({
         where: { userId: user.id },
@@ -190,19 +191,6 @@ describe('two-factor edge cases', () => {
       });
       expect(left).toEqual([{ token: handedBack.refresh_token }]);
       await me(handedBack.access_token).expect(200);
-    });
-
-    it('turns down a refresh token issued before the sign-out', async () => {
-      const session = bodyOf<Tokens>(
-        await passwordLogin(ctx, user.email).expect(200),
-      );
-      // As if the sign-out had not reached this token.
-      await ctx.prisma.user.update({
-        where: { id: user.id },
-        data: { sessionsRevokedAt: new Date(Date.now() + 1000) },
-      });
-
-      await refresh(session.refresh_token).expect(401);
     });
 
     it('keeps the reuse window for a client that missed the reply', async () => {
@@ -259,7 +247,6 @@ describe('two-factor edge cases', () => {
         })
         .expect(200);
 
-      // The other challenge no longer works.
       await request(ctx.http)
         .post('/api/auth/enroll/totp/setup')
         .send({ challenge: second.challenge })

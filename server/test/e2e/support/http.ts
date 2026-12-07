@@ -9,7 +9,6 @@ export class HttpClient {
     private token: string,
   ) {}
 
-  /** After a sign-out everywhere, carry on with the session handed back. */
   useToken(token: string): void {
     this.token = token;
   }

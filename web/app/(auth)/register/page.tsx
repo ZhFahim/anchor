@@ -120,7 +120,6 @@ export default function RegisterPage() {
       <EnrollmentGate
         challenge={register.data.challenge}
         methods={register.data.methods}
-        // The account exists now, so the way back is signing in.
         onLeave={() => router.push("/login")}
         onExpired={() => router.push("/login")}
       />

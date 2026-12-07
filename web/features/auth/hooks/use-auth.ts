@@ -7,7 +7,6 @@ import { useCallback } from "react";
 import { toast } from "@/components/ui/toast";
 import { firstName } from "@/lib/utils";
 import {
-  getCapabilities,
   getMe,
   getRegistrationMode,
   login as loginApi,
@@ -84,7 +83,6 @@ export function useRegistrationMode() {
   });
 }
 
-/** Signs in with a session the server just issued. */
 function useStartSession() {
   const t = useTranslations();
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -102,17 +100,6 @@ function useStartSession() {
   };
 }
 
-export function useCapabilities() {
-  return useQuery({
-    queryKey: ["auth-capabilities"],
-    queryFn: getCapabilities,
-    retry: false,
-    retryOnMount: false,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
-/** Resolves to a session, or to a challenge the page has to answer. */
 export function useLogin() {
   const startSession = useStartSession();
   return useMutation({
@@ -136,8 +123,6 @@ export function useRegister() {
   return useMutation({
     mutationFn: (credentials: RegisterCredentials) => registerApi(credentials),
     onSuccess: (outcome) => {
-      // A pending account gets no tokens, and a person who has to set up
-      // two-factor gets them once they have.
       if (outcome.kind === "signedIn") startSession(outcome.session, "welcome");
     },
   });

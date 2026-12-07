@@ -35,7 +35,6 @@ export function useOidcLogin() {
   };
 }
 
-/** The provider vouched for the person; Anchor wants one more step first. */
 export type ProviderSignInChallenge = Exclude<
   SignInOutcome,
   { kind: "signedIn" }
@@ -85,8 +84,6 @@ export function useOidcCallback() {
       exchangeOidcCode(code)
         .then((outcome) => {
           if (outcome.kind !== "signedIn") {
-            // Two-factor is on, or has to be set up: the same step as after
-            // a password. Keep where to go afterwards, drop the used code.
             setChallenge(outcome);
             const redirect = searchParams.get("redirect");
             router.replace(

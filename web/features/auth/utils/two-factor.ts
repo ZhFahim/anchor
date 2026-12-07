@@ -1,14 +1,13 @@
 import { HTTPError } from "ky";
 import type { Translate } from "@/i18n/translate";
 import { errorBodyOf, errorCodeOf, errorParamsOf } from "@/lib/api/error-code";
+import { daysAgo, formatShortDate } from "@/lib/dates";
 import type {
   AuthResponse,
   EnrollMethods,
   RegisterOutcome,
   SignInOutcome,
 } from "../types";
-
-/* ------------------------------ sign-in bodies ----------------------------- */
 
 const isMethods = (value: unknown): value is EnrollMethods =>
   !!value &&
@@ -44,11 +43,6 @@ export function signInChallengeOf(error: unknown) {
     : null;
 }
 
-/**
- * Runs a sign-in call: a password sign-in or the exchange after the OIDC
- * provider. Both answer with a session, or with a challenge for one more
- * step; any other refusal stays an error.
- */
 export async function signInOutcomeOf(
   call: () => Promise<AuthResponse>,
 ): Promise<SignInOutcome> {
@@ -77,7 +71,6 @@ type RegisterBody = AuthResponse & {
   methods?: unknown;
 };
 
-/** A new account gets a session, a wait for approval, or a second step to set up. */
 export function registerOutcome(body: RegisterBody): RegisterOutcome {
   if (body.access_token && body.refresh_token)
     return {
@@ -97,8 +90,6 @@ export function registerOutcome(body: RegisterBody): RegisterOutcome {
     };
   return { kind: "pending", message: body.message };
 }
-
-/* --------------------------------- failures -------------------------------- */
 
 export type TwoFactorFailure =
   | { kind: "wrong-code"; recovery?: boolean }
@@ -153,7 +144,6 @@ export function twoFactorFailure(error: unknown): TwoFactorFailure {
   return { kind: "other" };
 }
 
-/** Whole minutes to wait, rounded up, so it is never too soon. */
 export const retryAfterMinutes = (seconds: number) =>
   Math.max(1, Math.ceil(seconds / 60));
 
@@ -194,7 +184,7 @@ export function describeFailure(
   }
 }
 
-/* ------------------------------ recovery codes ----------------------------- */
+export const RECOVERY_CODE_COUNT = 10;
 
 const RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const RECOVERY_LENGTH = 10;
@@ -232,14 +222,12 @@ export function recoveryCodesFile(
   ].join("\n");
 }
 
-/* ------------------------------- setup helpers ------------------------------ */
-
 /** “JBSWY3DPEHPK3PXP” → “JBSW Y3DP EHPK 3PXP”. */
 export function groupSecret(secret: string): string {
   return secret.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ");
 }
 
-/** “Last used today”, “Last used 3 days ago”, “Never used”. */
+/** “Last used today”, “Last used yesterday”, “Last used Sep 22”, “Never used”. */
 export function lastUsedLabel(
   t: Translate,
   locale: string,
@@ -248,16 +236,10 @@ export function lastUsedLabel(
 ): string {
   if (!iso) return t("settingsTwoFactorNeverUsed");
   const date = new Date(iso);
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
-  if (days < 30)
-    return t("settingsTwoFactorLastUsedDaysAgo", { days: Math.max(0, days) });
+  const days = daysAgo(date, now);
+  if (days <= 0) return t("settingsTwoFactorLastUsedToday");
+  if (days === 1) return t("settingsTwoFactorLastUsedYesterday");
   return t("settingsTwoFactorLastUsedOn", {
-    date: new Intl.DateTimeFormat(locale, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(date),
+    date: formatShortDate(date, locale, now),
   });
 }

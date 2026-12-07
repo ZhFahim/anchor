@@ -2,12 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import {
-  backspaceOtp,
-  editOtp,
-  isOtpComplete,
-  OTP_LENGTH,
-} from "@/features/auth/utils/otp";
+import { backspaceOtp, editOtp, isOtpComplete, OTP_LENGTH } from "@/lib/otp";
 import { cn } from "@/lib/utils";
 
 export interface OtpInputHandle {
@@ -30,7 +25,6 @@ interface OtpInputProps {
 
 const BOXES = Array.from({ length: OTP_LENGTH }, (_, i) => i);
 
-/** Six boxes for a one-time code. Typing, pasting and autofill all fill them in order. */
 export function OtpInput({
   value,
   onChange,
@@ -60,14 +54,18 @@ export function OtpInput({
   React.useEffect(() => {
     if (autoFocus) boxes.current[0]?.focus();
   }, [autoFocus]);
+  React.useEffect(() => {
+    const [first, ...rest] = boxes.current;
+    if (!value && rest.some((box) => box === document.activeElement))
+      first?.focus();
+  }, [value]);
 
   const apply = (edit: { value: string; focus: number }) => {
     if (edit.value === value) return focusBox(edit.focus);
     latest.current = edit.value;
     onChange(edit.value);
     focusBox(edit.focus);
-    // From the change itself, not an effect: a code is sent once, however
-    // the component renders.
+    // From the change, not an effect, so a code is sent once.
     if (isOtpComplete(edit.value)) onComplete?.(edit.value);
   };
 

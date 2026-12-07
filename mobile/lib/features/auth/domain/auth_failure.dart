@@ -69,7 +69,10 @@ AuthFailure? _fromCode(
   'VALIDATION_FAILED' when fields != null => InvalidInputFailure(fields),
   'TWO_FACTOR_REQUIRED' when challenge != null && challenge.isNotEmpty =>
     TwoFactorRequiredFailure(challenge),
-  'TWO_FACTOR_SETUP_REQUIRED' => const TwoFactorSetupRequiredFailure(),
+  'TWO_FACTOR_SETUP_REQUIRED' when challenge != null && challenge.isNotEmpty =>
+    TwoFactorSetupRequiredFailure(challenge),
+  'OIDC_EMAIL_UNVERIFIED' => const ProviderEmailUnverifiedFailure(),
+  'EMAIL_LINKED_ELSEWHERE' => const EmailLinkedElsewhereFailure(),
   'TWO_FACTOR_CODE_INVALID' => const InvalidTwoFactorCodeFailure(),
   'TWO_FACTOR_RECOVERY_CODE_INVALID' => const InvalidRecoveryCodeFailure(),
   'TWO_FACTOR_CHALLENGE_EXPIRED' => const ChallengeExpiredFailure(),
@@ -78,6 +81,8 @@ AuthFailure? _fromCode(
   ),
   'TWO_FACTOR_UNAVAILABLE' ||
   'TWO_FACTOR_KEY_MISSING' => const TwoFactorUnavailableFailure(),
+  'TWO_FACTOR_REQUIRED_BY_ADMIN' => const TwoFactorRequiredByAdminFailure(),
+  'TWO_FACTOR_SETUP_NOT_STARTED' => const TwoFactorSetupEndedFailure(),
   _ => null,
 };
 
@@ -135,26 +140,45 @@ final class InvalidInputFailure extends AuthFailure {
   final List<String> fields;
 }
 
-/// Signing in goes on with a code. The [challenge] stays in memory only.
+/// The [challenge] stays in memory only.
 final class TwoFactorRequiredFailure extends AuthFailure {
   const TwoFactorRequiredFailure(this.challenge);
 
   final String challenge;
 }
 
-/// The admin asks for a second factor that this account has not set up yet.
-/// Mobile can't do that; the server's challenge is of no use here.
 final class TwoFactorSetupRequiredFailure extends AuthFailure {
-  const TwoFactorSetupRequiredFailure();
+  const TwoFactorSetupRequiredFailure(this.challenge);
+
+  final String challenge;
+}
+
+bool isTwoFactorStep(Object error) =>
+    error is TwoFactorRequiredFailure || error is TwoFactorSetupRequiredFailure;
+
+final class ProviderEmailUnverifiedFailure extends AuthFailure {
+  const ProviderEmailUnverifiedFailure();
+}
+
+final class EmailLinkedElsewhereFailure extends AuthFailure {
+  const EmailLinkedElsewhereFailure();
 }
 
 final class InvalidTwoFactorCodeFailure extends AuthFailure {
   const InvalidTwoFactorCodeFailure();
 }
 
-/// The recovery code is wrong or was used before.
 final class InvalidRecoveryCodeFailure extends AuthFailure {
   const InvalidRecoveryCodeFailure();
+}
+
+final class TwoFactorRequiredByAdminFailure extends AuthFailure {
+  const TwoFactorRequiredByAdminFailure();
+}
+
+/// The key being set up is gone, so the setup starts over.
+final class TwoFactorSetupEndedFailure extends AuthFailure {
+  const TwoFactorSetupEndedFailure();
 }
 
 /// The account has two-factor, but the server can't check codes right now.
@@ -162,12 +186,10 @@ final class TwoFactorUnavailableFailure extends AuthFailure {
   const TwoFactorUnavailableFailure();
 }
 
-/// The challenge ran out of time or of attempts; signing in starts over.
 final class ChallengeExpiredFailure extends AuthFailure {
   const ChallengeExpiredFailure();
 }
 
-/// Too many wrong codes in a row.
 final class TwoFactorLockedFailure extends AuthFailure {
   const TwoFactorLockedFailure(this.retryAfter);
 

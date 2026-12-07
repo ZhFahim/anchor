@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { OidcService } from './oidc.service';
-import { AuthService } from '../auth.service';
+import { SessionService } from '../sessions/session.service';
 import { OidcConfigService } from './oidc-config.service';
 import { OidcClientService } from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
@@ -58,8 +58,8 @@ describe('OidcService redirects', () => {
       }),
     ),
   };
-  const authService = {
-    issueSession: vi.fn(() =>
+  const sessions = {
+    signIn: vi.fn(() =>
       Promise.resolve({
         access_token: 'access',
         refresh_token: 'refresh',
@@ -68,7 +68,7 @@ describe('OidcService redirects', () => {
     ),
   };
   const twoFactor = {
-    gateForSignIn: vi.fn<TwoFactorService['gateForSignIn']>(),
+    gateSignIn: vi.fn<TwoFactorService['gateSignIn']>(),
   };
 
   let service: OidcService;
@@ -77,7 +77,7 @@ describe('OidcService redirects', () => {
     vi.clearAllMocks();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     service = new OidcService(
-      authService as unknown as AuthService,
+      sessions as unknown as SessionService,
       oidcConfigService as unknown as OidcConfigService,
       oidcClientService as unknown as OidcClientService,
       oidcStateService as unknown as OidcStateService,
@@ -169,7 +169,7 @@ describe('OidcService redirects', () => {
       );
 
       expect(signIn).toEqual({ userId: 'user-1', redirectUrl: '/' });
-      expect(authService.issueSession).not.toHaveBeenCalled();
+      expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
     it('checks two-factor before the web app gets a session', async () => {
@@ -177,23 +177,23 @@ describe('OidcService redirects', () => {
         userId: 'user-1',
         redirectUrl: '/notes',
       });
-      twoFactor.gateForSignIn.mockRejectedValueOnce(codeRequired());
+      twoFactor.gateSignIn.mockRejectedValueOnce(codeRequired());
 
       await expect(service.exchangeCode('code-1')).rejects.toThrow(
         UnauthorizedException,
       );
-      expect(twoFactor.gateForSignIn).toHaveBeenCalledWith('user-1');
-      expect(authService.issueSession).not.toHaveBeenCalled();
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
     it('checks two-factor before the phone app gets a session', async () => {
-      twoFactor.gateForSignIn.mockRejectedValueOnce(codeRequired());
+      twoFactor.gateSignIn.mockRejectedValueOnce(codeRequired());
 
       await expect(service.exchangeMobileToken('idp-token')).rejects.toThrow(
         UnauthorizedException,
       );
-      expect(twoFactor.gateForSignIn).toHaveBeenCalledWith('user-1');
-      expect(authService.issueSession).not.toHaveBeenCalled();
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
     it('signs in once nothing more is asked', async () => {
@@ -206,7 +206,7 @@ describe('OidcService redirects', () => {
         access_token: 'access',
         redirectUrl: '/notes',
       });
-      expect(authService.issueSession).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1');
     });
   });
 });

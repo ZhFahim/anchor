@@ -1,14 +1,12 @@
 import { createHash, randomBytes } from 'crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { coded } from '../../common/errors/coded';
-import { ErrorCode } from '../../common/errors/error-code';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ChallengeKind } from '../../generated/prisma/enums';
 import {
   ENROLL_CHALLENGE_TTL_MS,
   LOGIN_CHALLENGE_TTL_MS,
-  MAX_CHALLENGE_ATTEMPTS,
 } from './two-factor.constants';
+import { challengeExpired } from './two-factor.errors';
 
 const TTL: Record<ChallengeKind, number> = {
   login_2fa: LOGIN_CHALLENGE_TTL_MS,
@@ -17,33 +15,17 @@ const TTL: Record<ChallengeKind, number> = {
 
 export interface OpenChallenge {
   id: string;
-  kind: ChallengeKind;
-  userId: string | null;
-  attempts: number;
+  userId: string;
 }
-
-/** The 401 for a challenge that is unknown, used up or out of time. */
-export const challengeExpired = () =>
-  coded(
-    new UnauthorizedException('Challenge expired'),
-    ErrorCode.TWO_FACTOR_CHALLENGE_EXPIRED,
-  );
 
 const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 
-/**
- * One-time tokens for the steps between "password ok" and "signed in".
- * Only a hash is stored; the token itself is never persisted.
- */
 @Injectable()
 export class ChallengeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(
-    kind: ChallengeKind,
-    options: { userId?: string } = {},
-  ): Promise<string> {
+  async create(kind: ChallengeKind, userId: string): Promise<string> {
     await this.prisma.loginChallenge.deleteMany({
       where: { expiresAt: { lt: new Date() } },
     });
@@ -52,25 +34,26 @@ export class ChallengeService {
       data: {
         tokenHash: hashToken(token),
         kind,
-        userId: options.userId ?? null,
+        userId,
         expiresAt: new Date(Date.now() + TTL[kind]),
       },
     });
     return token;
   }
 
-  /** The open challenge of that kind, or 401 "Challenge expired". */
+  /** The open challenge of that kind, or 401 TWO_FACTOR_CHALLENGE_EXPIRED. */
   async find(token: string, kind: ChallengeKind): Promise<OpenChallenge> {
     const row = await this.prisma.loginChallenge.findUnique({
       where: { tokenHash: hashToken(token) },
+      select: { id: true, userId: true, kind: true, expiresAt: true },
     });
     if (!row || row.kind !== kind || row.expiresAt <= new Date()) {
       throw challengeExpired();
     }
-    return row;
+    return { id: row.id, userId: row.userId };
   }
 
-  /** Uses the challenge up. False when someone else got there first. */
+  /** False when another request got there first. */
   async consume(id: string): Promise<boolean> {
     const { count } = await this.prisma.loginChallenge.deleteMany({
       where: { id },
@@ -78,20 +61,7 @@ export class ChallengeService {
     return count === 1;
   }
 
-  /** Counts a wrong code; the challenge dies after too many. */
-  async recordFailure(challenge: OpenChallenge): Promise<void> {
-    await this.prisma.loginChallenge.updateMany({
-      where: { id: challenge.id },
-      data: { attempts: { increment: 1 } },
-    });
-    await this.prisma.loginChallenge.deleteMany({
-      where: { id: challenge.id, attempts: { gte: MAX_CHALLENGE_ATTEMPTS } },
-    });
-  }
-
-  deleteForUser(userId: string, kinds?: ChallengeKind[]) {
-    return this.prisma.loginChallenge.deleteMany({
-      where: { userId, ...(kinds ? { kind: { in: kinds } } : {}) },
-    });
+  deleteForUser(userId: string, kind: ChallengeKind) {
+    return this.prisma.loginChallenge.deleteMany({ where: { userId, kind } });
   }
 }

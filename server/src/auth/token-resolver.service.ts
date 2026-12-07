@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
-import { isSessionRevoked } from './utils/session-revocation';
+import { isSessionRevoked } from './sessions/session-version';
 
 const AUTH_USER_SELECT = {
   id: true,

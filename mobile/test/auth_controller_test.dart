@@ -35,7 +35,6 @@ class _FakeAuthService extends AuthService {
 
   final bool isReviewing;
 
-  /// The server asks for two-factor, to be set up on the web first.
   final bool wantsSetup;
   final twoFactorLogins = <Map<String, String?>>[];
   int profileReads = 0;

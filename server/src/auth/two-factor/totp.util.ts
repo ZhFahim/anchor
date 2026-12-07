@@ -4,7 +4,7 @@ const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export const TOTP_PERIOD_SECONDS = 30;
 export const TOTP_DIGITS = 6;
-// One step either side absorbs clock drift between the phone and the server.
+// Time steps either side of now that still count.
 export const TOTP_WINDOW = 1;
 export const TOTP_SECRET_BYTES = 20;
 
@@ -68,15 +68,13 @@ export function totpCode(secret: Buffer, nowMs = Date.now()): string {
   return hotp(secret, totpStep(nowMs));
 }
 
-/** Digits only; accepts the "123 456" a phone shows. */
 export function normalizeTotpCode(input: string): string | null {
   const digits = input.replace(/\s/g, '');
   return /^\d{6}$/.test(digits) ? digits : null;
 }
 
 /**
- * The time step the code belongs to, or null. A step at or before
- * `lastStep` is refused so one code can't be used twice.
+ * The code's time step, or null. Steps at or before `lastStep` are refused.
  */
 export function verifyTotp(
   secret: Buffer,

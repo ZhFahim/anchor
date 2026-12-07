@@ -1,6 +1,5 @@
 export const OTP_LENGTH = 6;
 
-/** Digits only, as many as fit. */
 export function otpDigits(raw: string, max = OTP_LENGTH): string {
   return raw.replace(/\D/g, "").slice(0, max);
 }
@@ -21,7 +20,6 @@ const lastBox = OTP_LENGTH - 1;
  */
 export function editOtp(value: string, index: number, raw: string): OtpEdit {
   const digits = otpDigits(raw);
-  // A whole code is a whole code, whichever box it landed in.
   if (digits.length >= OTP_LENGTH) index = 0;
   if (!digits) {
     return {

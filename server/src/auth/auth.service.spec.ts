@@ -13,14 +13,14 @@ import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
 import { TwoFactorService } from './two-factor/two-factor.service';
-import { REFRESH_TOKEN_REUSE_WINDOW_MS } from './constants/auth.constants';
+import { SessionService } from './sessions/session.service';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
 
 /**
  * AuthService against in-memory user/refresh-token stores with real bcrypt.
- * Covers registration modes, login failure modes, refresh-token rotation,
- * and password changes.
+ * Covers registration modes, login failure modes, account deletion and
+ * password changes. Refreshing is SessionService's (session.service.spec.ts).
  */
 describe('AuthService', () => {
   interface UserRecord {
@@ -33,7 +33,6 @@ describe('AuthService', () => {
     status: 'active' | 'pending';
     apiToken: string | null;
     sessionVersion: number;
-    sessionsRevokedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
   }
@@ -65,7 +64,6 @@ describe('AuthService', () => {
       status: 'active',
       apiToken: null,
       sessionVersion: 0,
-      sessionsRevokedAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       ...overrides,
@@ -89,21 +87,11 @@ describe('AuthService', () => {
     ) ?? null;
 
   const prisma = {
-    // One client stands in for the transaction's.
     $transaction: vi.fn((run: (tx: unknown) => unknown) => run(prisma)),
     // The row lock: SELECT ... FROM "User" WHERE id = ${id} FOR UPDATE.
     $queryRaw: vi.fn((_sql: TemplateStringsArray, id: string) => {
       const user = users.get(id);
-      return Promise.resolve(
-        user
-          ? [
-              {
-                sessionVersion: user.sessionVersion,
-                sessionsRevokedAt: user.sessionsRevokedAt,
-              },
-            ]
-          : [],
-      );
+      return Promise.resolve(user ? [{ ...user }] : []);
     }),
     user: {
       findUnique: vi.fn(({ where }: { where: UserWhere }) =>
@@ -146,10 +134,16 @@ describe('AuthService', () => {
           data,
         }: {
           where: { id: string };
-          data: Partial<UserRecord>;
+          data: Omit<Partial<UserRecord>, 'sessionVersion'> & {
+            sessionVersion?: number | { increment: number };
+          };
         }) => {
           const user = users.get(where.id)!;
-          Object.assign(user, data);
+          const { sessionVersion, ...rest } = data;
+          Object.assign(user, rest);
+          if (typeof sessionVersion === 'object') {
+            user.sessionVersion += sessionVersion.increment;
+          }
           return Promise.resolve(user);
         },
       ),
@@ -166,10 +160,18 @@ describe('AuthService', () => {
         return Promise.resolve(record);
       }),
       deleteMany: vi.fn(
-        ({ where }: { where: { token?: string; id?: string } }) => {
+        ({
+          where,
+        }: {
+          where: { token?: string; id?: string; userId?: string };
+        }) => {
           let count = 0;
           for (const [token, record] of refreshTokens) {
-            if (record.token === where.token || record.id === where.id) {
+            if (
+              record.token === where.token ||
+              record.id === where.id ||
+              record.userId === where.userId
+            ) {
               refreshTokens.delete(token);
               count++;
             }
@@ -199,6 +201,9 @@ describe('AuthService', () => {
         },
       ),
     },
+    loginChallenge: {
+      deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
   } as unknown as PrismaService;
 
   const sign = vi.fn<(payload: object) => string>(() => 'signed-access-token');
@@ -222,8 +227,8 @@ describe('AuthService', () => {
     deleteUser: vi.fn(() => Promise.resolve()),
   };
   const twoFactor = {
-    gateForSignIn: vi.fn().mockResolvedValue(undefined),
-    mustEnrollNewUser: vi.fn().mockResolvedValue(false),
+    gateSignIn: vi.fn().mockResolvedValue(undefined),
+    mustEnrollOnSignUp: vi.fn().mockResolvedValue(false),
   } as unknown as TwoFactorService;
 
   const storageConfig = {
@@ -240,7 +245,7 @@ describe('AuthService', () => {
     isProviderOnly = false;
     service = new AuthService(
       prisma,
-      jwtService,
+      new SessionService(prisma, jwtService),
       settingsService,
       oidcConfigService,
       userDeletionService as unknown as UserDeletionService,
@@ -393,100 +398,6 @@ describe('AuthService', () => {
     });
   });
 
-  describe('refreshTokens', () => {
-    const loginAndGetRefreshToken = async () => {
-      addUser({ id: 'u1' });
-      const { refresh_token } = await service.login({
-        email: 'u1@example.com',
-        password: 'correct horse',
-      });
-      return refresh_token;
-    };
-
-    it('rejects an unknown refresh token', async () => {
-      await expect(service.refreshTokens('nope')).rejects.toThrow(
-        UnauthorizedException,
-      );
-    });
-
-    it('rejects and deletes an expired refresh token', async () => {
-      const token = await loginAndGetRefreshToken();
-      refreshTokens.get(token)!.expiresAt = new Date(Date.now() - 1000);
-      await expect(service.refreshTokens(token)).rejects.toThrow(/expired/);
-      expect(refreshTokens.has(token)).toBe(false);
-    });
-
-    it('rejects and deletes a token created before a sign-out everywhere', async () => {
-      const token = await loginAndGetRefreshToken();
-      users.get('u1')!.sessionsRevokedAt = new Date(Date.now() + 1000);
-      sign.mockClear();
-
-      await expect(service.refreshTokens(token)).rejects.toThrow(
-        UnauthorizedException,
-      );
-      expect(refreshTokens.has(token)).toBe(false);
-      expect(sign).not.toHaveBeenCalled();
-    });
-
-    it('signs the session version into the new access token', async () => {
-      const token = await loginAndGetRefreshToken();
-      users.get('u1')!.sessionVersion = 3;
-      sign.mockClear();
-
-      await service.refreshTokens(token);
-
-      expect(sign).toHaveBeenCalledWith(
-        expect.objectContaining({ sub: 'u1', sv: 3 }),
-      );
-    });
-
-    it('rejects tokens of users that became pending', async () => {
-      const token = await loginAndGetRefreshToken();
-      users.get('u1')!.status = 'pending';
-      await expect(service.refreshTokens(token)).rejects.toThrow(
-        UnauthorizedException,
-      );
-    });
-
-    it('rotates the token: the new one works, the old one only briefly', async () => {
-      const oldToken = await loginAndGetRefreshToken();
-      const result = await service.refreshTokens(oldToken);
-
-      expect(result.refresh_token).not.toBe(oldToken);
-      expect(refreshTokens.has(result.refresh_token)).toBe(true);
-      expect(
-        refreshTokens.get(oldToken)!.expiresAt.getTime(),
-      ).toBeLessThanOrEqual(Date.now() + REFRESH_TOKEN_REUSE_WINDOW_MS);
-    });
-
-    it('lets a client that missed the reply refresh again with the old token', async () => {
-      const oldToken = await loginAndGetRefreshToken();
-      const first = await service.refreshTokens(oldToken);
-      const reuseUntil = refreshTokens.get(oldToken)!.expiresAt;
-
-      const second = await service.refreshTokens(oldToken);
-
-      expect(second.refresh_token).not.toBe(first.refresh_token);
-      expect(refreshTokens.has(second.refresh_token)).toBe(true);
-      expect(refreshTokens.get(oldToken)!.expiresAt).toEqual(reuseUntil);
-    });
-
-    it('rejects the old token once the reuse window has passed', async () => {
-      const oldToken = await loginAndGetRefreshToken();
-      await service.refreshTokens(oldToken);
-
-      vi.useFakeTimers({ toFake: ['Date'] });
-      try {
-        vi.setSystemTime(Date.now() + REFRESH_TOKEN_REUSE_WINDOW_MS + 1000);
-        await expect(service.refreshTokens(oldToken)).rejects.toThrow(
-          /expired/,
-        );
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-  });
-
   describe('deleteAccount', () => {
     it('deletes with the right password', async () => {
       addUser({ id: 'u1' });
@@ -587,6 +498,23 @@ describe('AuthService', () => {
       const stored = users.get('u1')!;
       expect(stored.password).not.toBe('brand new pw');
       expect(await bcrypt.compare('brand new pw', stored.password!)).toBe(true);
+    });
+
+    it('signs out other devices and keeps this one with new tokens', async () => {
+      addUser({ id: 'u1' });
+      const other = await service.login({
+        email: 'u1@example.com',
+        password: 'correct horse',
+      });
+
+      const result = await service.changePassword('u1', {
+        currentPassword: 'correct horse',
+        newPassword: 'brand new pw',
+      });
+
+      expect(users.get('u1')!.sessionVersion).toBe(1);
+      expect(refreshTokens.has(other.refresh_token)).toBe(false);
+      expect(refreshTokens.has(result.refresh_token)).toBe(true);
     });
   });
 });

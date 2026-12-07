@@ -12,8 +12,7 @@ import '../../features/auth/presentation/delete_account_screen.dart';
 import '../../features/auth/presentation/edit_profile_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
-import '../../features/auth/presentation/two_factor_screen.dart';
-import '../../features/auth/presentation/two_factor_setup_screen.dart';
+import '../../features/auth/presentation/two_factor_code_screen.dart';
 import '../../features/home_widget/domain/widget_links.dart';
 import '../../features/notes/domain/note.dart';
 import '../../features/notes/presentation/note_edit_screen.dart';
@@ -26,6 +25,9 @@ import '../../features/server/presentation/server_config_screen.dart';
 import '../../features/settings/presentation/log_viewer_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/tags/presentation/tags_controller.dart';
+import '../../features/two_factor/domain/two_factor.dart';
+import '../../features/two_factor/presentation/two_factor_flow_screen.dart';
+import '../../features/two_factor/presentation/two_factor_settings_screen.dart';
 import '../app_bootstrap.dart';
 import 'app_routes.dart';
 
@@ -40,6 +42,8 @@ const _archivePath = 'archive';
 const _settingsPath = 'settings';
 const _changePasswordPath = 'change-password';
 const _deleteAccountPath = 'delete-account';
+const _twoFactorPath = 'two-factor';
+const _twoFactorFlowPath = 'change';
 const _editProfilePath = 'edit-profile';
 const _logsPath = 'logs';
 const _widgetNotePath = '/widget/note/:id';
@@ -150,6 +154,24 @@ GoRouter goRouter(Ref ref) {
                 builder: (context, state) => const DeleteAccountScreen(),
               ),
               GoRoute(
+                path: _twoFactorPath,
+                builder: (context, state) => const TwoFactorSettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: _twoFactorFlowPath,
+                    redirect: (_, state) => state.extra is TwoFactorTask
+                        ? null
+                        : AppRoutes.twoFactor,
+                    builder: (context, state) => switch (state.extra) {
+                      final TwoFactorTask task => TwoFactorFlowScreen(
+                        task: task,
+                      ),
+                      _ => const TwoFactorSettingsScreen(),
+                    },
+                  ),
+                ],
+              ),
+              GoRoute(
                 path: _editProfilePath,
                 builder: (context, state) => const EditProfileScreen(),
               ),
@@ -170,16 +192,26 @@ GoRouter goRouter(Ref ref) {
         builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
-        path: AppRoutes.twoFactor,
+        path: AppRoutes.twoFactorCode,
         // The challenge lives in memory only; after a restart there is none.
         redirect: (_, state) =>
             state.extra is TwoFactorChallenge ? null : AppRoutes.login,
-        builder: (context, state) =>
-            TwoFactorScreen(challenge: state.extra! as TwoFactorChallenge),
+        // A refresh can rebuild the page without its extra; sign-in waits.
+        builder: (context, state) => switch (state.extra) {
+          final TwoFactorChallenge challenge => TwoFactorCodeScreen(
+            challenge: challenge,
+          ),
+          _ => const LoginScreen(),
+        },
       ),
       GoRoute(
-        path: AppRoutes.twoFactorSetup,
-        builder: (context, state) => const TwoFactorSetupScreen(),
+        path: AppRoutes.twoFactorEnroll,
+        redirect: (_, state) =>
+            state.extra is EnrollTwoFactor ? null : AppRoutes.login,
+        builder: (context, state) => switch (state.extra) {
+          final EnrollTwoFactor task => TwoFactorFlowScreen(task: task),
+          _ => const LoginScreen(),
+        },
       ),
       GoRoute(
         path: AppRoutes.widgetNewNote,

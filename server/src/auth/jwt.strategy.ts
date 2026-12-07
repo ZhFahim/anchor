@@ -6,7 +6,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { AuthConfig } from '../config/configuration';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
-import { isSessionRevoked } from './utils/session-revocation';
+import { isSessionRevoked } from './sessions/session-version';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {

@@ -59,7 +59,6 @@ export class Actor implements TestUser {
     return this.user.token;
   }
 
-  /** Switches to a new session, as the apps do after a sign-out everywhere. */
   useToken(token: string): void {
     this.user.token = token;
     this.http.useToken(token);

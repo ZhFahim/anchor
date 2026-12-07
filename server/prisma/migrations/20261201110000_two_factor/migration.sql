@@ -2,7 +2,7 @@
 CREATE TYPE "ChallengeKind" AS ENUM ('login_2fa', 'enroll');
 
 -- AlterTable
-ALTER TABLE "User" ADD COLUMN     "sessionsRevokedAt" TIMESTAMP(3),
+ALTER TABLE "User" ADD COLUMN     "sessionVersion" INTEGER NOT NULL DEFAULT 0,
 ADD COLUMN     "totpEnabledAt" TIMESTAMP(3),
 ADD COLUMN     "totpLastStep" INTEGER,
 ADD COLUMN     "totpLastUsedAt" TIMESTAMP(3),
@@ -27,8 +27,7 @@ CREATE TABLE "LoginChallenge" (
     "id" TEXT NOT NULL,
     "tokenHash" TEXT NOT NULL,
     "kind" "ChallengeKind" NOT NULL,
-    "userId" TEXT,
-    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "userId" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

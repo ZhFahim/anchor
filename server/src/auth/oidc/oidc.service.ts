@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { UserInfoResponse, TokenEndpointResponse } from 'openid-client';
-import { AuthService } from '../auth.service';
+import { SessionService } from '../sessions/session.service';
 import { OidcConfigService } from './oidc-config.service';
 import { OidcClientService } from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
@@ -28,7 +28,7 @@ export class OidcService {
   private readonly logger = new Logger(OidcService.name);
 
   constructor(
-    private readonly authService: AuthService,
+    private readonly sessions: SessionService,
     private readonly oidcConfigService: OidcConfigService,
     private readonly oidcClientService: OidcClientService,
     private readonly oidcStateService: OidcStateService,
@@ -64,7 +64,6 @@ export class OidcService {
 
   /**
    * Handle OIDC callback - exchange code for tokens and create/link user.
-   * Hands out no session: that happens on exchange, after two-factor.
    */
   async handleCallback(
     callbackUrl: string,
@@ -180,16 +179,15 @@ export class OidcService {
   }
 
   /**
-   * The provider has vouched for the person; the same two-factor step as a
-   * password sign-in comes next. Throws TWO_FACTOR_REQUIRED or
-   * TWO_FACTOR_SETUP_REQUIRED with a challenge, like /login does.
+   * Throws TWO_FACTOR_REQUIRED or TWO_FACTOR_SETUP_REQUIRED with a challenge,
+   * like /login does.
    */
   private async completeSignIn(
     userId: string,
     redirectUrl: string,
   ): Promise<OidcAuthResult> {
-    await this.twoFactor.gateForSignIn(userId);
-    const session = await this.authService.issueSession(userId);
+    await this.twoFactor.gateSignIn(userId);
+    const session = await this.sessions.signIn(userId);
     return { ...session, redirectUrl };
   }
 
@@ -246,6 +244,9 @@ export class OidcService {
     const subject = (userinfo?.sub ?? idTokenClaims.sub) as string;
     const picture = (userinfo?.picture ?? idTokenClaims.picture) as
       string | undefined;
+    // Some providers send it as a string.
+    const verified = userinfo?.email_verified ?? idTokenClaims.email_verified;
+    const emailVerified = verified === true || verified === 'true';
 
     if (!email || !subject) {
       throw coded(
@@ -265,7 +266,7 @@ export class OidcService {
       );
     }
 
-    return { email, name, subject, picture };
+    return { email, emailVerified, name, subject, picture };
   }
 
   /**

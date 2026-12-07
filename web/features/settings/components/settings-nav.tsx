@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { glidePill, prefersReducedMotion } from "@/lib/motion";
 import { onUserScroll } from "@/lib/user-scroll";
-import { useSecurity } from "../hooks/use-security";
+import { useTwoFactor } from "../hooks/use-two-factor";
 
 const SECTIONS = [
   { id: "profile", labelKey: "settingsProfile", icon: UserRound },
@@ -24,21 +24,17 @@ const SECTIONS = [
   { id: "token", labelKey: "settingsApiToken", icon: KeyRound },
   { id: "data", labelKey: "settingsImportExport", icon: HardDriveDownload },
   { id: "password", labelKey: "settingsPassword", icon: Lock },
-  {
-    id: "security",
-    labelKey: "settingsSecurity",
-    icon: ShieldCheck,
-    isNew: true,
-  },
+  { id: "two-factor", labelKey: "settingsTwoFactorShort", icon: ShieldCheck },
   { id: "delete-account", labelKey: "settingsDeleteAccount", icon: Trash2 },
   { id: "about", labelKey: "settingsAbout", icon: Info },
 ] as const;
 
 export function SettingsNav() {
   const t = useTranslations();
-  const { isHidden } = useSecurity();
+  const { isHidden } = useTwoFactor();
   const sections = React.useMemo(
-    () => SECTIONS.filter((section) => section.id !== "security" || !isHidden),
+    () =>
+      SECTIONS.filter((section) => section.id !== "two-factor" || !isHidden),
     [isHidden],
   );
   const [activeSection, setActiveSection] = React.useState<string>(
@@ -122,11 +118,6 @@ export function SettingsNav() {
         >
           <section.icon aria-hidden />
           {t(section.labelKey)}
-          {"isNew" in section && (
-            <span className="ml-auto rounded-pill bg-warn px-1.5 py-px font-bold text-[10px] text-warn-foreground uppercase tracking-[.04em] max-md:hidden">
-              {t("settingsNewBadge")}
-            </span>
-          )}
         </a>
       ))}
     </nav>

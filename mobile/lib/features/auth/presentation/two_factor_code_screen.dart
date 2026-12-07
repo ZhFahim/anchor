@@ -9,37 +9,38 @@ import '../../../core/motion/haptics.dart';
 import '../../../core/theme/context_extensions.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/code_boxes.dart';
 import '../../../core/widgets/form_page.dart';
 import '../../../core/widgets/form_submit.dart';
 import '../../../core/widgets/page_heading.dart';
+import '../../../core/widgets/text_link.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
 import 'auth_error_message.dart';
-import 'widgets/auth_widgets.dart';
 
-/// What the second step of signing in needs. Lives in the route only, never
-/// on disk.
+/// Lives in the route only, never on disk.
 class TwoFactorChallenge {
   const TwoFactorChallenge({required this.email, required this.challenge});
 
-  /// Null after signing in through the OIDC provider: none was typed in.
+  /// Null after a provider sign-in.
   final String? email;
   final String challenge;
 }
 
 const _codeLength = 6;
 
-class TwoFactorScreen extends ConsumerStatefulWidget {
-  const TwoFactorScreen({super.key, required this.challenge});
+class TwoFactorCodeScreen extends ConsumerStatefulWidget {
+  const TwoFactorCodeScreen({super.key, required this.challenge});
 
   final TwoFactorChallenge challenge;
 
   @override
-  ConsumerState<TwoFactorScreen> createState() => _TwoFactorScreenState();
+  ConsumerState<TwoFactorCodeScreen> createState() =>
+      _TwoFactorCodeScreenState();
 }
 
-class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
+class _TwoFactorCodeScreenState extends ConsumerState<TwoFactorCodeScreen>
     with FormSubmit {
   final _code = TextEditingController();
   final _recovery = TextEditingController();
@@ -47,8 +48,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
   final _recoveryFocus = FocusNode();
   bool _isRecovery = false;
 
-  // Too many wrong codes, until the timer is up. The server counts both
-  // kinds of code together, so the lock holds on both steps.
+  // Too many wrong codes, on both steps, until the timer is up.
   Duration? _lock;
   Timer? _lockTimer;
 
@@ -65,7 +65,6 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
   bool get _isLocked => _lock != null;
 
   void _switchStep() {
-    // The error of the other step doesn't belong here.
     checkFields(const []);
     setState(() => _isRecovery = !_isRecovery);
   }
@@ -87,7 +86,6 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
     final focus = _isRecovery ? _recoveryFocus : _codeFocus;
     switch (error) {
       case ChallengeExpiredFailure():
-        // Signing in starts over; the sign-in page says why.
         if (context.canPop()) {
           context.pop<AuthFailure>(error);
         } else {
@@ -169,12 +167,14 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
             hasShadow: true,
             onPressed: isBusy || isLocked ? null : _verify,
           ),
-          AuthTextLink(
-            label: _isRecovery
-                ? l10n.authUseAuthenticatorCode
-                : l10n.authUseRecoveryCode,
-            onTap: isBusy ? null : _switchStep,
-          ),
+          // Recovery codes share the lock.
+          if (!isLocked)
+            TextLink(
+              label: _isRecovery
+                  ? l10n.authUseAuthenticatorCode
+                  : l10n.authUseRecoveryCode,
+              onTap: isBusy ? null : _switchStep,
+            ),
         ],
       ),
       children: [
@@ -210,7 +210,11 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen>
             focusNode: _codeFocus,
             semanticLabel: l10n.authTwoFactorCodeLabel,
             enabled: !isLocked,
+            autofocus: true,
             hasError: errorMessage != null && !isLocked,
+            onChanged: (code) {
+              if (code.length == _codeLength) _verify();
+            },
             onSubmitted: (_) => _verify(),
           ),
       ],

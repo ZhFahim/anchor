@@ -14,10 +14,10 @@ export function downloadRecoveryCodes(
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Revoking at once can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** Prints the codes from a throwaway frame, so nothing else on the page comes along. */
 export function printRecoveryCodes(
   t: Translate,
   codes: readonly string[],

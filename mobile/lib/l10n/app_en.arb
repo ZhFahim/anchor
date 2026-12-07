@@ -520,9 +520,17 @@
   "@authTwoFactorUnavailable": {
     "description": "Error at sign-in when the account has two-factor but the server is missing what it needs to check codes."
   },
-  "authCodeExpired": "Your sign-in timed out. Enter your email and password again.",
+  "twoFactorRequiredByAdmin": "Your admin requires two-factor, so it has to stay on.",
+  "@twoFactorRequiredByAdmin": {
+    "description": "Error when turning two-factor off is refused because an admin requires it for this person."
+  },
+  "twoFactorSetupEnded": "That setup ended. Start it again.",
+  "@twoFactorSetupEnded": {
+    "description": "Error on the set-up page when the server no longer has the key being set up, for example after it was started again elsewhere. The person goes back and starts over."
+  },
+  "authCodeExpired": "That sign-in took too long. Sign in again.",
   "@authCodeExpired": {
-    "description": "Error on the sign-in page after the two-factor step took too long or had too many tries, so sign-in starts over."
+    "description": "Error on the sign-in page after the two-factor step took too long, so sign-in starts over, with a password or the provider."
   },
   "authCodeLocked": "{minutes, plural, =1{Too many wrong codes. Try again in 1 minute.} other{Too many wrong codes. Try again in {minutes} minutes.}}",
   "@authCodeLocked": {
@@ -538,23 +546,267 @@
   "@authCodeOffline": {
     "description": "Notice at the top of the two-factor pages while the phone is offline."
   },
-  "authSetupTitle": "Set up two-factor on the web",
-  "@authSetupTitle": {
-    "description": "Title of the page that tells the person their account needs two-factor, which is set up in a browser."
+  "twoFactorTitle": "Two-factor authentication",
+  "@twoFactorTitle": {
+    "description": "Title of the Settings page about two-factor authentication, and of its row in Settings › Account. Short: it is the title in the bar."
   },
-  "authSetupMessage": "Your admin requires a second step. Open Anchor in a browser, sign in and add it under Settings → Security. Then come back here and sign in again.",
-  "@authSetupMessage": {
-    "description": "Under the title of the page that sends the person to the web to set up two-factor."
+  "twoFactorHelp": "Ask for a code from an authenticator app each time you sign in with your password.",
+  "@twoFactorHelp": {
+    "description": "Under the title of Settings › Two-factor authentication: what it does."
   },
-  "authSetupOpen": "Open {server}",
-  "@authSetupOpen": {
-    "description": "Button on the set up two-factor on the web page that opens the server in a browser. {server} is the server’s address.",
+  "twoFactorApp": "Authenticator app",
+  "@twoFactorApp": {
+    "description": "Row title on Settings › Two-factor authentication: an app on the phone that shows a new 6-digit code every 30 seconds."
+  },
+  "twoFactorOn": "On",
+  "@twoFactorOn": {
+    "description": "Value at the right of the authenticator row, and of the Two-factor authentication row in Settings: it is turned on. Short."
+  },
+  "twoFactorOff": "Off",
+  "@twoFactorOff": {
+    "description": "Value at the right of the authenticator row, and of the Two-factor authentication row in Settings: it is turned off. Short."
+  },
+  "twoFactorAppDetails": "Turned on {turnedOn}. {lastUsed}.",
+  "@twoFactorAppDetails": {
+    "description": "Second line of the authenticator row once two-factor is on. {lastUsed} is a whole phrase: “Last used today”, “Last used Sep 22” or “Never used”.",
     "placeholders": {
-      "server": {
+      "turnedOn": {
         "type": "String",
-        "example": "notes.example.com"
+        "example": "Sep 22"
+      },
+      "lastUsed": {
+        "type": "String",
+        "example": "Last used today"
       }
     }
+  },
+  "twoFactorNeverUsed": "Never used",
+  "@twoFactorNeverUsed": {
+    "description": "In the authenticator row: no code from the app was used yet."
+  },
+  "twoFactorLastUsedToday": "Last used today",
+  "@twoFactorLastUsedToday": {
+    "description": "In the authenticator row: a code from the app was last used today."
+  },
+  "twoFactorLastUsedYesterday": "Last used yesterday",
+  "@twoFactorLastUsedYesterday": {
+    "description": "In the authenticator row: a code from the app was last used yesterday."
+  },
+  "twoFactorLastUsedOn": "Last used {date}",
+  "@twoFactorLastUsedOn": {
+    "description": "In the authenticator row: the day a code from the app was last used.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Sep 22"
+      }
+    }
+  },
+  "twoFactorRecoveryCodes": "Recovery codes",
+  "@twoFactorRecoveryCodes": {
+    "description": "Row title on Settings › Two-factor authentication: the one-time codes that sign in without the authenticator app."
+  },
+  "twoFactorRecoveryCodesHelp": "Use one if you lose access to your authenticator app.",
+  "@twoFactorRecoveryCodesHelp": {
+    "description": "Second line of the Recovery codes row."
+  },
+  "twoFactorRecoveryCodesLeft": "{count} of {total} left",
+  "@twoFactorRecoveryCodesLeft": {
+    "description": "Value at the right of the Recovery codes row: how many are still unused. Short.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      },
+      "total": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
+  "twoFactorRequiredNotice": "Your admin requires two-factor authentication. Turn it on to keep signing in.",
+  "@twoFactorRequiredNotice": {
+    "description": "Notice at the top of Settings › Two-factor authentication when the admin requires it and it is off."
+  },
+  "twoFactorSetUp": "Set up",
+  "@twoFactorSetUp": {
+    "description": "Button at the bottom of Settings › Two-factor authentication while it is off. Verb."
+  },
+  "twoFactorReplace": "Replace authenticator app",
+  "@twoFactorReplace": {
+    "description": "Row on Settings › Two-factor authentication that sets up a new authenticator app instead of the current one."
+  },
+  "twoFactorNewCodes": "Get new recovery codes",
+  "@twoFactorNewCodes": {
+    "description": "Row on Settings › Two-factor authentication, and the button of the page it opens. The old codes stop working."
+  },
+  "twoFactorTurnOff": "Turn off two-factor",
+  "@twoFactorTurnOff": {
+    "description": "Red row on Settings › Two-factor authentication, and the red button of the page it opens. Verb."
+  },
+  "twoFactorLoadFailed": "Couldn’t load your two-factor settings.",
+  "@twoFactorLoadFailed": {
+    "description": "On Settings › Two-factor authentication when the server didn’t answer, next to a Try again button."
+  },
+  "twoFactorOffline": "You’re offline. Connect to the internet to change two-factor.",
+  "@twoFactorOffline": {
+    "description": "Notice on the two-factor pages while the phone has no connection."
+  },
+  "twoFactorUnavailable": "Two-factor isn’t available on this server.",
+  "@twoFactorUnavailable": {
+    "description": "On Settings › Two-factor authentication when the server has no way to offer it."
+  },
+  "twoFactorTurnOnTitle": "Turn on two-factor",
+  "@twoFactorTurnOnTitle": {
+    "description": "Title of the page that starts turning on two-factor: in Settings it asks for the password, and when an admin requires it at sign-in it sets up the authenticator app. Short: it is the title in the bar."
+  },
+  "twoFactorPasswordHint": "Enter your password to continue.",
+  "@twoFactorPasswordHint": {
+    "description": "Under the title of the page that asks for the password before turning on two-factor."
+  },
+  "twoFactorReplaceTitle": "Replace authenticator",
+  "@twoFactorReplaceTitle": {
+    "description": "Title of the page that asks for the password and a current code before setting up a new authenticator app. Short: it is the title in the bar."
+  },
+  "twoFactorReplaceHint": "Enter your password and a code from your current app. The old app stops working once the new one is on.",
+  "@twoFactorReplaceHint": {
+    "description": "Under the title of the page that replaces the authenticator app."
+  },
+  "twoFactorTurnOffTitle": "Turn off two-factor",
+  "@twoFactorTurnOffTitle": {
+    "description": "Title of the page that turns two-factor off. Short: it is the title in the bar."
+  },
+  "twoFactorTurnOffText": "You’ll sign in with just your password. Your recovery codes will stop working.",
+  "@twoFactorTurnOffText": {
+    "description": "Red notice at the top of the page that turns two-factor off."
+  },
+  "twoFactorNewCodesTitle": "New recovery codes",
+  "@twoFactorNewCodesTitle": {
+    "description": "Title of the page that asks for the password and a code before handing out new recovery codes. Short: it is the title in the bar."
+  },
+  "twoFactorNewCodesText": "Your old codes will stop working as soon as you get new ones.",
+  "@twoFactorNewCodesText": {
+    "description": "Under the title of the page that hands out new recovery codes."
+  },
+  "twoFactorContinue": "Continue",
+  "@twoFactorContinue": {
+    "description": "Button on the page that asks for the password before setting up an authenticator app. Verb."
+  },
+  "twoFactorChecking": "Checking…",
+  "@twoFactorChecking": {
+    "description": "The Continue button while the server checks the password."
+  },
+  "twoFactorTurningOff": "Turning off…",
+  "@twoFactorTurningOff": {
+    "description": "The Turn off two-factor button while it waits for the server."
+  },
+  "twoFactorGettingCodes": "Getting codes…",
+  "@twoFactorGettingCodes": {
+    "description": "The Get new recovery codes button while it waits for the server."
+  },
+  "twoFactorTurnedOff": "Two-factor turned off",
+  "@twoFactorTurnedOff": {
+    "description": "Message after two-factor was turned off."
+  },
+  "twoFactorSetupTitle": "Set up authenticator",
+  "@twoFactorSetupTitle": {
+    "description": "Title of the page that adds Anchor to an authenticator app and takes a code from it. Short: it is the title in the bar."
+  },
+  "twoFactorSetupText": "Your authenticator app will show a new code every 30 seconds.",
+  "@twoFactorSetupText": {
+    "description": "Under the title of the page that sets up an authenticator app from Settings."
+  },
+  "twoFactorEnrollText": "Your admin requires it to keep using Anchor. It takes about a minute.",
+  "@twoFactorEnrollText": {
+    "description": "Under the title of the page that sets up two-factor while signing in, when the admin requires it."
+  },
+  "twoFactorSetupLoadFailed": "Couldn’t start the setup.",
+  "@twoFactorSetupLoadFailed": {
+    "description": "On the setup page when the server didn’t hand out a key, next to a Try again button."
+  },
+  "twoFactorAddToApp": "Add Anchor to your authenticator app",
+  "@twoFactorAddToApp": {
+    "description": "Label above the button that opens the authenticator app with the key filled in."
+  },
+  "twoFactorOpenApp": "Open authenticator app",
+  "@twoFactorOpenApp": {
+    "description": "Button that opens the authenticator app on this phone with Anchor’s key filled in. Verb."
+  },
+  "twoFactorNoApp": "No authenticator app opened. Enter the key in your app instead.",
+  "@twoFactorNoApp": {
+    "description": "Message when no app on the phone took the link."
+  },
+  "twoFactorOrEnterKey": "Or enter this key in the app",
+  "@twoFactorOrEnterKey": {
+    "description": "Label above the key to type into the authenticator app by hand."
+  },
+  "twoFactorCopyKey": "Copy key",
+  "@twoFactorCopyKey": {
+    "description": "Button next to the key, for screen readers. Verb."
+  },
+  "twoFactorKeyCopied": "Key copied",
+  "@twoFactorKeyCopied": {
+    "description": "Message after the key was copied."
+  },
+  "twoFactorEnterCode": "Then enter the 6-digit code it shows",
+  "@twoFactorEnterCode": {
+    "description": "Label above the six boxes for the code from the authenticator app."
+  },
+  "twoFactorSignsOutOthers": "Turning this on signs you out on all other devices.",
+  "@twoFactorSignsOutOthers": {
+    "description": "Notice on the setup page in Settings."
+  },
+  "twoFactorTurnOn": "Turn on",
+  "@twoFactorTurnOn": {
+    "description": "Button at the bottom of the setup page. Verb."
+  },
+  "twoFactorTurningOn": "Turning on…",
+  "@twoFactorTurningOn": {
+    "description": "The Turn on button while the server checks the code."
+  },
+  "twoFactorCodesTitle": "Save your recovery codes",
+  "@twoFactorCodesTitle": {
+    "description": "Title of the page that shows the recovery codes, once. Short: it is the title in the bar."
+  },
+  "twoFactorCodesIntro": "If you lose your phone, each of these codes lets you in once.",
+  "@twoFactorCodesIntro": {
+    "description": "First sentence on the recovery codes page after turning on two-factor. Followed by “We won’t show them again.”"
+  },
+  "twoFactorCodesReplaced": "These replace your old codes. Each one lets you in once.",
+  "@twoFactorCodesReplaced": {
+    "description": "First sentence on the recovery codes page after getting new ones or replacing the authenticator app, which replaces the codes too. Followed by “We won’t show them again.”"
+  },
+  "twoFactorCodesShownOnce": "We won’t show them again.",
+  "@twoFactorCodesShownOnce": {
+    "description": "Second sentence on the recovery codes page, in bold."
+  },
+  "twoFactorCodesCopied": "Codes copied",
+  "@twoFactorCodesCopied": {
+    "description": "Message after the recovery codes were copied."
+  },
+  "twoFactorCodesShare": "Share",
+  "@twoFactorCodesShare": {
+    "description": "Button that shares the recovery codes, for example to a password manager or a note. Verb."
+  },
+  "twoFactorCodesSaved": "I’ve saved these codes somewhere safe",
+  "@twoFactorCodesSaved": {
+    "description": "Row with a check on the recovery codes page; Done stays off until it is checked."
+  },
+  "twoFactorCodesFileTitle": "Anchor recovery codes",
+  "@twoFactorCodesFileTitle": {
+    "description": "First line of the shared recovery codes text."
+  },
+  "twoFactorCodesFileHint": "Each code works once. Keep them somewhere safe.",
+  "@twoFactorCodesFileHint": {
+    "description": "Second line of the shared recovery codes text."
+  },
+  "authProviderEmailUnverified": "Your sign-in provider hasn’t verified this email address, so it can’t sign in to the account that uses it. Verify it there, or sign in with your email and password.",
+  "@authProviderEmailUnverified": {
+    "description": "Shown after signing in with the provider when the provider says the email isn’t verified and an account with that email already exists."
+  },
+  "authProviderEmailLinkedElsewhere": "This email is already linked to a different account at your sign-in provider.",
+  "@authProviderEmailLinkedElsewhere": {
+    "description": "Shown after signing in with the provider when the account with this email signs in with another account at the provider."
   },
   "deleteAccountTitle": "Delete account",
   "@deleteAccountTitle": {
@@ -612,9 +864,9 @@
   "@passwordChanging": {
     "description": "Text on the Change password button while the new password is saved."
   },
-  "passwordChanged": "Password changed",
+  "passwordChanged": "Password changed. Other devices were signed out.",
   "@passwordChanged": {
-    "description": "Toast after the password was changed."
+    "description": "Message after the password is changed. Every other signed-in device has to sign in again."
   },
   "passwordOffline": "You’re offline. Connect to the internet to change your password.",
   "@passwordOffline": {

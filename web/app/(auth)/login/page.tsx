@@ -16,7 +16,7 @@ import {
   useOidcLogin,
   useRegistrationMode,
 } from "@/features/auth";
-import { EnrollmentGate, TwoFactorStep } from "@/features/auth/components";
+import { EnrollmentGate, TwoFactorCodeStep } from "@/features/auth/components";
 import {
   AuthHeading,
   AuthMessage,
@@ -33,7 +33,6 @@ import {
   signInError,
 } from "@/features/auth/utils/sign-in-error";
 
-/** After the password: a code to enter, a second step to set up, or neither. */
 type Step =
   | { kind: "password" }
   | { kind: "code"; challenge: string }
@@ -73,7 +72,6 @@ export default function LoginPage() {
     login.reset();
   };
 
-  // A provider sign-in can ask for the same next step as a password one.
   const providerChallenge = oidcCallback.challenge;
   const current: Step =
     step.kind !== "password" || !providerChallenge
@@ -88,8 +86,7 @@ export default function LoginPage() {
 
   if (current.kind === "code")
     return (
-      <TwoFactorStep
-        // The provider sign-in leaves no email behind to show.
+      <TwoFactorCodeStep
         email={providerChallenge ? undefined : email.trim()}
         challenge={current.challenge}
         onBack={() => backToPassword()}
@@ -135,7 +132,10 @@ export default function LoginPage() {
                   : "authProviderSentBackOrEmail",
                 providerValues(providerNameAtStart),
               )
-            : serverSignInError(t, failure.status, isProviderOnly)
+            : serverSignInError(t, failure, {
+                provider: providerNameAtStart,
+                isProviderOnly,
+              })
         }
       >
         {failure.by === "provider" && (
@@ -226,7 +226,6 @@ export default function LoginPage() {
               {
                 onSuccess: (outcome) => {
                   if (outcome.kind === "signedIn") return;
-                  // The password is done with; the next step has its own.
                   setPassword("");
                   setStep(
                     outcome.kind === "codeRequired"

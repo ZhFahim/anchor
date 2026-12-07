@@ -9,11 +9,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { AuthConfig } from '../../config/configuration';
 
-/**
- * Encrypts TOTP secrets and keys the recovery-code hashes. Both derive from
- * TOTP_ENCRYPTION_KEY; rotating the key invalidates every enrolled
- * authenticator.
- */
+/** Rotating TOTP_ENCRYPTION_KEY invalidates every enrolled authenticator. */
 @Injectable()
 export class TwoFactorCryptoService {
   private readonly encryptionKey: Buffer | null;
@@ -71,6 +67,16 @@ export class TwoFactorCryptoService {
       decipher.update(Buffer.from(data, 'base64url')),
       decipher.final(),
     ]).toString('utf8');
+  }
+
+  /** Null when there is no key, or the secret was stored under another one. */
+  decryptOrNull(payload: string): string | null {
+    if (!this.isAvailable) return null;
+    try {
+      return this.decrypt(payload);
+    } catch {
+      return null;
+    }
   }
 
   /** Keyed hash, so a copy of the database alone can't be brute-forced. */

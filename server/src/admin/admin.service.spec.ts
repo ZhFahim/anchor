@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminService } from './admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { SessionService } from '../auth/sessions/session.service';
+import { TwoFactorPolicyService } from '../auth/two-factor/two-factor-policy.service';
 import { TwoFactorService } from '../auth/two-factor/two-factor.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
@@ -30,6 +32,8 @@ describe('AdminService.findUsers', () => {
       {} as OidcConfigService,
       {} as UserDeletionService,
       {} as TwoFactorService,
+      {} as TwoFactorPolicyService,
+      {} as SessionService,
     );
   });
 
@@ -147,6 +151,8 @@ describe('AdminService.getPendingUsers', () => {
       {} as OidcConfigService,
       {} as UserDeletionService,
       {} as TwoFactorService,
+      {} as TwoFactorPolicyService,
+      {} as SessionService,
     );
 
     const waiting = await service.getPendingUsers();

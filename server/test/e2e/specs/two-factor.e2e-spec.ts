@@ -22,7 +22,6 @@ import {
 } from '../support';
 
 interface Challenge {
-  twoFactorRequired: true;
   challenge: string;
   message: string;
 }
@@ -160,6 +159,35 @@ describe('two-factor with an authenticator app', () => {
         .expect(400);
     });
 
+    it('starts over, without a code try, when the key changed during setup', async () => {
+      await user.http
+        .post('/api/auth/2fa/setup')
+        .send({ password: 'password-123' })
+        .expect(200);
+      await ctx.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          totpPendingSecretEnc:
+            'v1.AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA.AAAA',
+        },
+      });
+
+      const res = await user.http
+        .post('/api/auth/2fa/enable')
+        .send({ code: '123456' })
+        .expect(400);
+
+      expect(bodyOf(res)).toMatchObject({
+        code: 'TWO_FACTOR_SETUP_NOT_STARTED',
+      });
+      const { twoFactorFailedAttempts } =
+        await ctx.prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+          select: { twoFactorFailedAttempts: true },
+        });
+      expect(twoFactorFailedAttempts).toBe(0);
+    });
+
     it('signs out every other session and returns a working new one', async () => {
       const other = bodyOf<Tokens>(
         await passwordLogin(ctx, user.email).expect(200),
@@ -228,7 +256,6 @@ describe('two-factor with an authenticator app', () => {
       const body = await startLogin();
 
       expect(body).toMatchObject({
-        twoFactorRequired: true,
         message: 'Two-factor code required',
         code: 'TWO_FACTOR_REQUIRED',
       });
@@ -311,6 +338,20 @@ describe('two-factor with an authenticator app', () => {
       });
     });
 
+    it('refuses the password alone when the server can no longer read the secret', async () => {
+      // As if TOTP_ENCRYPTION_KEY had changed since the secret was stored.
+      await ctx.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          totpSecretEnc: 'v1.AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA.AAAA',
+        },
+      });
+
+      const res = await passwordLogin(ctx, user.email).expect(503);
+      expect(bodyOf(res)).toMatchObject({ code: 'TWO_FACTOR_KEY_MISSING' });
+      expect(JSON.stringify(bodyOf(res))).not.toContain('access_token');
+    });
+
     it('does not take a made-up challenge, or one for something else', async () => {
       await verify({ challenge: 'x'.repeat(43), code: '123456' }).expect(401);
       const enroll = await ctx.prisma.loginChallenge.count();
@@ -353,25 +394,25 @@ describe('two-factor with an authenticator app', () => {
     describe('locking out', () => {
       const failFive = async () => {
         const { challenge } = await startLogin();
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 4; i++) {
           await verify({ challenge, code: '000000' }).expect(401);
         }
+        await verify({ challenge, code: '000000' }).expect(429);
       };
 
-      it('kills the challenge after five wrong codes', async () => {
+      it('answers the fifth wrong code with the lock, not a wrong code', async () => {
         const { challenge } = await startLogin();
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 4; i++) {
           await verify({ challenge, code: '000000' }).expect(401);
         }
 
-        const res = await verify({
+        const fifth = await verify({ challenge, code: '000000' }).expect(429);
+        expect(bodyOf(fifth)).toMatchObject({ code: 'TWO_FACTOR_LOCKED' });
+        const sixth = await verify({
           challenge,
           code: authenticator.next(),
-        }).expect(401);
-        expect(bodyOf(res)).toMatchObject({
-          message: 'Challenge expired',
-          code: 'TWO_FACTOR_CHALLENGE_EXPIRED',
-        });
+        }).expect(429);
+        expect(bodyOf(sixth)).toMatchObject({ code: 'TWO_FACTOR_LOCKED' });
       });
 
       it('then refuses even the right code, with the wait', async () => {
@@ -440,12 +481,16 @@ describe('two-factor with an authenticator app', () => {
       });
 
       it('shares one counter with every other place a code is checked', async () => {
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 4; i++) {
           await user.http
             .post('/api/auth/2fa/disable')
             .send({ password: 'password-123', code: '000000' })
             .expect(400);
         }
+        await user.http
+          .post('/api/auth/2fa/disable')
+          .send({ password: 'password-123', code: '000000' })
+          .expect(429);
 
         const fresh = await startLogin();
         await verify({
@@ -465,8 +510,7 @@ describe('two-factor with an authenticator app', () => {
             verify({ challenge, code: '000000' }),
           ),
         );
-        // Late arrivals may find the challenge already spent (401, "Challenge
-        // expired") or the account locked (429); either way no more than five
+        // Late arrivals find the account locked (429); no more than five
         // guesses ever reach the code check.
         const wrongGuesses = results.filter(
           (res) =>
@@ -538,7 +582,6 @@ describe('two-factor with an authenticator app', () => {
         );
         const next = new Authenticator(replaced.secret);
 
-        // The old authenticator keeps working until the new one is confirmed.
         const stillOld = await startLogin();
         await verify({
           challenge: stillOld.challenge,
@@ -582,7 +625,6 @@ describe('two-factor with an authenticator app', () => {
             twoFactorFailedAttempts: true,
           },
         });
-        // Nothing was started, and the codes were never looked at.
         expect(row).toEqual({
           totpPendingSecretEnc: null,
           twoFactorFailedAttempts: 0,

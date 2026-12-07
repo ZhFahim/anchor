@@ -756,10 +756,22 @@ abstract class AppLocalizations {
   /// **'Two-factor is on for your account, but the server can’t check codes right now. Ask your admin.'**
   String get authTwoFactorUnavailable;
 
-  /// Error on the sign-in page after the two-factor step took too long or had too many tries, so sign-in starts over.
+  /// Error when turning two-factor off is refused because an admin requires it for this person.
   ///
   /// In en, this message translates to:
-  /// **'Your sign-in timed out. Enter your email and password again.'**
+  /// **'Your admin requires two-factor, so it has to stay on.'**
+  String get twoFactorRequiredByAdmin;
+
+  /// Error on the set-up page when the server no longer has the key being set up, for example after it was started again elsewhere. The person goes back and starts over.
+  ///
+  /// In en, this message translates to:
+  /// **'That setup ended. Start it again.'**
+  String get twoFactorSetupEnded;
+
+  /// Error on the sign-in page after the two-factor step took too long, so sign-in starts over, with a password or the provider.
+  ///
+  /// In en, this message translates to:
+  /// **'That sign-in took too long. Sign in again.'**
   String get authCodeExpired;
 
   /// Error when too many wrong two-factor codes were entered in a row and the next try has to wait. {minutes} is how long.
@@ -774,23 +786,359 @@ abstract class AppLocalizations {
   /// **'You’re offline. Connect to the internet to verify your code.'**
   String get authCodeOffline;
 
-  /// Title of the page that tells the person their account needs two-factor, which is set up in a browser.
+  /// Title of the Settings page about two-factor authentication, and of its row in Settings › Account. Short: it is the title in the bar.
   ///
   /// In en, this message translates to:
-  /// **'Set up two-factor on the web'**
-  String get authSetupTitle;
+  /// **'Two-factor authentication'**
+  String get twoFactorTitle;
 
-  /// Under the title of the page that sends the person to the web to set up two-factor.
+  /// Under the title of Settings › Two-factor authentication: what it does.
   ///
   /// In en, this message translates to:
-  /// **'Your admin requires a second step. Open Anchor in a browser, sign in and add it under Settings → Security. Then come back here and sign in again.'**
-  String get authSetupMessage;
+  /// **'Ask for a code from an authenticator app each time you sign in with your password.'**
+  String get twoFactorHelp;
 
-  /// Button on the set up two-factor on the web page that opens the server in a browser. {server} is the server’s address.
+  /// Row title on Settings › Two-factor authentication: an app on the phone that shows a new 6-digit code every 30 seconds.
   ///
   /// In en, this message translates to:
-  /// **'Open {server}'**
-  String authSetupOpen(String server);
+  /// **'Authenticator app'**
+  String get twoFactorApp;
+
+  /// Value at the right of the authenticator row, and of the Two-factor authentication row in Settings: it is turned on. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get twoFactorOn;
+
+  /// Value at the right of the authenticator row, and of the Two-factor authentication row in Settings: it is turned off. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get twoFactorOff;
+
+  /// Second line of the authenticator row once two-factor is on. {lastUsed} is a whole phrase: “Last used today”, “Last used Sep 22” or “Never used”.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on {turnedOn}. {lastUsed}.'**
+  String twoFactorAppDetails(String turnedOn, String lastUsed);
+
+  /// In the authenticator row: no code from the app was used yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Never used'**
+  String get twoFactorNeverUsed;
+
+  /// In the authenticator row: a code from the app was last used today.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used today'**
+  String get twoFactorLastUsedToday;
+
+  /// In the authenticator row: a code from the app was last used yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used yesterday'**
+  String get twoFactorLastUsedYesterday;
+
+  /// In the authenticator row: the day a code from the app was last used.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {date}'**
+  String twoFactorLastUsedOn(String date);
+
+  /// Row title on Settings › Two-factor authentication: the one-time codes that sign in without the authenticator app.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery codes'**
+  String get twoFactorRecoveryCodes;
+
+  /// Second line of the Recovery codes row.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one if you lose access to your authenticator app.'**
+  String get twoFactorRecoveryCodesHelp;
+
+  /// Value at the right of the Recovery codes row: how many are still unused. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} left'**
+  String twoFactorRecoveryCodesLeft(int count, int total);
+
+  /// Notice at the top of Settings › Two-factor authentication when the admin requires it and it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admin requires two-factor authentication. Turn it on to keep signing in.'**
+  String get twoFactorRequiredNotice;
+
+  /// Button at the bottom of Settings › Two-factor authentication while it is off. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get twoFactorSetUp;
+
+  /// Row on Settings › Two-factor authentication that sets up a new authenticator app instead of the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace authenticator app'**
+  String get twoFactorReplace;
+
+  /// Row on Settings › Two-factor authentication, and the button of the page it opens. The old codes stop working.
+  ///
+  /// In en, this message translates to:
+  /// **'Get new recovery codes'**
+  String get twoFactorNewCodes;
+
+  /// Red row on Settings › Two-factor authentication, and the red button of the page it opens. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off two-factor'**
+  String get twoFactorTurnOff;
+
+  /// On Settings › Two-factor authentication when the server didn’t answer, next to a Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your two-factor settings.'**
+  String get twoFactorLoadFailed;
+
+  /// Notice on the two-factor pages while the phone has no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to the internet to change two-factor.'**
+  String get twoFactorOffline;
+
+  /// On Settings › Two-factor authentication when the server has no way to offer it.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor isn’t available on this server.'**
+  String get twoFactorUnavailable;
+
+  /// Title of the page that starts turning on two-factor: in Settings it asks for the password, and when an admin requires it at sign-in it sets up the authenticator app. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on two-factor'**
+  String get twoFactorTurnOnTitle;
+
+  /// Under the title of the page that asks for the password before turning on two-factor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to continue.'**
+  String get twoFactorPasswordHint;
+
+  /// Title of the page that asks for the password and a current code before setting up a new authenticator app. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace authenticator'**
+  String get twoFactorReplaceTitle;
+
+  /// Under the title of the page that replaces the authenticator app.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password and a code from your current app. The old app stops working once the new one is on.'**
+  String get twoFactorReplaceHint;
+
+  /// Title of the page that turns two-factor off. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off two-factor'**
+  String get twoFactorTurnOffTitle;
+
+  /// Red notice at the top of the page that turns two-factor off.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll sign in with just your password. Your recovery codes will stop working.'**
+  String get twoFactorTurnOffText;
+
+  /// Title of the page that asks for the password and a code before handing out new recovery codes. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'New recovery codes'**
+  String get twoFactorNewCodesTitle;
+
+  /// Under the title of the page that hands out new recovery codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your old codes will stop working as soon as you get new ones.'**
+  String get twoFactorNewCodesText;
+
+  /// Button on the page that asks for the password before setting up an authenticator app. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get twoFactorContinue;
+
+  /// The Continue button while the server checks the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get twoFactorChecking;
+
+  /// The Turn off two-factor button while it waits for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning off…'**
+  String get twoFactorTurningOff;
+
+  /// The Get new recovery codes button while it waits for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting codes…'**
+  String get twoFactorGettingCodes;
+
+  /// Message after two-factor was turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor turned off'**
+  String get twoFactorTurnedOff;
+
+  /// Title of the page that adds Anchor to an authenticator app and takes a code from it. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up authenticator'**
+  String get twoFactorSetupTitle;
+
+  /// Under the title of the page that sets up an authenticator app from Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your authenticator app will show a new code every 30 seconds.'**
+  String get twoFactorSetupText;
+
+  /// Under the title of the page that sets up two-factor while signing in, when the admin requires it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admin requires it to keep using Anchor. It takes about a minute.'**
+  String get twoFactorEnrollText;
+
+  /// On the setup page when the server didn’t hand out a key, next to a Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start the setup.'**
+  String get twoFactorSetupLoadFailed;
+
+  /// Label above the button that opens the authenticator app with the key filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Anchor to your authenticator app'**
+  String get twoFactorAddToApp;
+
+  /// Button that opens the authenticator app on this phone with Anchor’s key filled in. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open authenticator app'**
+  String get twoFactorOpenApp;
+
+  /// Message when no app on the phone took the link.
+  ///
+  /// In en, this message translates to:
+  /// **'No authenticator app opened. Enter the key in your app instead.'**
+  String get twoFactorNoApp;
+
+  /// Label above the key to type into the authenticator app by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Or enter this key in the app'**
+  String get twoFactorOrEnterKey;
+
+  /// Button next to the key, for screen readers. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy key'**
+  String get twoFactorCopyKey;
+
+  /// Message after the key was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Key copied'**
+  String get twoFactorKeyCopied;
+
+  /// Label above the six boxes for the code from the authenticator app.
+  ///
+  /// In en, this message translates to:
+  /// **'Then enter the 6-digit code it shows'**
+  String get twoFactorEnterCode;
+
+  /// Notice on the setup page in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on signs you out on all other devices.'**
+  String get twoFactorSignsOutOthers;
+
+  /// Button at the bottom of the setup page. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get twoFactorTurnOn;
+
+  /// The Turn on button while the server checks the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning on…'**
+  String get twoFactorTurningOn;
+
+  /// Title of the page that shows the recovery codes, once. Short: it is the title in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your recovery codes'**
+  String get twoFactorCodesTitle;
+
+  /// First sentence on the recovery codes page after turning on two-factor. Followed by “We won’t show them again.”
+  ///
+  /// In en, this message translates to:
+  /// **'If you lose your phone, each of these codes lets you in once.'**
+  String get twoFactorCodesIntro;
+
+  /// First sentence on the recovery codes page after getting new ones or replacing the authenticator app, which replaces the codes too. Followed by “We won’t show them again.”
+  ///
+  /// In en, this message translates to:
+  /// **'These replace your old codes. Each one lets you in once.'**
+  String get twoFactorCodesReplaced;
+
+  /// Second sentence on the recovery codes page, in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'We won’t show them again.'**
+  String get twoFactorCodesShownOnce;
+
+  /// Message after the recovery codes were copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes copied'**
+  String get twoFactorCodesCopied;
+
+  /// Button that shares the recovery codes, for example to a password manager or a note. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get twoFactorCodesShare;
+
+  /// Row with a check on the recovery codes page; Done stays off until it is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'I’ve saved these codes somewhere safe'**
+  String get twoFactorCodesSaved;
+
+  /// First line of the shared recovery codes text.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor recovery codes'**
+  String get twoFactorCodesFileTitle;
+
+  /// Second line of the shared recovery codes text.
+  ///
+  /// In en, this message translates to:
+  /// **'Each code works once. Keep them somewhere safe.'**
+  String get twoFactorCodesFileHint;
+
+  /// Shown after signing in with the provider when the provider says the email isn’t verified and an account with that email already exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in provider hasn’t verified this email address, so it can’t sign in to the account that uses it. Verify it there, or sign in with your email and password.'**
+  String get authProviderEmailUnverified;
+
+  /// Shown after signing in with the provider when the account with this email signs in with another account at the provider.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already linked to a different account at your sign-in provider.'**
+  String get authProviderEmailLinkedElsewhere;
 
   /// Title of the delete account page.
   ///
@@ -876,10 +1224,10 @@ abstract class AppLocalizations {
   /// **'Changing…'**
   String get passwordChanging;
 
-  /// Toast after the password was changed.
+  /// Message after the password is changed. Every other signed-in device has to sign in again.
   ///
   /// In en, this message translates to:
-  /// **'Password changed'**
+  /// **'Password changed. Other devices were signed out.'**
   String get passwordChanged;
 
   /// Notice at the top of the change password page while the phone is offline.

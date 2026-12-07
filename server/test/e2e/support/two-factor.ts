@@ -10,7 +10,6 @@ export interface Tokens {
   refresh_token: string;
 }
 
-/** A code that is valid now, and a step later each time it is asked for. */
 export class Authenticator {
   private readonly secret: Buffer;
 
@@ -29,7 +28,6 @@ export class Authenticator {
   }
 }
 
-/** Turns an authenticator on for `actor`; returns what the person would keep. */
 export async function enableTotp(
   ctx: E2EApp,
   actor: Actor,

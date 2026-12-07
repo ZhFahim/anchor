@@ -67,8 +67,11 @@ describe('two-factor when signing in through OIDC', () => {
     vi.useRealTimers();
   });
 
-  /** The provider vouches for `email` with subject `sub`. */
-  const signInAs = (email: string, sub = `sub-${email}`) => {
+  const signInAs = (
+    email: string,
+    sub = `sub-${email}`,
+    emailVerified = true,
+  ) => {
     const client = ctx.get(OidcClientService);
     vi.spyOn(client, 'exchangeCodeForTokens').mockResolvedValue({
       access_token: 'idp-access-token',
@@ -77,11 +80,11 @@ describe('two-factor when signing in through OIDC', () => {
     vi.spyOn(client, 'fetchUserInfo').mockResolvedValue({
       sub,
       email,
+      email_verified: emailVerified,
       name: 'Signed In',
     });
   };
 
-  /** Web: the callback, then the one-time code from its redirect. */
   const webSignIn = async () => {
     ctx.get(OidcStateService).storeState('state-1', 'verifier', '/notes/abc');
     const callback = await request(ctx.http)
@@ -150,8 +153,6 @@ describe('two-factor when signing in through OIDC', () => {
     });
 
     it('still asks for the code once password sign-in is turned off', async () => {
-      // Setting it up is not offered in this mode any more, but a factor
-      // that is already on keeps guarding the account.
       await ctx.prisma.settings.create({
         data: { key: 'oidc_disable_internal_auth', value: 'true' },
       });
@@ -233,6 +234,22 @@ describe('two-factor when signing in through OIDC', () => {
 
     const phone = bodyOf<Tokens>(await phoneSignIn().expect(201));
     expect(phone.refresh_token).toEqual(expect.any(String));
+  });
+
+  it('links an existing account only when the provider verified the email', async () => {
+    signInAs(user.email, `sub-${user.email}`, false);
+
+    const refused = await phoneSignIn().expect(409);
+    expect(bodyOf<Refusal>(refused).code).toBe('OIDC_EMAIL_UNVERIFIED');
+    const stored = await ctx.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { oidcSubject: true },
+    });
+    expect(stored.oidcSubject).toBeNull();
+
+    vi.restoreAllMocks();
+    signInAs(user.email);
+    await phoneSignIn().expect(201);
   });
 
   it('uses the one-time code up even when it led to a challenge', async () => {

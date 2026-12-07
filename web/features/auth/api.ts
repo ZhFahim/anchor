@@ -1,8 +1,8 @@
 import { api } from "@/lib/api/client";
+import { setAccessToken, setRefreshToken } from "./store";
 import type {
   ApiTokenResponse,
   AuthResponse,
-  Capabilities,
   ChangePasswordCredentials,
   LoginCredentials,
   OidcConfig,
@@ -21,7 +21,6 @@ import type {
 } from "./types";
 import { registerOutcome, signInOutcomeOf } from "./utils/two-factor";
 
-/** A sign-in is a session, or a challenge: one more step to take first. */
 export async function login(
   credentials: LoginCredentials,
 ): Promise<SignInOutcome> {
@@ -39,18 +38,14 @@ export async function register(
   return registerOutcome(body);
 }
 
-export async function getCapabilities(): Promise<Capabilities> {
-  return api.get("api/auth/capabilities").json<Capabilities>();
-}
-
 export async function loginWithTwoFactor(
   dto: TwoFactorLoginDto,
 ): Promise<Session> {
   return api.post("api/auth/login/2fa", { json: dto }).json<Session>();
 }
 
-/* Enrolment: a person the policy sends to set up a second step before they
-   have a session. The challenge stands in for the bearer token. */
+/* The setup an admin requires, before the first session: the challenge
+   stands in for the bearer token. */
 
 export async function enrollTotpSetup(challenge: string): Promise<TotpSetup> {
   return api
@@ -67,7 +62,7 @@ export async function enrollTotpEnable(dto: {
     .json<TotpEnabled & { user: User }>();
 }
 
-/* Settings → Security */
+/* Settings › Two-factor authentication */
 
 export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
   return api.get("api/auth/2fa").json<TwoFactorStatus>();
@@ -115,12 +110,17 @@ export async function getRegistrationMode(): Promise<{
     .json<{ mode: RegistrationMode }>();
 }
 
+/** Signs out every other device; this one carries on with new tokens. */
 export async function changePassword(
   credentials: ChangePasswordCredentials,
-): Promise<{ message: string }> {
-  return api
+): Promise<void> {
+  const tokens = await api
     .post("api/auth/change-password", { json: credentials })
-    .json<{ message: string }>();
+    .json<Partial<Tokens>>();
+  if (tokens.access_token && tokens.refresh_token) {
+    setAccessToken(tokens.access_token);
+    setRefreshToken(tokens.refresh_token);
+  }
 }
 
 export async function deleteAccount(password?: string): Promise<void> {
@@ -157,7 +157,6 @@ export async function getOidcConfig(): Promise<OidcConfig> {
   return api.get("api/auth/oidc/config").json<OidcConfig>();
 }
 
-/** Like login(): an account with two-factor gets a challenge, not a session. */
 export async function exchangeOidcCode(code: string): Promise<SignInOutcome> {
   return signInOutcomeOf(() =>
     api.post("api/auth/oidc/exchange", { json: { code } }).json<AuthResponse>(),

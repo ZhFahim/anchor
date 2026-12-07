@@ -30,12 +30,10 @@ export interface Capabilities {
   totp: boolean;
 }
 
-/** Second steps the server offers a person who has to set one up. */
 export interface EnrollMethods {
   totp: boolean;
 }
 
-/** What a sign-in came to: a session, or one more step first. */
 export type SignInOutcome =
   | { kind: "signedIn"; session: Session }
   | { kind: "codeRequired"; challenge: string }
@@ -79,6 +77,8 @@ export interface TwoFactorStatus {
   policy: TwoFactorPolicy;
   /** The policy applies to me and I have no second step yet. */
   required: boolean;
+  /** False while the policy applies to me. */
+  canTurnOff: boolean;
   totp: {
     enabled: boolean;
     enabledAt: string | null;

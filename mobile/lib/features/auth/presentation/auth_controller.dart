@@ -83,8 +83,8 @@ class AuthController extends _$AuthController {
     _signedIn(await ref.read(authRepositoryProvider).login(email, password));
   }
 
-  /// Finishes a sign-in that answered with [TwoFactorRequiredFailure]. Pass
-  /// one of [code] and [recoveryCode]. Throws an [AuthFailure] like [login].
+  /// Pass one of [code] and [recoveryCode]. Throws an [AuthFailure] like
+  /// [login].
   Future<void> loginWithTwoFactor(
     String challenge, {
     String? code,
@@ -99,6 +99,10 @@ class AuthController extends _$AuthController {
             recoveryCode: recoveryCode,
           ),
     );
+  }
+
+  Future<void> completeSignIn(Map<String, dynamic> session) async {
+    _signedIn(await ref.read(authRepositoryProvider).saveSession(session));
   }
 
   /// Returns false when an admin has to approve the account first.

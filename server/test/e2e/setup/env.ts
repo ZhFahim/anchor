@@ -4,7 +4,6 @@ import { inject } from 'vitest';
 // the environment must be complete before any spec file's imports run.
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET ??= 'anchor-e2e-jwt-secret-0123456789';
-// Fixed, so specs can exercise the two-factor paths.
 process.env.TOTP_ENCRYPTION_KEY ??=
   'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=';
 process.env.DATABASE_URL = inject('databaseUrl');

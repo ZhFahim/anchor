@@ -28,7 +28,6 @@ import {
   twoFactorFailure,
 } from "./two-factor";
 
-/** The error a call to the server fails with. */
 async function failed(status: number, body: object): Promise<Error> {
   const client = api.extend({
     baseUrl: "http://anchor.test",
@@ -44,7 +43,6 @@ async function failed(status: number, body: object): Promise<Error> {
 
 const user = { id: "u1", email: "ada@example.com", name: "Ada" };
 
-/** A sign-in call that the server answers with `status` and `body`. */
 const answering = (status: number, body: object) => () =>
   api
     .extend({
@@ -369,14 +367,14 @@ describe("lastUsedLabel", () => {
     expect(
       lastUsedLabel(t, "en", new Date(2026, 10, 15, 23, 0).toISOString(), now),
     ).toBe("Last used yesterday");
-    expect(
-      lastUsedLabel(t, "en", new Date(2026, 10, 13, 9, 0).toISOString(), now),
-    ).toBe("Last used 3 days ago");
   });
 
-  it("gives a date once it is a month back", () => {
+  it("gives the date after that, with the year only in another year", () => {
     expect(
-      lastUsedLabel(t, "en", new Date(2026, 8, 2, 9, 0).toISOString(), now),
-    ).toBe("Last used Sep 2, 2026");
+      lastUsedLabel(t, "en", new Date(2026, 10, 13, 9, 0).toISOString(), now),
+    ).toBe("Last used Nov 13");
+    expect(
+      lastUsedLabel(t, "en", new Date(2025, 11, 30, 9, 0).toISOString(), now),
+    ).toBe("Last used Dec 30, 2025");
   });
 });

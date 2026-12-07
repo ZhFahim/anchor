@@ -41,7 +41,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
 - **Home Screen Widget** - Quick access to your notes from the Android home screen
 - **Admin Panel** - User management, registration control, and system statistics
 - **OIDC Authentication** - Sign in with OpenID Connect providers (Pocket ID, Authelia, Keycloak, etc.)
-- **Two-Factor Sign-In** - Protect accounts with an authenticator app, and let admins require it
+- **Two-Factor Authentication** - Protect accounts with an authenticator app, and let admins require it
 
 ## Screenshots
 
@@ -88,7 +88,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    |----------|----------|---------|-------------|
    | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served |
    | `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
-   | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on authenticator apps. 32 random bytes, base64 (`openssl rand -base64 32`). See [Two-factor sign-in](#two-factor-sign-in) |
+   | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
    | `DATA_DIR` | No | `/data` | Root directory for persisted uploads |
    | `CORS_ORIGINS` | No | (allow all) | Comma-separated allowlist of CORS origins |
    | `PG_HOST` | No | (empty) | External Postgres host (leave empty for embedded) |
@@ -172,8 +172,6 @@ Each GitHub release has these APK files:
 
 <a href="https://apps.apple.com/app/id6829012070"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="80"></a>
 
-Get it on App Store.
-
 ## OIDC Authentication
 
 Anchor supports OpenID Connect (OIDC) authentication for simplified credential management and streamlined multi-user deployments.
@@ -185,7 +183,7 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - OIDC only mode: disable local username/password login
 - Support for public OIDC clients (PKCE, no client secret required)
 - Auto create users on first login (if user signup is not disabled)
-- Auto link existing users by email
+- Auto link existing users by email, when the provider marks the email as verified (`email_verified`)
 
 ### Configuration
 
@@ -235,20 +233,23 @@ Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single s
 
 ## Two-factor sign-in
 
-People who sign in with a password can add a second step, and admins can require it for everyone or for admins only (Admin → Sign-in → Two-factor).
+People who sign in with a password can turn on two-factor authentication in Settings with an authenticator app. Admins can require it for admins or for everyone (Admin → Sign-in → Two-factor).
 
-- **Authenticator app (TOTP)** - needs `TOTP_ENCRYPTION_KEY`. Generate it once with `openssl rand -base64 32` and keep it with your other secrets. Secrets are stored encrypted with it, so **if you lose or change the key, authenticator apps stop working** and an admin has to reset two-factor for those people (Admin → People). Without the key the option is hidden.
-- **Recovery codes** - ten single-use codes are shown once when the authenticator is turned on.
-- **Too many wrong codes** - five wrong codes lock the account's code checks for 10 minutes.
+- It needs `TOTP_ENCRYPTION_KEY`; without it, two-factor is hidden. Keep the key with your other secrets.
+- An admin's requirement applies at the next sign-in.
+- API tokens don't ask for a code and keep working after a password change. Regenerate the token in Settings if it may have leaked.
+- Accounts that only sign in through OIDC rely on the provider's own two-factor.
 
-What it does not cover:
+### If the key is lost or changed
 
-- The policy is checked **when someone signs in**. Sessions that are already open keep working until they expire.
-- Turning on an authenticator or an admin reset signs the person out everywhere. Event streams that were already open can last a little longer (at most one hour, and they carry no note content).
-- **API tokens** and accounts that only sign in through OIDC are not asked for a code. OIDC accounts rely on their provider's own two-factor. An account with a password that also signs in through OIDC is asked for its code there too. An admin reset clears the person's API token.
-- The mobile app asks for the code at sign-in, but setting up an authenticator is done on the web.
-- If the admin policy locks everyone out (for example the key was lost), set it back in the database:
-  `UPDATE "Settings" SET value = 'optional' WHERE key = 'two_factor_policy';`
+People with two-factor on can't sign in until the key is back. An admin can reset two-factor for them (Admin → People). If the admin can't sign in either, turn it off for that account in the database:
+
+```sql
+UPDATE "User" SET "totpSecretEnc" = NULL, "totpPendingSecretEnc" = NULL, "totpEnabledAt" = NULL,
+  "totpLastStep" = NULL, "totpLastUsedAt" = NULL, "twoFactorFailedAttempts" = 0, "twoFactorLockedUntil" = NULL
+  WHERE email = 'admin@example.com';
+DELETE FROM "RecoveryCode" WHERE "userId" = (SELECT id FROM "User" WHERE email = 'admin@example.com');
+```
 
 ## Backup and Restore
 

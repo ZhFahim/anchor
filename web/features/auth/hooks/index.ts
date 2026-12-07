@@ -1,6 +1,5 @@
 export {
   useAuth,
-  useCapabilities,
   useLogin,
   useRegister,
   useRegistrationMode,

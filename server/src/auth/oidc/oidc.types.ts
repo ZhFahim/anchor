@@ -4,6 +4,8 @@
 
 export interface OidcUserClaims {
   email: string;
+  /** The provider's `email_verified`; anything but true counts as no. */
+  emailVerified: boolean;
   name: string;
   subject: string;
   picture?: string;
@@ -36,10 +38,6 @@ export interface OidcAuthResult {
   redirectUrl: string;
 }
 
-/**
- * A provider sign-in that went through, kept behind the one-time code. The
- * session itself is handed out on exchange, after the two-factor check.
- */
 export interface OidcSignIn {
   userId: string;
   redirectUrl: string;

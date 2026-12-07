@@ -8,10 +8,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
+import { SessionService } from './sessions/session.service';
 import { TwoFactorService } from './two-factor/two-factor.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -19,22 +19,16 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserDeletionService } from '../users/user-deletion.service';
 import { UserStatus } from '../generated/prisma/enums';
-import type { Prisma } from '../generated/prisma/client';
 import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { generateApiToken } from './utils/generate-api-token';
-import { lockSessions } from './utils/session-revocation';
 import { deleteFileIfExists } from '../common/utils/file-system.util';
 import { StorageConfig } from '../config/configuration';
 import { PUBLIC_PROFILES_PREFIX } from '../config/storage.constants';
 import {
   API_TOKEN_MAX_GENERATION_RETRIES,
   BCRYPT_SALT_ROUNDS,
-  REFRESH_TOKEN_BYTES,
-  REFRESH_TOKEN_REUSE_WINDOW_MS,
-  REFRESH_TOKEN_VALIDITY_DAYS,
 } from './constants/auth.constants';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
@@ -45,7 +39,7 @@ export class AuthService {
 
   constructor(
     private prisma: PrismaService,
-    private jwtService: JwtService,
+    private sessions: SessionService,
     private settingsService: SettingsService,
     private oidcConfigService: OidcConfigService,
     private userDeletionService: UserDeletionService,
@@ -128,18 +122,11 @@ export class AuthService {
 
     // Only return token if user is active (not pending)
     if (user.status === UserStatus.active) {
-      if (
-        await this.twoFactor.mustEnrollNewUser({
-          isAdmin: user.isAdmin,
-          password: true,
-        })
-      ) {
-        const { challenge, methods } = await this.twoFactor.enrollmentGate(
-          user.id,
-        );
-        return { user, twoFactorSetupRequired: true, challenge, methods };
+      if (await this.twoFactor.mustEnrollOnSignUp(user)) {
+        const enrollment = await this.twoFactor.enrollment(user.id);
+        return { user, twoFactorSetupRequired: true, ...enrollment };
       }
-      const tokens = await this.createTokenPair(user.id, user.email);
+      const tokens = await this.sessions.createTokens(user.id);
       return {
         ...tokens,
         user,
@@ -219,48 +206,10 @@ export class AuthService {
       );
     }
 
-    // Throws when the person still has a second step to take.
-    await this.twoFactor.gateForSignIn(user.id);
+    // Throws when there is a second step to take first.
+    await this.twoFactor.gateSignIn(user.id);
 
-    return this.issueSession(user.id);
-  }
-
-  /** Tokens plus the user, the answer to every completed sign-in. */
-  async issueSession(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        password: true,
-        name: true,
-        profileImage: true,
-        isAdmin: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-    if (!user) {
-      throw coded(
-        new UnauthorizedException('Invalid credentials'),
-        ErrorCode.INVALID_CREDENTIALS,
-      );
-    }
-    if (user.status === UserStatus.pending) {
-      throw coded(
-        new ForbiddenException(
-          'Account pending approval. Please wait for an administrator to approve your account.',
-        ),
-        ErrorCode.ACCOUNT_PENDING,
-      );
-    }
-    const { password, ...userWithoutPassword } = user;
-    const tokens = await this.createTokenPair(user.id, user.email);
-    return {
-      ...tokens,
-      user: { ...userWithoutPassword, hasPassword: !!password },
-    };
+    return this.sessions.signIn(user.id);
   }
 
   async getMe<T extends { id: string }>(user: T) {
@@ -269,107 +218,6 @@ export class AuthService {
       select: { password: true },
     });
     return { ...user, hasPassword: !!row?.password };
-  }
-
-  /**
-   * Swaps a refresh token for a new pair. The check and the new pair happen
-   * under the user row's lock, which a sign-out everywhere also takes, so the
-   * two can't interleave: either this refresh finishes first and the sign-out
-   * deletes and outdates what it handed out, or the sign-out finishes first
-   * and this refresh finds the token gone.
-   */
-  async refreshTokens(
-    refreshToken: string,
-  ): Promise<{ access_token: string; refresh_token: string }> {
-    const invalid = () =>
-      coded(
-        new UnauthorizedException('Invalid refresh token'),
-        ErrorCode.REFRESH_TOKEN_INVALID,
-      );
-
-    const owner = await this.prisma.refreshToken.findUnique({
-      where: { token: refreshToken },
-      select: { userId: true },
-    });
-    if (!owner) throw invalid();
-
-    const outcome = await this.prisma.$transaction(async (tx) => {
-      const sessions = await lockSessions(tx, owner.userId);
-      // Read again under the lock: a sign-out may have deleted it meanwhile.
-      const storedToken = await tx.refreshToken.findUnique({
-        where: { token: refreshToken },
-        include: { user: true },
-      });
-      if (!sessions || !storedToken) return { refused: 'invalid' } as const;
-
-      if (storedToken.expiresAt < new Date()) {
-        return { refused: 'expired', id: storedToken.id } as const;
-      }
-
-      // Normally deleted by the sign-out already; this holds even if not.
-      if (
-        sessions.sessionsRevokedAt &&
-        storedToken.createdAt < sessions.sessionsRevokedAt
-      ) {
-        return { refused: 'revoked', id: storedToken.id } as const;
-      }
-
-      if (storedToken.user.status === UserStatus.pending) {
-        return { refused: 'pending' } as const;
-      }
-
-      const tokens = await this.createTokenPair(
-        storedToken.user.id,
-        storedToken.user.email,
-        tx,
-      );
-
-      // Keep the old token working for the reuse window.
-      const reuseUntil = new Date(Date.now() + REFRESH_TOKEN_REUSE_WINDOW_MS);
-      await tx.refreshToken.updateMany({
-        where: { id: storedToken.id, expiresAt: { gt: reuseUntil } },
-        data: { expiresAt: reuseUntil },
-      });
-
-      return { refused: null, tokens } as const;
-    });
-
-    if (outcome.refused === null) return outcome.tokens;
-
-    switch (outcome.refused) {
-      case 'expired':
-        // deleteMany: a concurrent refresh may have already consumed the row.
-        await this.prisma.refreshToken.deleteMany({
-          where: { id: outcome.id },
-        });
-        throw coded(
-          new UnauthorizedException('Refresh token has expired'),
-          ErrorCode.REFRESH_TOKEN_EXPIRED,
-        );
-      case 'revoked':
-        await this.prisma.refreshToken.deleteMany({
-          where: { id: outcome.id },
-        });
-        throw invalid();
-      case 'pending':
-        throw coded(
-          new UnauthorizedException('Account pending approval'),
-          ErrorCode.ACCOUNT_PENDING,
-        );
-      default:
-        throw invalid();
-    }
-  }
-
-  async revokeRefreshToken(refreshToken?: string): Promise<void> {
-    if (!refreshToken) return;
-    try {
-      await this.prisma.refreshToken.deleteMany({
-        where: { token: refreshToken },
-      });
-    } catch {
-      // Silently ignore - don't leak whether token existed
-    }
   }
 
   async getApiToken(userId: string) {
@@ -509,12 +357,15 @@ export class AuthService {
       BCRYPT_SALT_ROUNDS,
     );
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { password: hashedPassword },
+    await this.prisma.$transaction(async (tx) => {
+      await this.sessions.endAll(tx, userId);
+      await tx.user.update({
+        where: { id: userId },
+        data: { password: hashedPassword },
+      });
     });
-
-    return { message: 'Password changed successfully' };
+    const tokens = await this.sessions.createTokens(userId);
+    return { message: 'Password changed successfully', ...tokens };
   }
 
   async deleteAccount(userId: string, password?: string) {
@@ -720,11 +571,6 @@ export class AuthService {
     await deleteFileIfExists(fullPath, this.logger);
   }
 
-  // Generate a secure random refresh token
-  private generateRefreshTokenString(): string {
-    return crypto.randomBytes(REFRESH_TOKEN_BYTES).toString('hex');
-  }
-
   private async generateUniqueApiToken(): Promise<string> {
     // Retry a few times to avoid edge-case collisions on the unique column.
     for (let i = 0; i < API_TOKEN_MAX_GENERATION_RETRIES; i++) {
@@ -745,58 +591,5 @@ export class AuthService {
       ),
       ErrorCode.API_TOKEN_FAILED,
     );
-  }
-
-  /**
-   * Create access and refresh token pair for a user.
-   * Used by login, register, refresh and OIDC flows. It runs under the user
-   * row's lock (see refreshTokens), inside `tx` when given.
-   */
-  async createTokenPair(
-    userId: string,
-    email: string,
-    tx?: Prisma.TransactionClient,
-  ): Promise<{ access_token: string; refresh_token: string }> {
-    if (!tx) {
-      return this.prisma.$transaction((inner) =>
-        this.createTokenPair(userId, email, inner),
-      );
-    }
-
-    const sessions = await lockSessions(tx, userId);
-    if (!sessions) {
-      throw coded(
-        new UnauthorizedException('User not found'),
-        ErrorCode.USER_NOT_FOUND,
-      );
-    }
-
-    // Generate access token (short-lived), tied to the current sessions.
-    const accessToken = this.jwtService.sign({
-      email,
-      sub: userId,
-      sv: sessions.sessionVersion,
-    });
-
-    // Generate refresh token (long-lived)
-    const refreshTokenString = this.generateRefreshTokenString();
-    const createdAt = new Date();
-    const expiresAt = new Date(createdAt);
-    expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_VALIDITY_DAYS);
-
-    // Stamped here, on the same clock as sessionsRevokedAt.
-    await tx.refreshToken.create({
-      data: {
-        token: refreshTokenString,
-        userId,
-        expiresAt,
-        createdAt,
-      },
-    });
-
-    return {
-      access_token: accessToken,
-      refresh_token: refreshTokenString,
-    };
   }
 }

@@ -8,9 +8,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { User } from 'src/generated/prisma/client';
-import { AuthService } from '../auth.service';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { JwtAuthGuard } from '../jwt-auth.guard';
+import { SessionService } from '../sessions/session.service';
 import {
   ChallengeDto,
   DisableTotpDto,
@@ -20,96 +20,96 @@ import {
   RegenerateRecoveryCodesDto,
   SetupTotpDto,
 } from './dto/two-factor.dto';
-import { challengeExpired } from './challenge.service';
+import { TotpService } from './totp.service';
+import { TwoFactorPolicyService } from './two-factor-policy.service';
 import { TwoFactorService } from './two-factor.service';
 
 @Controller('api/auth')
 export class TwoFactorController {
   constructor(
-    private readonly authService: AuthService,
     private readonly twoFactor: TwoFactorService,
+    private readonly totp: TotpService,
+    private readonly policy: TwoFactorPolicyService,
+    private readonly sessions: SessionService,
   ) {}
 
   @Get('capabilities')
   capabilities() {
-    return this.twoFactor.getCapabilities();
+    return this.policy.capabilities();
   }
 
-  // ---- sign-in -----------------------------------------------------------
+  // Signing in: the code step after the password or the provider.
 
   @HttpCode(HttpStatus.OK)
   @Post('login/2fa')
-  async loginTwoFactor(@Body() dto: LoginTwoFactorDto) {
-    const userId = await this.twoFactor.completeLoginChallenge(dto.challenge, {
+  async signInWithCode(@Body() dto: LoginTwoFactorDto) {
+    const userId = await this.twoFactor.completeSignIn(dto.challenge, {
       code: dto.code,
       recoveryCode: dto.recoveryCode,
     });
-    return this.authService.issueSession(userId);
+    return this.sessions.signIn(userId);
   }
 
-  // ---- enrollment gate (authenticated by the enroll challenge) -----------
+  // The enrollment gate, where the enroll challenge stands in for a session.
 
   @HttpCode(HttpStatus.OK)
   @Post('enroll/totp/setup')
-  async enrollTotpSetup(@Body() dto: ChallengeDto) {
-    const { userId } = await this.twoFactor.userForEnrollment(dto.challenge);
-    return this.twoFactor.setupTotpForEnrollment(userId);
+  async enrollSetup(@Body() dto: ChallengeDto) {
+    const { userId } = await this.twoFactor.enrollingUser(dto.challenge);
+    return this.totp.setupForEnrollment(userId);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('enroll/totp/enable')
-  async enrollTotpEnable(@Body() dto: EnrollEnableDto) {
-    const { challenge, userId } = await this.twoFactor.userForEnrollment(
-      dto.challenge,
-    );
-    const recoveryCodes = await this.twoFactor.enableTotp(userId, dto.code);
-    if (!(await this.twoFactor.consumeEnrollment(userId, challenge.id))) {
-      throw challengeExpired();
-    }
-    return { recoveryCodes, ...(await this.authService.issueSession(userId)) };
+  async enrollEnable(@Body() dto: EnrollEnableDto) {
+    const { userId } = await this.twoFactor.enrollingUser(dto.challenge);
+    const recoveryCodes = await this.totp.enable(userId, dto.code);
+    return { recoveryCodes, ...(await this.sessions.signIn(userId)) };
   }
 
-  // ---- settings (signed in) ----------------------------------------------
+  // Settings, with a session.
 
   @UseGuards(JwtAuthGuard)
   @Get('2fa')
   status(@CurrentUser() user: User) {
-    return this.twoFactor.getStatus(user.id);
+    return this.twoFactor.status(user.id);
   }
 
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('2fa/setup')
   setup(@CurrentUser() user: User, @Body() dto: SetupTotpDto) {
-    return this.twoFactor.setupTotp(user.id, dto);
+    return this.totp.setup(user.id, dto);
   }
 
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('2fa/enable')
   async enable(@CurrentUser() user: User, @Body() dto: EnableTotpDto) {
-    const recoveryCodes = await this.twoFactor.enableTotp(user.id, dto.code);
-    const tokens = await this.authService.createTokenPair(user.id, user.email);
-    return { recoveryCodes, ...tokens };
+    const recoveryCodes = await this.totp.enable(user.id, dto.code);
+    return {
+      recoveryCodes,
+      ...(await this.sessions.createTokens(user.id)),
+    };
   }
 
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('2fa/disable')
   async disable(@CurrentUser() user: User, @Body() dto: DisableTotpDto) {
-    await this.twoFactor.disableTotp(user.id, dto);
+    await this.totp.disable(user.id, dto);
     return { message: 'Two-factor turned off' };
   }
 
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('2fa/recovery-codes')
-  async recoveryCodes(
+  async regenerateRecoveryCodes(
     @CurrentUser() user: User,
     @Body() dto: RegenerateRecoveryCodesDto,
   ) {
     return {
-      recoveryCodes: await this.twoFactor.regenerateRecoveryCodes(user.id, dto),
+      recoveryCodes: await this.totp.regenerateRecoveryCodes(user.id, dto),
     };
   }
 }

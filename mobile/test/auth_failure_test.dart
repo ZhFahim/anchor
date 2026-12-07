@@ -396,7 +396,7 @@ void main() {
       expect(expired, isA<ChallengeExpiredFailure>());
       expect(
         authErrorMessageOf(expired, _english).text,
-        'Your sign-in timed out. Enter your email and password again.',
+        'That sign-in took too long. Sign in again.',
       );
     });
 
@@ -423,6 +423,26 @@ void main() {
       expect(
         authErrorMessageOf(failure, _english).text,
         _english.authTwoFactorUnavailable,
+      );
+    });
+
+    test('a refusal to turn it off and an ended setup say why', () async {
+      final kept = await verify(403, {
+        'message': 'Two-factor is required by your admin',
+        'code': 'TWO_FACTOR_REQUIRED_BY_ADMIN',
+      });
+      final ended = await verify(400, {
+        'message': 'Start the setup first',
+        'code': 'TWO_FACTOR_SETUP_NOT_STARTED',
+      });
+
+      expect(
+        authErrorMessageOf(kept, _english).text,
+        'Your admin requires two-factor, so it has to stay on.',
+      );
+      expect(
+        authErrorMessageOf(ended, _english).text,
+        'That setup ended. Start it again.',
       );
     });
 

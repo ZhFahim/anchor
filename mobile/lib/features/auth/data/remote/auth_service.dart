@@ -27,7 +27,6 @@ class AuthService {
     ),
   );
 
-  /// Signs in with the code of the challenge a login answered with.
   Future<Map<String, dynamic>> loginWithTwoFactor(
     String challenge, {
     String? code,
@@ -56,17 +55,16 @@ class AuthService {
     ),
   );
 
-  Future<void> changePassword(
+  /// The answer carries new tokens: every other session has ended.
+  Future<Map<String, dynamic>> changePassword(
     String currentPassword,
     String newPassword,
-  ) async {
-    await _send<Object?>(
-      () => _dio.post(
-        '/api/auth/change-password',
-        data: {'currentPassword': currentPassword, 'newPassword': newPassword},
-      ),
-    );
-  }
+  ) => _send(
+    () => _dio.post(
+      '/api/auth/change-password',
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    ),
+  );
 
   Future<void> deleteAccount(String? password) async {
     await _send<Object?>(

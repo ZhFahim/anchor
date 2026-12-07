@@ -18,9 +18,13 @@ import { OidcConfigService } from './oidc/oidc-config.service';
 import { OidcClientService } from './oidc/oidc-client.service';
 import { OidcStateService } from './oidc/oidc-state.service';
 import { OidcUserService } from './oidc/oidc-user.service';
+import { SessionService } from './sessions/session.service';
 import { ChallengeService } from './two-factor/challenge.service';
+import { TotpService } from './two-factor/totp.service';
+import { TwoFactorCodeService } from './two-factor/two-factor-code.service';
 import { TwoFactorController } from './two-factor/two-factor.controller';
 import { TwoFactorCryptoService } from './two-factor/two-factor-crypto.service';
+import { TwoFactorPolicyService } from './two-factor/two-factor-policy.service';
 import { TwoFactorService } from './two-factor/two-factor.service';
 
 @Module({
@@ -49,8 +53,12 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     OidcClientService,
     OidcStateService,
     OidcUserService,
+    SessionService,
     ChallengeService,
     TwoFactorCryptoService,
+    TwoFactorPolicyService,
+    TwoFactorCodeService,
+    TotpService,
     TwoFactorService,
   ],
   exports: [
@@ -59,6 +67,8 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     JwtModule,
     TokenResolverService,
     AuthGuard,
+    SessionService,
+    TwoFactorPolicyService,
     TwoFactorService,
   ],
 })

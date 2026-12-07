@@ -14,13 +14,14 @@ import '../../../core/widgets/form_submit.dart';
 import '../../../core/widgets/page_heading.dart';
 import '../../../l10n/l10n.dart';
 import '../../server/presentation/server_link.dart';
+import '../../two_factor/domain/two_factor.dart';
 import '../domain/auth_failure.dart';
 import '../domain/registration_mode.dart';
 import 'auth_controller.dart';
 import 'auth_error_message.dart';
 import 'oidc_config_provider.dart';
 import 'registration_mode_provider.dart';
-import 'two_factor_screen.dart';
+import 'two_factor_code_screen.dart';
 import 'widgets/auth_widgets.dart';
 
 enum _SignInMethod { password, provider }
@@ -57,9 +58,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
           email: viaProvider ? null : _email.text.trim(),
         );
         return;
-      case TwoFactorSetupRequiredFailure():
+      case TwoFactorSetupRequiredFailure(:final challenge):
         _password.clear();
-        context.push(AppRoutes.twoFactorSetup);
+        _setUpTwoFactor(challenge, viaProvider: viaProvider);
         return;
     }
     final errorMessage = authErrorMessageOf(error, context.l10n);
@@ -70,12 +71,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
     }
   }
 
-  /// The password was right and the account has a second step. When that
-  /// can't finish the sign-in starts over here, with the reason.
+  Future<void> _setUpTwoFactor(
+    String challenge, {
+    required bool viaProvider,
+  }) async {
+    final ended = await context.push<AuthFailure>(
+      AppRoutes.twoFactorEnroll,
+      extra: EnrollTwoFactor(challenge),
+    );
+    if (ended != null && mounted) _failed(ended, viaProvider: viaProvider);
+  }
+
   Future<void> _continueWithCode(String challenge, {String? email}) async {
     _password.clear();
     final ended = await context.push<AuthFailure>(
-      AppRoutes.twoFactor,
+      AppRoutes.twoFactorCode,
       extra: TwoFactorChallenge(email: email, challenge: challenge),
     );
     if (ended != null && mounted) _failed(ended, viaProvider: email == null);
@@ -98,6 +108,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
           .login(_email.text.trim(), _password.text),
       tag: _SignInMethod.password,
       onSuccess: Haptics.success,
+      isNextStep: isTwoFactorStep,
       onFailure: _failed,
     );
   }
@@ -105,6 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
   Future<void> _signInWithProvider() => submit(
     () => ref.read(authControllerProvider.notifier).loginWithOidc(),
     tag: _SignInMethod.provider,
+    isNextStep: isTwoFactorStep,
     onFailure: (error) => _failed(error, viaProvider: true),
   );
 

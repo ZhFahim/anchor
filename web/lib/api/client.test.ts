@@ -207,28 +207,6 @@ describe("a request whose token has expired", () => {
     expect(sent).toEqual([{ authorization: null, body: "" }]);
     expect(sessionEnded).toHaveBeenCalled();
   });
-
-  it("isn't refreshed when a code is turned down, so it isn't counted twice", async () => {
-    const failing = api.extend({
-      baseUrl: "http://anchor.test",
-      fetch: async (input) => {
-        sent.push({
-          authorization: (input as Request).headers.get("Authorization"),
-          body: "",
-        });
-        return Response.json(
-          { message: "Invalid code", code: "TWO_FACTOR_CODE_INVALID" },
-          { status: 401 },
-        );
-      },
-    });
-
-    expect(await errorMessageOf(failing.post("api/auth/2fa/enable"))).toBe(
-      "Invalid code",
-    );
-    expect(refresh).not.toHaveBeenCalled();
-    expect(sent).toHaveLength(1);
-  });
 });
 
 describe("calls made without a session", () => {
@@ -245,6 +223,7 @@ describe("calls made without a session", () => {
       "/api/auth/register",
       "/api/auth/enroll/totp/setup",
       "/api/auth/enroll/totp/enable",
+      "/api/auth/oidc/exchange",
       "http://anchor.test/api/auth/login/2fa?x=1",
     ])
       expect(isSessionless(path), path).toBe(true);

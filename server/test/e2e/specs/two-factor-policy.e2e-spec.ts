@@ -22,7 +22,7 @@ import {
 } from '../support';
 
 interface Gate {
-  twoFactorSetupRequired: true;
+  twoFactorSetupRequired?: true;
   challenge: string;
   methods: { totp: boolean };
   message: string;
@@ -56,7 +56,6 @@ describe('requiring two-factor', () => {
   const setPolicy = (actor: Actor, policy: string) =>
     actor.http.patch('/api/admin/settings/two-factor').send({ policy });
 
-  /** The admin turns their own on first, as the server insists. */
   const requireFor = async (policy: 'admins' | 'everyone') => {
     const { authenticator } = await enableTotp(ctx, admin);
     await setPolicy(admin, policy).expect(200);
@@ -71,7 +70,6 @@ describe('requiring two-factor', () => {
 
       expect(bodyOf(res)).toEqual({
         policy: 'optional',
-        isLocked: false,
         available: { totp: true },
         coverage: { covered: 0, total: 2 },
       });
@@ -133,7 +131,6 @@ describe('requiring two-factor', () => {
 
       const gate = bodyOf<Gate>(res);
       expect(gate).toMatchObject({
-        twoFactorSetupRequired: true,
         message: 'Two-factor setup required',
         code: 'TWO_FACTOR_SETUP_REQUIRED',
         methods: { totp: true },
@@ -144,10 +141,7 @@ describe('requiring two-factor', () => {
 
     it('still asks the enrolled admin for a code, not for setup', async () => {
       const res = await passwordLogin(ctx, admin.email).expect(401);
-      expect(bodyOf(res)).toMatchObject({
-        twoFactorRequired: true,
-        code: 'TWO_FACTOR_REQUIRED',
-      });
+      expect(bodyOf(res)).toMatchObject({ code: 'TWO_FACTOR_REQUIRED' });
     });
 
     it('lets the person set up an authenticator from the gate and signs them in', async () => {
@@ -177,7 +171,6 @@ describe('requiring two-factor', () => {
         .get('/api/auth/me')
         .set('Authorization', `Bearer ${done.access_token}`)
         .expect(200);
-      // Next time it is a normal two-factor sign-in.
       await passwordLogin(ctx, user.email).expect(401);
     });
 
@@ -211,7 +204,6 @@ describe('requiring two-factor', () => {
       const { challenge } = bodyOf<Gate>(
         await passwordLogin(ctx, user.email).expect(403),
       );
-      // It is not a sign-in challenge.
       await request(ctx.http)
         .post('/api/auth/login/2fa')
         .send({ challenge, code: '123456' })
@@ -226,6 +218,70 @@ describe('requiring two-factor', () => {
       await request(ctx.http)
         .post('/api/auth/enroll/totp/enable')
         .send({ challenge, code: new Authenticator(secret).current() })
+        .expect(200);
+
+      await request(ctx.http)
+        .post('/api/auth/enroll/totp/setup')
+        .send({ challenge })
+        .expect(401);
+    });
+
+    it('gives the codes to one of two sends of the same code', async () => {
+      const { challenge } = bodyOf<Gate>(
+        await passwordLogin(ctx, user.email).expect(403),
+      );
+      const { secret } = bodyOf<{ secret: string }>(
+        await request(ctx.http)
+          .post('/api/auth/enroll/totp/setup')
+          .send({ challenge })
+          .expect(200),
+      );
+      const code = new Authenticator(secret).current();
+      const send = () =>
+        request(ctx.http)
+          .post('/api/auth/enroll/totp/enable')
+          .send({ challenge, code });
+
+      const answers = await Promise.all([send(), send()]);
+
+      const won = answers.filter((res) => res.status === 200);
+      expect(won).toHaveLength(1);
+      expect(
+        bodyOf<{ recoveryCodes: string[] }>(won[0]).recoveryCodes,
+      ).toHaveLength(10);
+    });
+
+    it('ends a setup still in progress when the password is reset', async () => {
+      const { challenge } = bodyOf<Gate>(
+        await passwordLogin(ctx, user.email).expect(403),
+      );
+
+      await admin.http
+        .post(`/api/admin/users/${user.id}/reset-password`)
+        .send({ newPassword: 'another-password-123' })
+        .expect(201);
+
+      const res = await request(ctx.http)
+        .post('/api/auth/enroll/totp/setup')
+        .send({ challenge })
+        .expect(401);
+      expect(bodyOf(res)).toMatchObject({
+        code: 'TWO_FACTOR_CHALLENGE_EXPIRED',
+      });
+    });
+
+    it('ends a setup still in progress when the password is changed', async () => {
+      const { challenge } = bodyOf<Gate>(
+        await passwordLogin(ctx, user.email).expect(403),
+      );
+
+      // `user` still has the session from before the policy.
+      await user.http
+        .post('/api/auth/change-password')
+        .send({
+          currentPassword: 'password-123',
+          newPassword: 'another-password-123',
+        })
         .expect(200);
 
       await request(ctx.http)
@@ -268,10 +324,16 @@ describe('requiring two-factor', () => {
     it('leaves a session that is already open alone, but marks it as required', async () => {
       // `user` signed in before the policy existed.
       await user.http.get('/api/auth/me').expect(200);
-      const status = bodyOf<{ required: boolean; policy: string }>(
-        await user.http.get('/api/auth/2fa').expect(200),
-      );
-      expect(status).toMatchObject({ required: true, policy: 'everyone' });
+      const status = bodyOf<{
+        required: boolean;
+        canTurnOff: boolean;
+        policy: string;
+      }>(await user.http.get('/api/auth/2fa').expect(200));
+      expect(status).toMatchObject({
+        required: true,
+        canTurnOff: false,
+        policy: 'everyone',
+      });
     });
 
     it('keeps people from switching their last factor off', async () => {
@@ -292,6 +354,20 @@ describe('requiring two-factor', () => {
       expect(status.totp.enabled).toBe(true);
     });
 
+    it('turns down switching off before a recovery code is used', async () => {
+      const { recoveryCodes } = await enableTotp(ctx, user);
+
+      await user.http
+        .post('/api/auth/2fa/disable')
+        .send({ password: 'password-123', recoveryCode: recoveryCodes[0] })
+        .expect(403);
+
+      const status = bodyOf<{ totp: { recoveryCodesRemaining: number } }>(
+        await user.http.get('/api/auth/2fa'),
+      );
+      expect(status.totp.recoveryCodesRemaining).toBe(10);
+    });
+
     it('lets an admin reset someone back to the gate', async () => {
       await enableTotp(ctx, user);
       await passwordLogin(ctx, user.email).expect(401);
@@ -301,7 +377,9 @@ describe('requiring two-factor', () => {
         .expect(200);
 
       const res = await passwordLogin(ctx, user.email).expect(403);
-      expect(bodyOf(res)).toMatchObject({ twoFactorSetupRequired: true });
+      expect(bodyOf(res)).toMatchObject({
+        code: 'TWO_FACTOR_SETUP_REQUIRED',
+      });
     });
   });
 
@@ -312,10 +390,10 @@ describe('requiring two-factor', () => {
 
     it('leaves everybody else alone', async () => {
       await passwordLogin(ctx, user.email).expect(200);
-      const status = bodyOf<{ required: boolean }>(
+      const status = bodyOf<{ required: boolean; canTurnOff: boolean }>(
         await user.http.get('/api/auth/2fa'),
       );
-      expect(status.required).toBe(false);
+      expect(status).toMatchObject({ required: false, canTurnOff: true });
     });
 
     it('holds a second admin at the gate', async () => {
@@ -325,7 +403,9 @@ describe('requiring two-factor', () => {
       });
 
       const res = await passwordLogin(ctx, user.email).expect(403);
-      expect(bodyOf(res)).toMatchObject({ twoFactorSetupRequired: true });
+      expect(bodyOf(res)).toMatchObject({
+        code: 'TWO_FACTOR_SETUP_REQUIRED',
+      });
     });
   });
 
@@ -337,7 +417,11 @@ describe('requiring two-factor', () => {
       });
       const token = ctx.get(JwtService).sign({ email: sso.email, sub: sso.id });
 
-      const status = bodyOf<{ required: boolean; policy: string }>(
+      const status = bodyOf<{
+        required: boolean;
+        canTurnOff: boolean;
+        policy: string;
+      }>(
         await request(ctx.http)
           .get('/api/auth/2fa')
           .set('Authorization', `Bearer ${token}`)

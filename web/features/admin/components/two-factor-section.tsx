@@ -1,21 +1,25 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HTTPError } from "ky";
+import { Shield, ShieldUser, Users } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LoadFailedRow } from "@/components/ui/empty-state";
-import { FormAlert } from "@/components/ui/field";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { linkButtonClass } from "@/features/auth/components/auth-parts";
+import { useAuthStore } from "@/features/auth/store";
 import { providerValues } from "@/features/auth/utils/sign-in-error";
 import {
   SaveStatus,
   SectionHeader,
   useSaveStatus,
 } from "@/features/settings/components/settings-blocks";
+import {
+  twoFactorKeys,
+  useTwoFactor,
+} from "@/features/settings/hooks/use-two-factor";
 import { errorCodeOf } from "@/lib/api/error-code";
 import { useRetry } from "@/lib/hooks/use-retry";
 import {
@@ -29,25 +33,22 @@ import { cardClass, LockNote } from "./admin-parts";
 
 function Coverage({
   settings,
-  providerName,
+  provider,
 }: {
   settings: TwoFactorSettings;
-  providerName: string | undefined;
+  /** Set when people can also sign in with a provider. */
+  provider: { name: string | undefined } | null;
 }) {
   const t = useTranslations();
   const { covered, total } = settings.coverage;
-  const required = settings.policy !== "optional";
-  const percent = total ? Math.round((covered / total) * 100) : 0;
   const missing = total - covered;
   return (
     <div className={`${cardClass} grid gap-3 p-4`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <b className="font-semibold text-ui">
-          {required
-            ? t("adminTwoFactorCovered", { covered, total })
-            : t("adminTwoFactorTurnedOn", { covered, total })}
+          {t("adminTwoFactorTurnedOn", { covered, total })}
         </b>
-        {required && missing > 0 && (
+        {settings.policy !== "optional" && missing > 0 && (
           <span className="text-meta text-muted-foreground">
             {t("adminTwoFactorMissing", { count: missing })}
           </span>
@@ -63,12 +64,14 @@ function Coverage({
       >
         <div
           className="h-full rounded-pill bg-added transition-[width] duration-(--duration-move)"
-          style={{ width: `${percent}%` }}
+          style={{ width: `${total ? (covered / total) * 100 : 0}%` }}
         />
       </div>
-      <LockNote>
-        {t("adminTwoFactorProviderNote", providerValues(providerName))}
-      </LockNote>
+      {provider && (
+        <p className="m-0 text-meta text-muted-foreground">
+          {t("adminTwoFactorProviderNote", providerValues(provider.name))}
+        </p>
+      )}
     </div>
   );
 }
@@ -79,59 +82,72 @@ export function TwoFactorSection() {
   const settingsQuery = useQuery({
     queryKey: adminKeys.twoFactor,
     queryFn: getTwoFactorSettings,
+    refetchOnMount: "always",
   });
   const retry = useRetry(settingsQuery.refetch);
   const oidc = useQuery({ queryKey: adminKeys.oidc, queryFn: getOidcSettings });
+  const me = useAuthStore((state) => state.user);
+  const own = useTwoFactor().status.data;
   const [saveState, setSaveState] = useSaveStatus();
   const settings = settingsQuery.data;
 
   const save = useMutation({
     mutationFn: (policy: TwoFactorPolicy) => updateTwoFactorPolicy(policy),
+    onMutate: (policy) => {
+      const before = queryClient.getQueryData(adminKeys.twoFactor);
+      queryClient.setQueryData(
+        adminKeys.twoFactor,
+        (prev: TwoFactorSettings | undefined) =>
+          prev ? { ...prev, policy } : prev,
+      );
+      return { before };
+    },
     onSuccess: (next) => {
       queryClient.setQueryData(adminKeys.twoFactor, next);
+      void queryClient.invalidateQueries({ queryKey: adminKeys.users });
+      void queryClient.invalidateQueries({ queryKey: twoFactorKeys.status });
       setSaveState("saved");
     },
-    onError: (error, policy) => {
-      // A refusal (409) says why; show it where the choice is.
-      if (error instanceof HTTPError && error.response.status === 409) return;
+    onError: (error, policy, context) => {
+      queryClient.setQueryData(adminKeys.twoFactor, context?.before);
+      if (errorCodeOf(error) === "TWO_FACTOR_OWN_SETUP_FIRST") {
+        toast.error(t("adminTwoFactorOwnFirst"));
+        void queryClient.invalidateQueries({ queryKey: twoFactorKeys.status });
+        return;
+      }
       toast.error(t("adminTwoFactorSaveFailed"), {
         retry: () => save.mutate(policy),
       });
     },
   });
-  const conflict =
-    save.error instanceof HTTPError && save.error.response.status === 409
-      ? errorCodeOf(save.error)
-      : null;
 
-  const unavailable = !!settings && !settings.available.totp;
-  const locked = !!settings?.isLocked;
-  const choose = (policy: TwoFactorPolicy) => {
-    if (policy === settings?.policy && !save.isPending) return;
-    save.mutate(policy);
-  };
+  const isUnavailable = !!settings && !settings.available.totp;
+  const mustSetUpFirst =
+    !!me?.hasPassword && !!own && !own.totp.enabled && !isUnavailable;
+  const isOwnUnknown = !!me?.hasPassword && !own;
+  const cannotRequire = isUnavailable || mustSetUpFirst || isOwnUnknown;
 
   return (
     <section className="grid gap-2.5">
       <SectionHeader
-        title={
-          <>
-            {t("settingsTwoFactor")}
-            <span className="rounded-pill bg-warn px-1.5 py-px font-bold text-[10px] text-warn-foreground uppercase tracking-[.04em]">
-              {t("settingsNewBadge")}
-            </span>
-          </>
-        }
+        title={t("settingsTwoFactor")}
         description={t("adminTwoFactorHelp")}
         saved={<SaveStatus state={saveState} />}
       />
-      {locked && <LockNote>{t("adminTwoFactorLocked")}</LockNote>}
-      {unavailable && (
+      {isUnavailable && (
         <LockNote>
           {t.rich("adminTwoFactorUnavailable", {
             setting: "TOTP_ENCRYPTION_KEY",
             code: (chunks) => <code>{chunks}</code>,
           })}
+        </LockNote>
+      )}
+      {mustSetUpFirst && settings?.policy === "optional" && (
+        <LockNote>
+          {t("adminTwoFactorOwnFirst")}{" "}
+          <Link href="/settings#set-two-factor" className={linkButtonClass}>
+            {t("adminTwoFactorOpenSettings")}
+          </Link>
         </LockNote>
       )}
       {(settingsQuery.isError && !settings) || retry.isRetrying ? (
@@ -141,63 +157,45 @@ export function TwoFactorSection() {
           isRetrying={retry.isRetrying}
         />
       ) : !settings ? (
-        <Skeleton className="h-52 w-full rounded-xl" />
+        <Skeleton className="h-22 w-full rounded-xl" />
       ) : (
         <>
           <RadioCards
             aria-label={t("adminTwoFactorWho")}
-            value={
-              save.isPending && save.variables
-                ? save.variables
-                : settings.policy
-            }
-            onValueChange={choose}
-            className="grid-cols-1"
+            value={settings.policy}
+            onValueChange={(policy) => save.mutate(policy)}
+            className="grid-cols-3 max-md:grid-cols-1"
             options={[
               {
                 value: "optional",
                 label: t("adminTwoFactorOptional"),
+                icon: <Shield />,
                 description: t("adminTwoFactorOptionalHelp"),
-                disabled: locked,
               },
               {
                 value: "admins",
                 label: t("adminTwoFactorAdmins"),
+                icon: <ShieldUser />,
                 description: t("adminTwoFactorAdminsHelp"),
-                disabled: locked || unavailable,
+                disabled: cannotRequire,
               },
               {
                 value: "everyone",
                 label: t("adminTwoFactorEveryone"),
+                icon: <Users />,
                 description: t("adminTwoFactorEveryoneHelp"),
-                disabled: locked || unavailable,
+                disabled: cannotRequire,
               },
             ]}
           />
-          {conflict && (
-            <FormAlert
-              action={
-                conflict === "TWO_FACTOR_OWN_SETUP_FIRST" ? (
-                  <Link
-                    href="/settings"
-                    className={`${linkButtonClass} whitespace-nowrap self-center`}
-                  >
-                    {t("adminTwoFactorOpenSettings")}
-                  </Link>
-                ) : undefined
-              }
-            >
-              {conflict === "TWO_FACTOR_OWN_SETUP_FIRST"
-                ? t("adminTwoFactorOwnFirst")
-                : conflict === "TWO_FACTOR_UNAVAILABLE"
-                  ? t("adminTwoFactorUnavailableShort")
-                  : t("adminTwoFactorSaveFailed")}
-            </FormAlert>
-          )}
-          {settings.coverage.total > 0 && (
+          {settings.coverage.total > 0 && !isUnavailable && (
             <Coverage
               settings={settings}
-              providerName={oidc.data?.providerName || undefined}
+              provider={
+                oidc.data?.enabled
+                  ? { name: oidc.data.providerName || undefined }
+                  : null
+              }
             />
           )}
         </>

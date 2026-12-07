@@ -60,6 +60,10 @@ mixin FormSubmit<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     VoidCallback? onSuccess,
     String? successMessage,
     Object tag = #submit,
+
+    /// Errors that lead on to another page, like a code to enter. They
+    /// don't buzz as failures do.
+    bool Function(Object error)? isNextStep,
   }) async {
     if (_running != null) return false;
     if (!ref.read(isOnlineProvider)) {
@@ -76,7 +80,7 @@ mixin FormSubmit<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await action();
     } catch (error) {
       if (mounted) {
-        Haptics.warning();
+        if (!(isNextStep?.call(error) ?? false)) Haptics.warning();
         onFailure(error);
       }
       return false;

@@ -11,21 +11,21 @@ import 'package:anchor/features/auth/presentation/auth_controller.dart';
 import 'package:anchor/features/auth/presentation/login_screen.dart';
 import 'package:anchor/features/auth/presentation/oidc_config_provider.dart';
 import 'package:anchor/features/auth/presentation/registration_mode_provider.dart';
-import 'package:anchor/features/auth/presentation/two_factor_screen.dart';
-import 'package:anchor/features/auth/presentation/two_factor_setup_screen.dart';
+import 'package:anchor/features/auth/presentation/two_factor_code_screen.dart';
+import 'package:anchor/features/two_factor/data/two_factor_repository.dart';
+import 'package:anchor/features/two_factor/domain/two_factor.dart';
+import 'package:anchor/features/two_factor/presentation/two_factor_flow_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Answers the second step of signing in with whatever [onVerify] throws.
 class _Account extends AuthController {
   _Account({this.onVerify, this.needsCode = true, this.providerFailure});
 
   final Object? Function(String? code, String? recoveryCode)? onVerify;
   final bool needsCode;
 
-  /// What signing in through the OIDC provider answers with.
   final AuthFailure? providerFailure;
   final verified = <(String challenge, String? code, String? recoveryCode)>[];
   int logins = 0;
@@ -38,7 +38,7 @@ class _Account extends AuthController {
     logins++;
     throw needsCode
         ? const TwoFactorRequiredFailure('challenge-1')
-        : const TwoFactorSetupRequiredFailure();
+        : const TwoFactorSetupRequiredFailure('enroll-1');
   }
 
   @override
@@ -60,6 +60,14 @@ class _Account extends AuthController {
   }
 }
 
+class _Setup extends Fake implements TwoFactorRepository {
+  @override
+  Future<TotpSetup> enrollSetup(String challenge) async => const TotpSetup(
+    secret: 'JBSWY3DPEHPK3PXP',
+    otpauthUri: 'otpauth://totp/Anchor:ada@example.com?secret=JBSWY3DPEHPK3PXP',
+  );
+}
+
 late GoRouter _router;
 
 Future<void> _pump(
@@ -76,8 +84,8 @@ Future<void> _pump(
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
-        path: AppRoutes.twoFactor,
-        builder: (context, state) => TwoFactorScreen(
+        path: AppRoutes.twoFactorCode,
+        builder: (context, state) => TwoFactorCodeScreen(
           challenge:
               state.extra as TwoFactorChallenge? ??
               const TwoFactorChallenge(
@@ -87,8 +95,9 @@ Future<void> _pump(
         ),
       ),
       GoRoute(
-        path: AppRoutes.twoFactorSetup,
-        builder: (context, state) => const TwoFactorSetupScreen(),
+        path: AppRoutes.twoFactorEnroll,
+        builder: (context, state) =>
+            TwoFactorFlowScreen(task: state.extra! as EnrollTwoFactor),
       ),
     ],
   );
@@ -97,6 +106,7 @@ Future<void> _pump(
       overrides: [
         isOnlineProvider.overrideWithValue(true),
         authControllerProvider.overrideWith(() => account),
+        twoFactorRepositoryProvider.overrideWithValue(_Setup()),
         serverUrlProvider.overrideWithValue('https://anchor.example.com'),
         oidcConfigProvider.overrideWith((ref) async => oidc),
         registrationModeProvider.overrideWith(
@@ -126,7 +136,7 @@ bool _isEnabled(WidgetTester tester, String label) =>
 Future<void> _verifyCode(WidgetTester tester, String code) async {
   await tester.enterText(find.byType(TextField), code);
   await tester.pump();
-  await tester.tap(find.text('Verify'));
+  if (code.length < 6) await tester.tap(find.text('Verify'));
   await tester.pumpAndSettle();
 }
 
@@ -145,7 +155,7 @@ void main() {
       await tester.tap(find.text('Continue with Pocket ID'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Check your authenticator app'), findsWidgets);
+      expect(find.textContaining('Check your authenticator'), findsWidgets);
       // There is no email from the provider to show.
       expect(
         find.text('Enter the 6-digit code from your authenticator app.'),
@@ -160,14 +170,14 @@ void main() {
       tester,
     ) async {
       final account = _Account(
-        providerFailure: const TwoFactorSetupRequiredFailure(),
+        providerFailure: const TwoFactorSetupRequiredFailure('enroll-1'),
       );
       await _pump(tester, account, oidc: pocketId);
 
       await tester.tap(find.text('Continue with Pocket ID'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(TwoFactorSetupScreen), findsOne);
+      expect(find.byType(TwoFactorFlowScreen), findsOne);
     });
   });
 
@@ -180,7 +190,7 @@ void main() {
       await _signInWithPassword(tester);
 
       expect(account.logins, 1);
-      expect(find.text('Check your authenticator app'), findsWidgets);
+      expect(find.textContaining('Check your authenticator'), findsWidgets);
       expect(
         find.text('Enter the 6-digit code for ada@example.com.'),
         findsOne,
@@ -234,7 +244,7 @@ void main() {
         findsOneWidget,
       );
       expect(_typed(tester), isEmpty);
-      expect(find.text('Check your authenticator app'), findsWidgets);
+      expect(find.textContaining('Check your authenticator'), findsWidgets);
       expect(_isEnabled(tester, 'Verify'), isTrue);
     });
 
@@ -272,7 +282,7 @@ void main() {
 
       await tester.tap(find.text('Use an authenticator code instead'));
       await tester.pumpAndSettle();
-      expect(find.text('Check your authenticator app'), findsWidgets);
+      expect(find.textContaining('Check your authenticator'), findsWidgets);
     });
 
     testWidgets('an expired challenge starts signing in over', (tester) async {
@@ -286,9 +296,7 @@ void main() {
 
       expect(find.text('Welcome back'), findsOneWidget);
       expect(
-        find.text(
-          'Your sign-in timed out. Enter your email and password again.',
-        ),
+        find.text('That sign-in took too long. Sign in again.'),
         findsOneWidget,
       );
       // The password is not kept for the next try.
@@ -298,8 +306,8 @@ void main() {
       );
     });
 
-    testWidgets('too many wrong codes lock both steps until the wait is '
-        'over', (tester) async {
+    testWidgets('too many wrong codes lock the step until the wait is over, '
+        'and recovery codes are not offered meanwhile', (tester) async {
       final account = _Account(
         onVerify: (code, _) => code == null
             ? null
@@ -316,26 +324,16 @@ void main() {
       );
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(_isEnabled(tester, 'Verify'), isFalse);
-
       // The server counts recovery codes against the same wait.
-      await tester.tap(find.text('Use a recovery code instead'));
-      await tester.pumpAndSettle();
+      expect(find.text('Use a recovery code instead'), findsNothing);
 
-      expect(find.textContaining('Try again in 10 minutes'), findsOneWidget);
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
-      expect(_isEnabled(tester, 'Verify'), isFalse);
-
-      // Both open again when the wait is over.
+      // It opens again when the wait is over.
       await tester.pump(const Duration(minutes: 10));
       await tester.pumpAndSettle();
       expect(find.textContaining('Too many wrong codes'), findsNothing);
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
       expect(_isEnabled(tester, 'Verify'), isTrue);
-
-      await tester.tap(find.text('Use an authenticator code instead'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
-      expect(_isEnabled(tester, 'Verify'), isTrue);
+      expect(find.text('Use a recovery code instead'), findsOneWidget);
     });
 
     testWidgets('a lock on the recovery code step shows the wait', (
@@ -367,21 +365,22 @@ void main() {
     });
   });
 
-  group('two-factor on the web', () {
-    testWidgets('a login that needs it opens the page, and back to sign in '
-        'returns', (tester) async {
+  group('two-factor an admin requires', () {
+    testWidgets('a login that needs it opens the setup on the phone', (
+      tester,
+    ) async {
       final account = _Account(needsCode: false);
       await _pump(tester, account);
       await _signInWithPassword(tester);
 
-      expect(find.text('Set up two-factor on the web'), findsWidgets);
-      expect(find.textContaining('Settings → Security'), findsOneWidget);
-      expect(find.text('Open anchor.example.com'), findsOneWidget);
-
-      await tester.tap(find.text('Back to sign in'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.byType(TwoFactorFlowScreen), findsOne);
+      expect(
+        find.text(
+          'Your admin requires it to keep using Anchor. It takes about a '
+          'minute.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

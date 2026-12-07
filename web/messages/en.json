@@ -208,6 +208,34 @@
   "@authSignInExpiredOrEmail": {
     "description": "Text on the page shown when the server refused a sign-in through the sign-in provider, on a server that also allows signing in with email and password."
   },
+  "authProviderEmailUnverified": "{hasName, select, yes {{provider} hasn’t verified this email address, so it can’t sign in to the account that uses it. Verify it with {provider}, or sign in with your email.} other {Your provider hasn’t verified this email address, so it can’t sign in to the account that uses it. Verify it with your provider, or sign in with your email.}}",
+  "@authProviderEmailUnverified": {
+    "description": "On the screen after a provider sign-in that didn’t finish: the provider says the email isn’t verified, and an account with that email already exists. {hasName} is yes when the provider's name is known, then {provider} is that name.",
+    "placeholders": {
+      "hasName": {
+        "type": "String",
+        "example": "yes"
+      },
+      "provider": {
+        "type": "String",
+        "example": "Pocket ID"
+      }
+    }
+  },
+  "authProviderEmailLinkedElsewhere": "{hasName, select, yes {This email is already linked to a different {provider} account.} other {This email is already linked to a different account at your provider.}}",
+  "@authProviderEmailLinkedElsewhere": {
+    "description": "On the screen after a provider sign-in that didn’t finish: the account with this email signs in with another account at the provider. {hasName} is yes when the provider's name is known, then {provider} is that name.",
+    "placeholders": {
+      "hasName": {
+        "type": "String",
+        "example": "yes"
+      },
+      "provider": {
+        "type": "String",
+        "example": "Pocket ID"
+      }
+    }
+  },
   "authWelcomeBackName": "Welcome back, {name}",
   "@authWelcomeBackName": {
     "description": "Message shown after signing in. {name} is the person's first name.",
@@ -520,7 +548,7 @@
   "@authUseAuthenticatorCode": {
     "description": "Link under the recovery code field that switches back to the authenticator code boxes."
   },
-  "authRecoveryAfterSignIn": "After signing in, you can set up a new authenticator app under Settings → Security.",
+  "authRecoveryAfterSignIn": "After signing in, you can set up a new authenticator app in Settings → Two-factor.",
   "@authRecoveryAfterSignIn": {
     "description": "Note under the recovery code step, for someone who lost their authenticator app. “Settings → Security” names the settings page and its Security section."
   },
@@ -532,9 +560,9 @@
   "@authTwoFactorRecoveryCodeIncorrect": {
     "description": "Error when the recovery code was wrong or was already used."
   },
-  "authTwoFactorExpired": "That sign-in took too long. Enter your password again.",
+  "authTwoFactorExpired": "That sign-in took too long. Sign in again.",
   "@authTwoFactorExpired": {
-    "description": "Error when the code step of a sign-in ran out of time, so the person has to start again with their password."
+    "description": "Error when the code step or the required setup of a sign-in ran out of time, so the person starts the sign-in again, with a password or their provider."
   },
   "authTwoFactorLocked": "{minutes, plural, =1{Too many wrong codes. Try again in 1 minute.} other{Too many wrong codes. Try again in {minutes} minutes.}}",
   "@authTwoFactorLocked": {
@@ -582,11 +610,11 @@
       }
     }
   },
-  "authEnrollTitle": "Your admin requires two-factor",
+  "authEnrollTitle": "Your admin requires two-factor authentication",
   "@authEnrollTitle": {
     "description": "Title of the page shown after sign-in when the server's admin requires a second sign-in step and the person has none yet. “Two-factor” is short for two-factor authentication: a code from an app on top of the password."
   },
-  "authEnrollSubtitle": "Add a second step to keep using {app}. It takes about a minute.",
+  "authEnrollSubtitle": "Set it up to keep using {app}. It takes about a minute.",
   "@authEnrollSubtitle": {
     "description": "Under the title of the page that asks the person to set up two-factor.",
     "placeholders": {
@@ -600,9 +628,9 @@
   "@authEnrollUnavailable": {
     "description": "Message on the two-factor setup page when the server can't offer an authenticator app."
   },
-  "authEnrollAuthenticatorApp": "Authenticator app",
-  "@authEnrollAuthenticatorApp": {
-    "description": "Title of the card that starts setting up an authenticator app (an app on the phone that shows a new 6-digit code every 30 seconds) on the two-factor setup page, and of the authenticator row in Settings → Security."
+  "settingsTwoFactorApp": "Authenticator app",
+  "@settingsTwoFactorApp": {
+    "description": "Title of the card that starts setting up an authenticator app (an app on the phone that shows a new 6-digit code every 30 seconds) on the page an admin’s requirement leads to, and of the authenticator row in Settings › Two-factor authentication."
   },
   "authEnrollAuthenticatorExamples": "1Password, Aegis, Google Authenticator",
   "@authEnrollAuthenticatorExamples": {
@@ -628,6 +656,24 @@
   "@authTotpScan": {
     "description": "First step in the authenticator setup dialog."
   },
+  "authTotpAddToApp": "Add {app} to your authenticator app.",
+  "@authTotpAddToApp": {
+    "description": "Step 1 of setting up two-factor on a phone-sized screen, where the QR code can’t be scanned. The button under it opens the authenticator app.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Anchor"
+      }
+    }
+  },
+  "authTotpOpenApp": "Open authenticator app",
+  "@authTotpOpenApp": {
+    "description": "Button on a phone-sized screen that opens the authenticator app with Anchor’s key filled in. Verb."
+  },
+  "authTotpOrEnterKey": "Or enter this key:",
+  "@authTotpOrEnterKey": {
+    "description": "On a phone-sized screen, above the key to type into the authenticator app by hand, under the Open authenticator app button."
+  },
   "authTotpCantScan": "Can’t scan? Enter this key instead:",
   "@authTotpCantScan": {
     "description": "Above the setup key, for people who can't scan the QR code. The key follows."
@@ -643,10 +689,6 @@
   "authTotpKeyCopyFailed": "Couldn’t copy the key",
   "@authTotpKeyCopyFailed": {
     "description": "Message when the setup key couldn't be copied."
-  },
-  "authTotpOpenInApp": "On this phone? <link>Open in your authenticator app</link>",
-  "@authTotpOpenInApp": {
-    "description": "Line under the setup key. The words between <link> and </link> are a link that opens the authenticator app on the same device."
   },
   "authTotpEnterCode": "Enter the 6-digit code the app shows.",
   "@authTotpEnterCode": {
@@ -682,7 +724,7 @@
   },
   "authRecoveryCodesList": "Recovery codes",
   "@authRecoveryCodesList": {
-    "description": "Title of the recovery codes row in Settings → Security, and screen reader name of the list of recovery codes in the dialog that shows them."
+    "description": "Title of the recovery codes row in Settings → Two-factor, and screen reader name of the list of recovery codes in the dialog that shows them."
   },
   "authRecoveryCodesCopied": "Codes copied",
   "@authRecoveryCodesCopied": {
@@ -4066,9 +4108,9 @@
   "@settingsChangingPassword": {
     "description": "Label of the Change password button while the password is changed. Short."
   },
-  "settingsPasswordChanged": "Password changed",
+  "settingsPasswordChanged": "Password changed. Other devices were signed out.",
   "@settingsPasswordChanged": {
-    "description": "Message after the password is changed."
+    "description": "Message after the password is changed. Every other signed-in device has to sign in again."
   },
   "settingsDeleteWarningTitle": "This can’t be undone",
   "@settingsDeleteWarningTitle": {
@@ -4106,17 +4148,13 @@
   "@settingsAccountDeleted": {
     "description": "Message after the person's own account is deleted."
   },
-  "settingsSecurity": "Security",
-  "@settingsSecurity": {
-    "description": "Section of the settings page with two-factor sign-in and recovery codes, in the list of sections on the left."
-  },
-  "settingsNewBadge": "New",
-  "@settingsNewBadge": {
-    "description": "Small badge next to something that was just added: the Security section in the settings list, and the two-factor section on the admin Sign-in tab. Short; shown in capitals."
-  },
   "settingsTwoFactor": "Two-factor authentication",
   "@settingsTwoFactor": {
     "description": "Title of the settings section, and of the admin section, about a second sign-in step: a code from an authenticator app on top of the password."
+  },
+  "settingsTwoFactorShort": "Two-factor",
+  "@settingsTwoFactorShort": {
+    "description": "Short: the Two-factor authentication section in the list of Settings sections."
   },
   "settingsTwoFactorHelp": "Ask for a code from an authenticator app each time you sign in with your password.",
   "@settingsTwoFactorHelp": {
@@ -4132,15 +4170,19 @@
       }
     }
   },
-  "settingsTwoFactorManagedText": "This account signs in without a password. Set up the second step in your sign-in provider.",
+  "settingsTwoFactorManagedElsewhere": "Two-factor is managed by your sign-in provider",
+  "@settingsTwoFactorManagedElsewhere": {
+    "description": "Row title in Settings when the account signs in through a provider whose name the server doesn’t give."
+  },
+  "settingsTwoFactorManagedText": "This account signs in without a password. Turn on two-factor at your sign-in provider.",
   "@settingsTwoFactorManagedText": {
     "description": "Under “Two-factor is managed by …”."
   },
-  "settingsTwoFactorLoadFailed": "Couldn’t load your security settings.",
+  "settingsTwoFactorLoadFailed": "Couldn’t load your two-factor settings.",
   "@settingsTwoFactorLoadFailed": {
     "description": "Shown in the two-factor section when its settings couldn't be loaded. A Try again button follows."
   },
-  "settingsTwoFactorRequiredNotice": "Your admin requires two-factor. Set up an authenticator app to keep signing in.",
+  "settingsTwoFactorRequiredNotice": "Your admin requires two-factor authentication. Turn it on to keep signing in.",
   "@settingsTwoFactorRequiredNotice": {
     "description": "Notice in the two-factor section when the admin requires it and the person has not set it up."
   },
@@ -4152,13 +4194,17 @@
   "@settingsTwoFactorOff": {
     "description": "Badge next to “Authenticator app” when two-factor is turned off. Short."
   },
-  "settingsTwoFactorAddedOn": "Added {date}",
-  "@settingsTwoFactorAddedOn": {
-    "description": "Under “Authenticator app”: when it was set up. {date} is a short date like “Nov 16, 2026”.",
+  "settingsTwoFactorAppDetails": "Turned on {turnedOn}. {lastUsed}.",
+  "@settingsTwoFactorAppDetails": {
+    "description": "Second line of the authenticator row in Settings once two-factor is on. {lastUsed} is a whole phrase: “Last used today”, “Last used Sep 22” or “Never used”.",
     "placeholders": {
-      "date": {
+      "turnedOn": {
         "type": "String",
-        "example": "Nov 16, 2026"
+        "example": "Sep 22"
+      },
+      "lastUsed": {
+        "type": "String",
+        "example": "Last used today"
       }
     }
   },
@@ -4166,15 +4212,13 @@
   "@settingsTwoFactorNeverUsed": {
     "description": "Under “Authenticator app” when no code from it was used to sign in yet."
   },
-  "settingsTwoFactorLastUsedDaysAgo": "{days, plural, =0{Last used today} =1{Last used yesterday} other{Last used {days} days ago}}",
-  "@settingsTwoFactorLastUsedDaysAgo": {
-    "description": "Under “Authenticator app”: when a code from it was last used. {days} is how many days ago, under 30.",
-    "placeholders": {
-      "days": {
-        "type": "int",
-        "example": "3"
-      }
-    }
+  "settingsTwoFactorLastUsedToday": "Last used today",
+  "@settingsTwoFactorLastUsedToday": {
+    "description": "In the authenticator row in Settings: a code from the app was last used today."
+  },
+  "settingsTwoFactorLastUsedYesterday": "Last used yesterday",
+  "@settingsTwoFactorLastUsedYesterday": {
+    "description": "In the authenticator row in Settings: a code from the app was last used yesterday."
   },
   "settingsTwoFactorLastUsedOn": "Last used {date}",
   "@settingsTwoFactorLastUsedOn": {
@@ -4198,13 +4242,13 @@
   "@settingsTwoFactorTurnOff": {
     "description": "Button that turns two-factor off, and the confirm button of its dialog."
   },
-  "settingsTwoFactorStarting": "Starting…",
-  "@settingsTwoFactorStarting": {
-    "description": "The Continue button of the password dialog while the setup starts."
-  },
   "settingsTwoFactorSetUp": "Set up",
   "@settingsTwoFactorSetUp": {
     "description": "Button that starts setting up an authenticator app. Verb."
+  },
+  "settingsTwoFactorTurnOnTitle": "Turn on two-factor authentication",
+  "@settingsTwoFactorTurnOnTitle": {
+    "description": "Title of the dialog that turns on two-factor in Settings, on its first step, which asks for the password."
   },
   "settingsRecoveryCodesLeft": "{count} of {total} left",
   "@settingsRecoveryCodesLeft": {
@@ -4244,21 +4288,17 @@
   "@settingsRecoveryCodesReplaced": {
     "description": "Text in the recovery codes dialog after new codes were made. Followed by “We won’t show them again.”"
   },
-  "settingsTwoFactorSetUpTitle": "Set up an authenticator app",
-  "@settingsTwoFactorSetUpTitle": {
-    "description": "Title of the dialog that asks for the password before setting up an authenticator app."
-  },
-  "settingsTwoFactorSetUpText": "Enter your password to continue.",
-  "@settingsTwoFactorSetUpText": {
-    "description": "Under the title of the dialog that asks for the password before setting up an authenticator app."
+  "settingsTwoFactorPasswordHint": "Enter your password to continue.",
+  "@settingsTwoFactorPasswordHint": {
+    "description": "First step of turning on two-factor in Settings, above the password field."
   },
   "settingsTwoFactorReplaceTitle": "Replace your authenticator app",
   "@settingsTwoFactorReplaceTitle": {
     "description": "Title of the dialog that asks for the password and a current code before setting up a new authenticator app."
   },
-  "settingsTwoFactorReplacePasswordText": "Enter your password and a code from your current app to set up a new one. The old app stops working once the new one is on.",
-  "@settingsTwoFactorReplacePasswordText": {
-    "description": "Under the title of the dialog that replaces the authenticator app. It asks for the password and a code."
+  "settingsTwoFactorReplaceHint": "Enter your password and a code from your current app. The old app stops working once the new one is on.",
+  "@settingsTwoFactorReplaceHint": {
+    "description": "First step of replacing the authenticator app in Settings, above the password and code fields."
   },
   "settingsTwoFactorContinue": "Continue",
   "@settingsTwoFactorContinue": {
@@ -4464,7 +4504,7 @@
   "@adminResetTitle": {
     "description": "Title of the dialog that asks before a person's password is reset. {name} is the person's first name."
   },
-  "adminResetMessage": "Their current password will stop working right away. You’ll see the new password next.",
+  "adminResetMessage": "Their current password will stop working right away, and they’ll be signed out everywhere. You’ll see the new password next.",
   "@adminResetMessage": {
     "description": "Text of the dialog that asks before a person's password is reset."
   },
@@ -4796,13 +4836,9 @@
   "@adminSsoSaveFailed": {
     "description": "Error message when the single sign-on settings couldn't be saved, with a Try again button."
   },
-  "adminTwoFactorHelp": "Choose who has to use a second step when signing in with a password.",
+  "adminTwoFactorHelp": "Choose who has to use two-factor authentication when signing in with a password.",
   "@adminTwoFactorHelp": {
     "description": "Under the title of the two-factor section on the admin Sign-in tab."
-  },
-  "adminTwoFactorLocked": "Set on the server. Remove it there to change it here.",
-  "@adminTwoFactorLocked": {
-    "description": "Note in the admin two-factor section when the choice is fixed in the server's configuration."
   },
   "adminTwoFactorUnavailable": "Two-factor isn’t available on this server yet. Set <code>{setting}</code> for authenticator apps, then restart the server.",
   "@adminTwoFactorUnavailable": {
@@ -4813,10 +4849,6 @@
         "example": "TOTP_ENCRYPTION_KEY"
       }
     }
-  },
-  "adminTwoFactorUnavailableShort": "Two-factor isn’t available on this server.",
-  "@adminTwoFactorUnavailableShort": {
-    "description": "Error when an admin tries to require two-factor on a server that can't offer it."
   },
   "adminTwoFactorLoadFailed": "Couldn’t load the two-factor settings.",
   "@adminTwoFactorLoadFailed": {
@@ -4854,27 +4886,13 @@
   "@adminTwoFactorEveryoneHelp": {
     "description": "Under the Required for everyone choice."
   },
-  "adminTwoFactorOwnFirst": "Set up two-factor for your own account first",
+  "adminTwoFactorOwnFirst": "Turn on two-factor for your own account before requiring it.",
   "@adminTwoFactorOwnFirst": {
-    "description": "Error when an admin requires two-factor before turning it on for their own account. An Open settings link follows."
+    "description": "Note above the choices on Admin › Sign-in while the admin doesn’t use two-factor yet; the two “Required” choices are off. Followed by an Open settings link."
   },
   "adminTwoFactorOpenSettings": "Open settings",
   "@adminTwoFactorOpenSettings": {
     "description": "Link next to the error that the admin has to set up two-factor first; it opens the settings page."
-  },
-  "adminTwoFactorCovered": "{total, plural, =1{{covered} of 1 person is covered} other{{covered} of {total} people are covered}}",
-  "@adminTwoFactorCovered": {
-    "description": "Heading of the coverage card when two-factor is required: how many of the people who sign in with a password have it set up.",
-    "placeholders": {
-      "covered": {
-        "type": "int",
-        "example": "3"
-      },
-      "total": {
-        "type": "int",
-        "example": "5"
-      }
-    }
   },
   "adminTwoFactorTurnedOn": "{total, plural, =1{{covered} of 1 person has two-factor on} other{{covered} of {total} people have two-factor on}}",
   "@adminTwoFactorTurnedOn": {
@@ -4904,7 +4922,7 @@
   "@adminTwoFactorProgress": {
     "description": "Screen reader name of the bar showing how many people have two-factor."
   },
-  "adminTwoFactorProviderNote": "{hasName, select, yes {People who sign in with {provider} are not asked. Your provider handles their second step. API tokens are not affected.} other {People who sign in with your provider are not asked. Your provider handles their second step. API tokens are not affected.}}",
+  "adminTwoFactorProviderNote": "{hasName, select, yes {People who sign in with {provider} aren’t asked for a code: {provider} handles two-factor for them. API tokens aren’t affected.} other {People who sign in with your provider aren’t asked for a code: the provider handles two-factor for them. API tokens aren’t affected.}}",
   "@adminTwoFactorProviderNote": {
     "description": "Note under the coverage bar. {hasName} is yes when the sign-in provider's name is known, then {provider} is that name.",
     "placeholders": {
@@ -4918,13 +4936,13 @@
       }
     }
   },
-  "adminTwoFactorBadgeOn": "2FA",
+  "adminTwoFactorBadgeOn": "Two-factor",
   "@adminTwoFactorBadgeOn": {
-    "description": "Badge next to a person on the People tab when they use two-factor. Short for two-factor authentication."
+    "description": "Badge after “Password” in the People list, for someone who has two-factor on."
   },
-  "adminTwoFactorBadgeOff": "No 2FA",
-  "@adminTwoFactorBadgeOff": {
-    "description": "Badge next to a person on the People tab who signs in with a password and has no two-factor."
+  "adminTwoFactorBadgeMissing": "No two-factor",
+  "@adminTwoFactorBadgeMissing": {
+    "description": "Amber badge after “Password” in the People list, for someone the admin’s requirement covers who hasn’t turned two-factor on yet."
   },
   "adminTwoFactorReset": "Reset two-factor",
   "@adminTwoFactorReset": {
@@ -4944,13 +4962,17 @@
       }
     }
   },
-  "adminTwoFactorResetWithApiTokenText": "This removes their authenticator app, recovery codes and API token, and signs them out everywhere. They can sign in with their password, and have to set up two-factor again if you require it.",
-  "@adminTwoFactorResetWithApiTokenText": {
-    "description": "Text of the dialog that resets a person's two-factor."
+  "adminTwoFactorResetText": "Their authenticator app, recovery codes and API token will be removed, and they’ll be signed out everywhere. They can sign in with their password, and will be asked to set up two-factor again if it’s required.",
+  "@adminTwoFactorResetText": {
+    "description": "Text of the dialog that resets someone’s two-factor, under its title question."
   },
-  "adminTwoFactorResetSelf": "That’s you. You’ll be signed out right away.",
-  "@adminTwoFactorResetSelf": {
-    "description": "Warning in the reset two-factor dialog when the admin picked their own account."
+  "adminTwoFactorResetSelfTitle": "Reset your two-factor?",
+  "@adminTwoFactorResetSelfTitle": {
+    "description": "Title of the dialog when an admin resets their own two-factor in the People list."
+  },
+  "adminTwoFactorResetSelfText": "Your authenticator app, recovery codes and API token will be removed, and you’ll be signed out everywhere, here too.",
+  "@adminTwoFactorResetSelfText": {
+    "description": "Text of the dialog when an admin resets their own two-factor, under its title."
   },
   "adminTwoFactorWasReset": "{name}’s two-factor was reset",
   "@adminTwoFactorWasReset": {

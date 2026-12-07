@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { OtpInput, type OtpInputHandle } from "@/components/ui/otp-input";
+import { isOtpComplete } from "@/lib/otp";
 import { useTwoFactorLogin } from "../hooks/use-auth";
-import { isOtpComplete } from "../utils/otp";
 import {
   describeFailure,
   formatRecoveryCode,
@@ -18,18 +18,16 @@ import {
 } from "../utils/two-factor";
 import { AuthHeading, AuthMessage, linkButtonClass } from "./auth-parts";
 
-/** The second step of a sign-in: a code from the app, or one recovery code. */
-export function TwoFactorStep({
+export function TwoFactorCodeStep({
   email,
   challenge,
   onBack,
   onExpired,
 }: {
-  /** Left out after a provider sign-in, where there is none to show. */
+  /** Left out after a provider sign-in. */
   email?: string;
   challenge: string;
   onBack: () => void;
-  /** The challenge ran out: start the sign-in again. */
   onExpired: () => void;
 }) {
   const t = useTranslations();
@@ -41,17 +39,15 @@ export function TwoFactorStep({
   const otp = React.useRef<OtpInputHandle>(null);
   const recoveryField = React.useRef<HTMLInputElement>(null);
   const isRecovery = mode === "recovery";
-  const locked = failure?.kind === "locked";
-  const lockedFor = locked ? failure.retryAfterSeconds : 0;
+  const isLocked = failure?.kind === "locked";
+  const lockedFor = isLocked ? failure.retryAfterSeconds : 0;
 
-  // The lockout ends by itself.
   React.useEffect(() => {
     if (!lockedFor) return;
     const timer = window.setTimeout(() => setFailure(null), lockedFor * 1000);
     return () => window.clearTimeout(timer);
   }, [lockedFor]);
 
-  // Back to the box once it is enabled again.
   const isPending = verify.isPending;
   React.useEffect(() => {
     if (isPending || failure?.kind !== "wrong-code") return;
@@ -59,18 +55,23 @@ export function TwoFactorStep({
     else otp.current?.focus();
   }, [isPending, failure, isRecovery]);
 
+  // Set at once, where isPending waits for a render.
+  const isSending = React.useRef(false);
   const submit = (dto: { code: string } | { recoveryCode: string }) => {
-    // A wrong code counts toward the lockout, so a code goes out once.
-    if (verify.isPending) return;
+    if (isSending.current) return;
+    isSending.current = true;
     setFailure(null);
     verify.mutate(
       { challenge, ...dto },
       {
+        onSettled: () => {
+          isSending.current = false;
+        },
         onError: (error) => {
           const next = twoFactorFailure(error);
           if (next.kind === "expired") return onExpired();
           setFailure(next);
-          if (next.kind === "wrong-code") {
+          if (next.kind === "wrong-code" || next.kind === "locked") {
             setCode("");
             setRecoveryCode("");
           }
@@ -118,7 +119,7 @@ export function TwoFactorStep({
         className="grid gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!canSubmit || locked) return;
+          if (!canSubmit || isLocked) return;
           submit(
             isRecovery
               ? { recoveryCode: formatRecoveryCode(recoveryCode) }
@@ -136,7 +137,7 @@ export function TwoFactorStep({
               autoCapitalize="none"
               placeholder={t("authRecoveryCodePlaceholder")}
               value={recoveryCode}
-              disabled={isPending || locked}
+              disabled={isPending || isLocked}
               boxClassName="h-field-large"
               onChange={(e) => {
                 setRecoveryCode(formatRecoveryCode(e.target.value));
@@ -155,7 +156,7 @@ export function TwoFactorStep({
               if (failure?.kind === "wrong-code") setFailure(null);
             }}
             onComplete={(value) => submit({ code: value })}
-            disabled={isPending || locked}
+            disabled={isPending || isLocked}
             invalid={failure?.kind === "wrong-code"}
           />
         )}
@@ -163,22 +164,25 @@ export function TwoFactorStep({
           type="submit"
           size="lg"
           className="w-full"
-          disabled={!canSubmit || locked}
+          disabled={!canSubmit || isLocked}
           busy={isPending && t("authVerifying")}
         >
           {t("authVerify")}
         </Button>
       </form>
       <div className="grid justify-items-center gap-3 text-ui">
-        <button
-          type="button"
-          className={linkButtonClass}
-          onClick={() => switchMode(isRecovery ? "code" : "recovery")}
-        >
-          {isRecovery
-            ? t("authUseAuthenticatorCode")
-            : t("authUseRecoveryCode")}
-        </button>
+        {/* Recovery codes share the lock. */}
+        {!isLocked && (
+          <button
+            type="button"
+            className={linkButtonClass}
+            onClick={() => switchMode(isRecovery ? "code" : "recovery")}
+          >
+            {isRecovery
+              ? t("authUseAuthenticatorCode")
+              : t("authUseRecoveryCode")}
+          </button>
+        )}
         <button
           type="button"
           className={`${linkButtonClass} inline-flex items-center gap-1.5 [&_svg]:size-3.5`}
