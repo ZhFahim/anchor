@@ -22,6 +22,7 @@ export function signInError(
     return t("authSignInWithProviderInstead", providerValues(provider));
   if (code === "OIDC_ACCOUNT")
     return t("authAccountUsesProvider", providerValues(provider));
+  if (code === "TWO_FACTOR_KEY_MISSING") return t("authTwoFactorKeyMissing");
   if (status === 401) return t("authIncorrectCredentials");
   if (status === 429) return t("authTooManyTries");
   if (status >= 500) return t("errorServer");

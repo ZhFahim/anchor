@@ -20,6 +20,7 @@ import 'auth_controller.dart';
 import 'auth_error_message.dart';
 import 'oidc_config_provider.dart';
 import 'registration_mode_provider.dart';
+import 'two_factor_screen.dart';
 import 'widgets/auth_widgets.dart';
 
 enum _SignInMethod { password, provider }
@@ -46,13 +47,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
     super.dispose();
   }
 
-  void _failed(Object error) {
+  /// [viaProvider]: the OIDC provider vouched for the person, so the email
+  /// field says nothing about the account.
+  void _failed(Object error, {bool viaProvider = false}) {
+    switch (error) {
+      case TwoFactorRequiredFailure(:final challenge):
+        _continueWithCode(
+          challenge,
+          email: viaProvider ? null : _email.text.trim(),
+        );
+        return;
+      case TwoFactorSetupRequiredFailure():
+        _password.clear();
+        context.push(AppRoutes.twoFactorSetup);
+        return;
+    }
     final errorMessage = authErrorMessageOf(error, context.l10n);
     showError(errorMessage.text, field: errorMessage.field);
     if (error is InvalidCredentialsFailure) {
       _password.clear();
       _passwordFocus.requestFocus();
     }
+  }
+
+  /// The password was right and the account has a second step. When that
+  /// can't finish the sign-in starts over here, with the reason.
+  Future<void> _continueWithCode(String challenge, {String? email}) async {
+    _password.clear();
+    final ended = await context.push<AuthFailure>(
+      AppRoutes.twoFactor,
+      extra: TwoFactorChallenge(email: email, challenge: challenge),
+    );
+    if (ended != null && mounted) _failed(ended, viaProvider: email == null);
   }
 
   Future<void> _signIn() async {
@@ -79,7 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with FormSubmit {
   Future<void> _signInWithProvider() => submit(
     () => ref.read(authControllerProvider.notifier).loginWithOidc(),
     tag: _SignInMethod.provider,
-    onFailure: _failed,
+    onFailure: (error) => _failed(error, viaProvider: true),
   );
 
   @override

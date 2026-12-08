@@ -18,6 +18,10 @@ import { OidcConfigService } from './oidc/oidc-config.service';
 import { OidcClientService } from './oidc/oidc-client.service';
 import { OidcStateService } from './oidc/oidc-state.service';
 import { OidcUserService } from './oidc/oidc-user.service';
+import { ChallengeService } from './two-factor/challenge.service';
+import { TwoFactorController } from './two-factor/two-factor.controller';
+import { TwoFactorCryptoService } from './two-factor/two-factor-crypto.service';
+import { TwoFactorService } from './two-factor/two-factor.service';
 
 @Module({
   imports: [
@@ -34,7 +38,7 @@ import { OidcUserService } from './oidc/oidc-user.service';
     PrismaModule,
     UserDeletionModule,
   ],
-  controllers: [AuthController, OidcController],
+  controllers: [AuthController, OidcController, TwoFactorController],
   providers: [
     AuthService,
     JwtStrategy,
@@ -45,6 +49,9 @@ import { OidcUserService } from './oidc/oidc-user.service';
     OidcClientService,
     OidcStateService,
     OidcUserService,
+    ChallengeService,
+    TwoFactorCryptoService,
+    TwoFactorService,
   ],
   exports: [
     AuthService,
@@ -52,6 +59,7 @@ import { OidcUserService } from './oidc/oidc-user.service';
     JwtModule,
     TokenResolverService,
     AuthGuard,
+    TwoFactorService,
   ],
 })
 export class AuthModule {}

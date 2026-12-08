@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { TwoFactorService } from './two-factor/two-factor.service';
 import { REFRESH_TOKEN_REUSE_WINDOW_MS } from './constants/auth.constants';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
@@ -31,6 +32,8 @@ describe('AuthService', () => {
     isAdmin: boolean;
     status: 'active' | 'pending';
     apiToken: string | null;
+    sessionVersion: number;
+    sessionsRevokedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
   }
@@ -40,6 +43,7 @@ describe('AuthService', () => {
     token: string;
     userId: string;
     expiresAt: Date;
+    createdAt: Date;
   }
 
   let users: Map<string, UserRecord>; // by id
@@ -60,6 +64,8 @@ describe('AuthService', () => {
       isAdmin: false,
       status: 'active',
       apiToken: null,
+      sessionVersion: 0,
+      sessionsRevokedAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       ...overrides,
@@ -83,6 +89,22 @@ describe('AuthService', () => {
     ) ?? null;
 
   const prisma = {
+    // One client stands in for the transaction's.
+    $transaction: vi.fn((run: (tx: unknown) => unknown) => run(prisma)),
+    // The row lock: SELECT ... FROM "User" WHERE id = ${id} FOR UPDATE.
+    $queryRaw: vi.fn((_sql: TemplateStringsArray, id: string) => {
+      const user = users.get(id);
+      return Promise.resolve(
+        user
+          ? [
+              {
+                sessionVersion: user.sessionVersion,
+                sessionsRevokedAt: user.sessionsRevokedAt,
+              },
+            ]
+          : [],
+      );
+    }),
     user: {
       findUnique: vi.fn(({ where }: { where: UserWhere }) =>
         Promise.resolve(findUser(where)),
@@ -179,9 +201,8 @@ describe('AuthService', () => {
     },
   } as unknown as PrismaService;
 
-  const jwtService = {
-    sign: vi.fn(() => 'signed-access-token'),
-  } as unknown as JwtService;
+  const sign = vi.fn<(payload: object) => string>(() => 'signed-access-token');
+  const jwtService = { sign } as unknown as JwtService;
 
   const settingsService = {
     getRegistrationMode: vi.fn(() => Promise.resolve(registrationMode)),
@@ -200,6 +221,10 @@ describe('AuthService', () => {
   const userDeletionService = {
     deleteUser: vi.fn(() => Promise.resolve()),
   };
+  const twoFactor = {
+    gateForSignIn: vi.fn().mockResolvedValue(undefined),
+    mustEnrollNewUser: vi.fn().mockResolvedValue(false),
+  } as unknown as TwoFactorService;
 
   const storageConfig = {
     root: '/data',
@@ -219,6 +244,7 @@ describe('AuthService', () => {
       settingsService,
       oidcConfigService,
       userDeletionService as unknown as UserDeletionService,
+      twoFactor,
       storageConfig,
     );
     vi.clearAllMocks();
@@ -388,6 +414,30 @@ describe('AuthService', () => {
       refreshTokens.get(token)!.expiresAt = new Date(Date.now() - 1000);
       await expect(service.refreshTokens(token)).rejects.toThrow(/expired/);
       expect(refreshTokens.has(token)).toBe(false);
+    });
+
+    it('rejects and deletes a token created before a sign-out everywhere', async () => {
+      const token = await loginAndGetRefreshToken();
+      users.get('u1')!.sessionsRevokedAt = new Date(Date.now() + 1000);
+      sign.mockClear();
+
+      await expect(service.refreshTokens(token)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(refreshTokens.has(token)).toBe(false);
+      expect(sign).not.toHaveBeenCalled();
+    });
+
+    it('signs the session version into the new access token', async () => {
+      const token = await loginAndGetRefreshToken();
+      users.get('u1')!.sessionVersion = 3;
+      sign.mockClear();
+
+      await service.refreshTokens(token);
+
+      expect(sign).toHaveBeenCalledWith(
+        expect.objectContaining({ sub: 'u1', sv: 3 }),
+      );
     });
 
     it('rejects tokens of users that became pending', async () => {

@@ -27,8 +27,24 @@ class AuthService {
     ),
   );
 
+  /// Signs in with the code of the challenge a login answered with.
+  Future<Map<String, dynamic>> loginWithTwoFactor(
+    String challenge, {
+    String? code,
+    String? recoveryCode,
+  }) => _send(
+    () => _dio.post(
+      '/api/auth/login/2fa',
+      data: {
+        'challenge': challenge,
+        'code': ?code,
+        'recoveryCode': ?recoveryCode,
+      },
+    ),
+  );
+
   /// The answer has tokens, or only the user while an admin still has to
-  /// approve the account.
+  /// approve the account, or while the account has to set up two-factor.
   Future<Map<String, dynamic>> register(
     String email,
     String password,
@@ -141,6 +157,7 @@ AuthFailure authFailureOf(DioException exception) {
   final code = body['code'];
   final params = body['params'];
   final fields = body['fields'];
+  final challenge = body['challenge'];
   return AuthFailure.fromResponse(
     exception.response?.statusCode,
     body['message'],
@@ -154,5 +171,6 @@ AuthFailure authFailureOf(DioException exception) {
                 field['field'] as String,
           ]
         : null,
+    challenge: challenge is String ? challenge : null,
   );
 }
