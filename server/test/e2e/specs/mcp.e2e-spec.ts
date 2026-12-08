@@ -4,6 +4,7 @@ import request from 'supertest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Actor, bodyOf, createE2EApp, E2EApp } from '../support';
+import { PNG_1PX } from '../support/fixtures';
 
 interface DcrResponse {
   client_id: string;
@@ -108,6 +109,7 @@ describe('MCP server', () => {
     expect(names).toEqual([
       'list_notes',
       'note_attachments',
+      'note_create',
       'note_edit',
       'note_get',
       'note_history',
@@ -145,6 +147,53 @@ describe('MCP server', () => {
     expect(updated.content).toContain('eggs');
   });
 
+  it('creates notes with checklist lines and attaches files inline', async () => {
+    await enableMcp(ctx);
+    const tag = await user.tags.create({ name: 'projects' });
+    const client = await connectMcp(ctx, user.token);
+
+    const created = await client.callTool({
+      name: 'note_create',
+      arguments: {
+        title: 'Launch plan',
+        text: 'Ship the release\n\n- [ ] write notes\n- [x] cut branch',
+        tags: ['projects', 'does-not-exist'],
+      },
+    });
+    expect(created.isError).toBeFalsy();
+    const createdPayload = created.structuredContent as {
+      id: string;
+      skippedTags: string[];
+    };
+    expect(createdPayload.skippedTags).toEqual(['does-not-exist']);
+
+    const stored = await user.notes.read(createdPayload.id);
+    expect(stored.title).toBe('Launch plan');
+    expect(JSON.parse(stored.content ?? '')).toEqual({
+      ops: [
+        { insert: 'Ship the release\n' },
+        { insert: '\n' },
+        { insert: 'write notes\n', attributes: { list: 'unchecked' } },
+        { insert: 'cut branch\n', attributes: { list: 'checked' } },
+      ],
+    });
+    expect(stored.tagIds).toEqual([tag.id]);
+
+    const upload = await client.callTool({
+      name: 'note_attachments',
+      arguments: {
+        noteId: createdPayload.id,
+        action: 'upload',
+        filename: 'pixel.png',
+        data: PNG_1PX.toString('base64'),
+      },
+    });
+    expect(upload.isError).toBeFalsy();
+    const listed = await user.attachments.list(createdPayload.id);
+    expect(listed).toHaveLength(1);
+    expect(listed[0].originalFilename).toBe('pixel.png');
+  });
+
   it('enforces the read-only PAT scope on mutating tools', async () => {
     await enableMcp(ctx);
     await user.notes.create({ title: 'protected' });
@@ -171,6 +220,15 @@ describe('MCP server', () => {
     expect(edit.isError).toBe(true);
     const editText = (edit.content as { text: string }[])[0].text;
     expect(editText).toContain('read-only');
+
+    const create = await client.callTool({
+      name: 'note_create',
+      arguments: { title: 'nope' },
+    });
+    expect(create.isError).toBe(true);
+    expect((create.content as { text: string }[])[0].text).toContain(
+      'read-only',
+    );
   });
 
   it('lists note history revisions', async () => {

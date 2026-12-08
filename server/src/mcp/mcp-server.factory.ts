@@ -259,6 +259,9 @@ function toolSchema(name: string): ZodTypeAny {
         })
         .describe(desc.trim());
     }
+    if (key === 'tags') {
+      field = z.array(z.string()).describe(desc.trim());
+    }
     if (key === 'edit_op') {
       field = z
         .object({
@@ -313,6 +316,7 @@ export const refusedForReadOnly = (
 
 const opTypeOf = (tool: string): McpAuditRecord['opType'] => {
   if (tool === 'note_edit') return 'edit';
+  if (tool === 'note_create') return 'create';
   if (tool === 'note_search') return 'search';
   if (tool === 'note_history') return 'history';
   if (tool === 'note_reminders') return 'reminder';

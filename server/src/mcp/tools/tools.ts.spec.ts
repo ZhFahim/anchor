@@ -4,6 +4,7 @@ import {
   noteSearch,
   noteGet,
   noteEdit,
+  noteCreate,
   listNotes,
   noteReminders,
   noteAttachments,
@@ -45,6 +46,14 @@ const restoreRevision = vi
   .mockResolvedValue({ id: 'n1', title: 'Groceries' });
 const listReminders = vi.fn().mockResolvedValue([]);
 const listAttachments = vi.fn().mockResolvedValue([]);
+const uploadAttachment = vi
+  .fn()
+  .mockResolvedValue({ id: 'a9', originalFilename: 'pic.png', type: 'image' });
+const createNote = vi.fn().mockResolvedValue({ id: 'n9', title: 'Ideas' });
+const listTags = vi.fn().mockResolvedValue([
+  { id: 't1', name: 'work' },
+  { id: 't2', name: 'home' },
+]);
 const findArchived = vi.fn().mockResolvedValue([]);
 const findTrashed = vi.fn().mockResolvedValue([]);
 
@@ -53,6 +62,7 @@ const services = {
     findAll: searchNotes,
     findOne: getNote,
     update: updateNote,
+    create: createNote,
     findArchived,
     findTrashed,
     listReminders,
@@ -62,8 +72,8 @@ const services = {
     findOne: findRevision,
     restore: restoreRevision,
   },
-  attachments: { findAll: listAttachments },
-  tags: {},
+  attachments: { findAll: listAttachments, upload: uploadAttachment },
+  tags: { findAll: listTags },
   baseUrl: 'https://notes.example.com',
 } as unknown as McpServices;
 
@@ -74,6 +84,7 @@ describe('mcp tools', () => {
     expect(Object.keys(tools).sort()).toEqual([
       'list_notes',
       'note_attachments',
+      'note_create',
       'note_edit',
       'note_get',
       'note_history',
@@ -382,5 +393,106 @@ describe('mcp tools', () => {
       >
     )[0];
     expect(call?.[2]?.content).toContain('two');
+  });
+
+  it('note_create builds paragraphs and checklist items from plain text', async () => {
+    const out = await noteCreate.run(
+      user,
+      {
+        title: 'Ideas',
+        text: 'First line\n\n- [ ] buy milk\n- [x] ship it',
+        tags: ['work', 'missing'],
+      },
+      services,
+    );
+    expect(createNote).toHaveBeenCalledTimes(1);
+    const [calledUser, dto] = createNote.mock.calls[0] as unknown as [
+      string,
+      { title: string; content: string; tagIds?: string[] },
+    ];
+    expect(calledUser).toBe('u1');
+    expect(dto.title).toBe('Ideas');
+    expect(dto.tagIds).toEqual(['t1']);
+    expect(JSON.parse(dto.content)).toEqual({
+      ops: [
+        { insert: 'First line\n' },
+        { insert: '\n' },
+        { insert: 'buy milk\n', attributes: { list: 'unchecked' } },
+        { insert: 'ship it\n', attributes: { list: 'checked' } },
+      ],
+    });
+    const sc = out.structuredContent as { id: string; skippedTags: string[] };
+    expect(sc.id).toBe('n9');
+    expect(sc.skippedTags).toEqual(['missing']);
+  });
+
+  it('note_create makes an empty note from a title alone', async () => {
+    await noteCreate.run(user, { title: '' }, services);
+    const dto = createNote.mock.calls[0][1] as {
+      title: string;
+      content: string;
+    };
+    expect(dto.title).toBe('');
+    expect(JSON.parse(dto.content)).toEqual({ ops: [] });
+  });
+
+  it('note_create rejects a non-string title or tags that are not strings', async () => {
+    const bad1 = await noteCreate.run(user, { title: 42 }, services);
+    expect(bad1.isError).toBe(true);
+    const bad2 = await noteCreate.run(
+      user,
+      { title: 'x', tags: ['ok', 7] },
+      services,
+    );
+    expect(bad2.isError).toBe(true);
+    expect(createNote).not.toHaveBeenCalled();
+  });
+
+  it('note_attachments action=upload with data stores the bytes through the service', async () => {
+    const png = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001',
+      'hex',
+    );
+    const out = await noteAttachments.run(
+      user,
+      {
+        noteId: 'n1',
+        action: 'upload',
+        filename: 'dot.png',
+        data: png.toString('base64'),
+      },
+      services,
+    );
+    expect(uploadAttachment).toHaveBeenCalledTimes(1);
+    const [calledUser, noteId, file] = uploadAttachment.mock
+      .calls[0] as unknown as [
+      string,
+      string,
+      { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    ];
+    expect(calledUser).toBe('u1');
+    expect(noteId).toBe('n1');
+    expect(file.originalname).toBe('dot.png');
+    expect(file.mimetype).toBe('image/png');
+    expect(file.size).toBe(png.length);
+    expect(file.buffer.equals(png)).toBe(true);
+    const sc = out.structuredContent as { id: string; size: number };
+    expect(sc.id).toBe('a9');
+    expect(sc.size).toBe(png.length);
+  });
+
+  it('note_attachments rejects base64 that does not decode to bytes', async () => {
+    const out = await noteAttachments.run(
+      user,
+      {
+        noteId: 'n1',
+        action: 'upload',
+        filename: 'x.png',
+        data: 'not!!base64',
+      },
+      services,
+    );
+    expect(out.isError).toBe(true);
+    expect(uploadAttachment).not.toHaveBeenCalled();
   });
 });

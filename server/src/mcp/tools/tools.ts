@@ -1,9 +1,14 @@
 import { NotesService } from '../../notes/services/notes.service';
+import { Readable } from 'stream';
 import { NoteHistoryService } from '../../notes/services/note-history.service';
 import { NoteAttachmentsService } from '../../notes/services/note-attachments.service';
 import { TagsService } from '../../tags/tags.service';
 import { SyncReminderRecurrence } from '../../sync/dto/sync-request.dto';
-import { applyTargetedEdit, validateDelta } from './targeted-delta';
+import {
+  applyTargetedEdit,
+  textToDelta,
+  validateDelta,
+} from './targeted-delta';
 import type { McpUserContext } from '../mcp-auth.context';
 
 export type { McpUserContext };
@@ -69,6 +74,30 @@ const err = (message: string): ToolResult => ({
 
 /** Single-quote a value for safe interpolation into a suggested shell command. */
 const shellQuote = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** The attachment types the server accepts, by file extension. */
+const MIME_BY_EXTENSION: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
+  '.aac': 'audio/aac',
+};
+
+/** The mimetype for an inline upload: an explicit one, or inferred from the
+ * file name; unknown extensions fall back to the first accepted type check
+ * failing with a clear error from the upload itself. */
+const mimeOf = (value: string): string => {
+  if (value.includes('/')) return value;
+  const dot = value.lastIndexOf('.');
+  const ext = dot === -1 ? '' : value.slice(dot).toLowerCase();
+  return MIME_BY_EXTENSION[ext] ?? 'application/octet-stream';
+};
 
 function tryJson(raw: string): Record<string, unknown> | null {
   try {
@@ -396,6 +425,60 @@ Edits are recoverable: the prior content is saved as a revision and the server's
   },
 };
 
+export const noteCreate: ToolBinding = {
+  name: 'note_create',
+  title: 'Create a Note',
+  description: `Create a new note from a title and plain text, optionally attaching existing tags by name. Every text line becomes a paragraph; a line starting with "- [ ] " or "- [x] " becomes a checklist item. Returns the new note's id. For anything the line model cannot express, create the note and then edit it with note_edit.`,
+  inputShape: {
+    title: 'string (required). May be empty for an untitled note.',
+    text: 'string (optional). Plain-text body; "- [ ] " and "- [x] " line prefixes become checklist items.',
+    tags: 'array of strings (optional). Names of existing tags to attach; names that do not exist are skipped and reported back.',
+  },
+  readOnlyHint: false,
+  async run(user, params, { notes, tags }) {
+    if (typeof params.title !== 'string') {
+      return err('title is required (an empty string makes an untitled note).');
+    }
+    if (params.text !== undefined && typeof params.text !== 'string') {
+      return err('text must be a string when provided.');
+    }
+    let tagIds: string[] = [];
+    let skippedTags: string[] = [];
+    if (params.tags !== undefined && params.tags !== null) {
+      if (
+        !Array.isArray(params.tags) ||
+        params.tags.some((t) => typeof t !== 'string')
+      ) {
+        return err('tags must be an array of tag names.');
+      }
+      const wanted = params.tags as string[];
+      const owned = await tags.findAll(user.userId);
+      const byName = new Map(owned.map((t) => [t.name, t.id] as const));
+      tagIds = wanted.flatMap((name) => {
+        const id = byName.get(name);
+        return id ? [id] : [];
+      });
+      skippedTags = wanted.filter((name) => !byName.has(name));
+    }
+    const created = await notes.create(user.userId, {
+      title: params.title,
+      content: textToDelta(params.text ?? ''),
+      ...(tagIds.length ? { tagIds } : {}),
+    });
+    const skippedNote = skippedTags.length
+      ? ` (skipped tags that do not exist: ${skippedTags.join(', ')})`
+      : '';
+    return ok(
+      `Created note ${created.title || '(untitled)'} (id: ${created.id}).${skippedNote}`,
+      {
+        id: created.id,
+        title: created.title,
+        ...(skippedTags.length ? { skippedTags } : {}),
+      },
+    );
+  },
+};
+
 export const listNotes: ToolBinding = {
   name: 'list_notes',
   title: 'List Notes',
@@ -611,7 +694,7 @@ export const noteAttachments: ToolBinding = {
   description: `Work with the attachments (images, audio, files) on a note. The action parameter selects the operation:
 - 'list' (default): attachment metadata (id, file name, type, size) for the note.
 - 'download': a URL plus a curl command to save an attachment's bytes. The binary is fetched out-of-band by the client (never inline); the URL needs the same bearer token the MCP server uses.
-- 'upload': a URL plus a curl command to POST a local file to the note. The file is sent out-of-band (never inline).
+- 'upload': attach a file. Pass 'data' (base64) to send the bytes through this call, or a local 'filename' to get a URL plus a curl command that POSTs it out-of-band.
 - 'remove': permanently delete an attachment. Unrecoverable, so requires confirm:true.`,
   inputShape: {
     noteId: 'string (required).',
@@ -619,7 +702,10 @@ export const noteAttachments: ToolBinding = {
       "string (optional): 'list' | 'download' | 'upload' | 'remove'. Default 'list'.",
     attachmentId: 'string (optional, required for download/remove).',
     filename:
-      'string (optional, required for upload). Local path to the file to upload.',
+      'string (optional, required for upload). File name for the upload (with inline data) or local path to the file (for the returned curl command).',
+    data: 'string (optional). Base64-encoded bytes to upload directly through this call; prefer filename with the returned curl command for large files.',
+    mimetype:
+      "string (optional). The file type for inline uploads, e.g. 'image/png'; inferred from the file name when left out.",
     confirm:
       'boolean (optional, required for remove). Confirm unrecoverable deletion.',
   },
@@ -682,6 +768,47 @@ export const noteAttachments: ToolBinding = {
       if (typeof filename !== 'string' || !filename) {
         return err('filename is required for upload (local path to the file).');
       }
+
+      // Inline bytes: stored directly, so clients without shell access (or
+      // with generated content) can attach files through the protocol.
+      const data = params.data;
+      if (typeof data === 'string' && data.length > 0) {
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+          return err(
+            'data must be base64-encoded file bytes (whitespace-free). For a local file, pass only filename and use the returned curl command instead.',
+          );
+        }
+        const buffer = Buffer.from(data, 'base64');
+        if (buffer.length === 0) {
+          return err('data decoded to zero bytes.');
+        }
+        const mimetype = mimeOf(
+          typeof params.mimetype === 'string' && params.mimetype
+            ? params.mimetype
+            : filename,
+        );
+        const saved = await attachments.upload(user.userId, noteId, {
+          originalname: filename,
+          mimetype,
+          buffer,
+          size: buffer.length,
+          fieldname: 'file',
+          encoding: '7bit',
+          stream: Readable.from(buffer),
+          destination: '',
+          filename: filename,
+          path: filename,
+        });
+        return ok(
+          `Uploaded ${filename} (${buffer.length} bytes) to note ${noteId}.`,
+          {
+            id: saved.id,
+            filename,
+            size: buffer.length,
+          },
+        );
+      }
+
       const base = (baseUrl || '').replace(/\/+$/, '');
       const url = `${base}/api/notes/${encodeURIComponent(noteId)}/attachments`;
       const cmd = `curl -X POST -H "Authorization: Bearer $ANCHOR_TOKEN" -F ${shellQuote(`file=@${filename}`)} ${shellQuote(url)}`;
@@ -710,5 +837,6 @@ export const tools: Record<string, ToolBinding> = {
   [noteReminders.name]: noteReminders,
   tag_manage: tagCreate,
   note_attachments: noteAttachments,
+  note_create: noteCreate,
   note_render: noteRender,
 };

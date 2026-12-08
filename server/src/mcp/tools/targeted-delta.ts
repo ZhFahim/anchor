@@ -131,3 +131,32 @@ export function applyTargetedEdit(content: string, edit: TargetedEdit): string {
     }
   }
 }
+
+/**
+ * Build an initial Quill-Delta body for MCP `note_create` from plain text:
+ * every line becomes one block — a paragraph by default, a checklist item
+ * for the "- [ ] "/"- [x] " prefixes the note editors use. A single trailing
+ * blank line is dropped as a heredoc artifact; interior blank lines stay as
+ * empty paragraphs, matching what the editors produce.
+ */
+export function textToDelta(text: string): string {
+  const lines = text.split('\n');
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+
+  // The editors' convention for an empty note body.
+  if (lines.every((line) => line === '')) return JSON.stringify({ ops: [] });
+
+  const ops: QuillOp[] = [];
+  for (const line of lines) {
+    const item = /^- \[([ xX])\] ?(.*)$/.exec(line);
+    if (item) {
+      ops.push({
+        insert: `${item[2]}\n`,
+        attributes: { list: item[1] === ' ' ? 'unchecked' : 'checked' },
+      });
+    } else {
+      ops.push(line ? { insert: `${line}\n` } : { insert: '\n' });
+    }
+  }
+  return JSON.stringify({ ops });
+}

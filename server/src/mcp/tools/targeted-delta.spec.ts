@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
-import { applyTargetedEdit, validateDelta } from './targeted-delta';
+import {
+  applyTargetedEdit,
+  validateDelta,
+  textToDelta,
+} from './targeted-delta';
 import {
   deltaToLines,
   getLineText,
@@ -103,6 +107,41 @@ describe('applyTargetedEdit (P2: server owns the mutation)', () => {
     // The untouched line's content op is unchanged.
     expect((JSON.parse(out) as { ops: unknown[] }).ops[0]).toEqual({
       insert: 'keep',
+    });
+  });
+});
+
+describe('textToDelta', () => {
+  it('turns lines into paragraphs and checklist prefixes into items', () => {
+    expect(
+      JSON.parse(textToDelta('First\n\n- [ ] buy milk\n- [x] done')),
+    ).toEqual({
+      ops: [
+        { insert: 'First\n' },
+        { insert: '\n' },
+        { insert: 'buy milk\n', attributes: { list: 'unchecked' } },
+        { insert: 'done\n', attributes: { list: 'checked' } },
+      ],
+    });
+  });
+
+  it('drops a single trailing blank line but keeps interior ones', () => {
+    expect(JSON.parse(textToDelta('a\n'))).toEqual({
+      ops: [{ insert: 'a\n' }],
+    });
+    expect(JSON.parse(textToDelta('a\n\nb'))).toEqual({
+      ops: [{ insert: 'a\n' }, { insert: '\n' }, { insert: 'b\n' }],
+    });
+  });
+
+  it('builds the empty-note body for empty text', () => {
+    expect(textToDelta('')).toBe('{"ops":[]}');
+    expect(textToDelta('\n\n')).toBe('{"ops":[]}');
+  });
+
+  it('accepts an uppercase checked prefix', () => {
+    expect(JSON.parse(textToDelta('- [X] shipped'))).toEqual({
+      ops: [{ insert: 'shipped\n', attributes: { list: 'checked' } }],
     });
   });
 });
