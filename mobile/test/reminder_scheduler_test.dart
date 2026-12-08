@@ -552,14 +552,11 @@ void main() {
       return container;
     }
 
-    /// A one-time reminder that is in the future whenever the suite runs.
-    /// A fixed date here expires eventually and the scheduler — correctly —
-    /// skips the passed reminder, turning these tests red on CI.
     Note pending(String id, int slot) => note(
-          id: id,
-          slot: slot,
-          remindAt: toWallClock(DateTime.now().add(const Duration(days: 2))),
-        );
+      id: id,
+      slot: slot,
+      remindAt: toWallClock(DateTime.now().add(const Duration(days: 2))),
+    );
 
     test('a launch leaves the notifications on screen alone', () async {
       final gateway = RecordingGateway();
