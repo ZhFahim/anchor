@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
+import { SessionService } from './sessions/session.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -30,7 +31,10 @@ import type { User } from 'src/generated/prisma/client';
 
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
 
   @Get('registration-mode')
   getRegistrationMode() {
@@ -51,13 +55,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
   refresh(@Body() refreshTokenDto: RefreshTokenDto) {
-    return this.authService.refreshTokens(refreshTokenDto.refresh_token);
+    return this.sessions.refresh(refreshTokenDto.refresh_token);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('logout')
   async logout(@Body() logoutDto: LogoutDto): Promise<void> {
-    return this.authService.revokeRefreshToken(logoutDto.refreshToken);
+    return this.sessions.revoke(logoutDto.refreshToken);
   }
 
   @UseGuards(JwtAuthGuard)

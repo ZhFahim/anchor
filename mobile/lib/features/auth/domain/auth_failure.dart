@@ -3,6 +3,8 @@ import '../../../core/network/api_error.dart';
 sealed class AuthFailure implements Exception {
   const AuthFailure();
 
+  /// [message] is a sentence, or a list for fields the server turned down.
+  /// [challenge] comes with the answers that ask for a second sign-in step.
   /// [error] stands for any answer not matched here.
   factory AuthFailure.fromResponse(
     int? status,
@@ -11,8 +13,9 @@ sealed class AuthFailure implements Exception {
     String? code,
     Map<String, Object?> params = const {},
     List<String>? fields,
+    String? challenge,
   }) {
-    final byCode = _fromCode(code, params, fields);
+    final byCode = _fromCode(code, params, fields, challenge);
     if (byCode != null) return byCode;
     if (status == 400 && message is List) {
       return InvalidInputFailure([
@@ -48,6 +51,7 @@ AuthFailure? _fromCode(
   String? code,
   Map<String, Object?> params,
   List<String>? fields,
+  String? challenge,
 ) => switch (code) {
   'INVALID_CREDENTIALS' => const InvalidCredentialsFailure(),
   'OIDC_ACCOUNT' => const PasswordlessAccountFailure(),
@@ -63,8 +67,28 @@ AuthFailure? _fromCode(
   'USER_EXISTS' => const EmailTakenFailure(),
   'LAST_ADMIN' => const LastAdminFailure(),
   'VALIDATION_FAILED' when fields != null => InvalidInputFailure(fields),
+  'TWO_FACTOR_REQUIRED' when challenge != null && challenge.isNotEmpty =>
+    TwoFactorRequiredFailure(challenge),
+  'TWO_FACTOR_SETUP_REQUIRED' when challenge != null && challenge.isNotEmpty =>
+    TwoFactorSetupRequiredFailure(challenge),
+  'OIDC_EMAIL_UNVERIFIED' => const ProviderEmailUnverifiedFailure(),
+  'EMAIL_LINKED_ELSEWHERE' => const EmailLinkedElsewhereFailure(),
+  'TWO_FACTOR_CODE_INVALID' => const InvalidTwoFactorCodeFailure(),
+  'TWO_FACTOR_RECOVERY_CODE_INVALID' => const InvalidRecoveryCodeFailure(),
+  'TWO_FACTOR_CHALLENGE_EXPIRED' => const ChallengeExpiredFailure(),
+  'TWO_FACTOR_LOCKED' => TwoFactorLockedFailure(
+    _secondsOf(params['retryAfterSeconds']),
+  ),
+  'TWO_FACTOR_UNAVAILABLE' ||
+  'TWO_FACTOR_KEY_MISSING' => const TwoFactorUnavailableFailure(),
+  'TWO_FACTOR_REQUIRED_BY_ADMIN' => const TwoFactorRequiredByAdminFailure(),
+  'TWO_FACTOR_SETUP_NOT_STARTED' => const TwoFactorSetupEndedFailure(),
   _ => null,
 };
+
+Duration _secondsOf(Object? value) => Duration(
+  seconds: value is num && value.isFinite && value > 0 ? value.ceil() : 0,
+);
 
 /// The server ends with "Sign in with Pocket ID." or "Sign up with …".
 final _providerPattern = RegExp(r'with (.+)\.$');
@@ -114,6 +138,62 @@ final class InvalidInputFailure extends AuthFailure {
   const InvalidInputFailure(this.fields);
 
   final List<String> fields;
+}
+
+/// The [challenge] stays in memory only.
+final class TwoFactorRequiredFailure extends AuthFailure {
+  const TwoFactorRequiredFailure(this.challenge);
+
+  final String challenge;
+}
+
+final class TwoFactorSetupRequiredFailure extends AuthFailure {
+  const TwoFactorSetupRequiredFailure(this.challenge);
+
+  final String challenge;
+}
+
+bool isTwoFactorStep(Object error) =>
+    error is TwoFactorRequiredFailure || error is TwoFactorSetupRequiredFailure;
+
+final class ProviderEmailUnverifiedFailure extends AuthFailure {
+  const ProviderEmailUnverifiedFailure();
+}
+
+final class EmailLinkedElsewhereFailure extends AuthFailure {
+  const EmailLinkedElsewhereFailure();
+}
+
+final class InvalidTwoFactorCodeFailure extends AuthFailure {
+  const InvalidTwoFactorCodeFailure();
+}
+
+final class InvalidRecoveryCodeFailure extends AuthFailure {
+  const InvalidRecoveryCodeFailure();
+}
+
+final class TwoFactorRequiredByAdminFailure extends AuthFailure {
+  const TwoFactorRequiredByAdminFailure();
+}
+
+/// The key being set up is gone, so the setup starts over.
+final class TwoFactorSetupEndedFailure extends AuthFailure {
+  const TwoFactorSetupEndedFailure();
+}
+
+/// The account has two-factor, but the server can't check codes right now.
+final class TwoFactorUnavailableFailure extends AuthFailure {
+  const TwoFactorUnavailableFailure();
+}
+
+final class ChallengeExpiredFailure extends AuthFailure {
+  const ChallengeExpiredFailure();
+}
+
+final class TwoFactorLockedFailure extends AuthFailure {
+  const TwoFactorLockedFailure(this.retryAfter);
+
+  final Duration retryAfter;
 }
 
 final class UnreachableFailure extends AuthFailure {

@@ -345,6 +345,299 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authBackToSignIn => 'Zurück zur Anmeldung';
 
   @override
+  String get authTwoFactorTitle => 'Sieh in deiner Authenticator-App nach';
+
+  @override
+  String authTwoFactorSubtitle(String email) {
+    return 'Gib den 6-stelligen Code für $email ein.';
+  }
+
+  @override
+  String get authTwoFactorSubtitleNoEmail =>
+      'Gib den 6-stelligen Code aus deiner Authenticator-App ein.';
+
+  @override
+  String get authTwoFactorCodeLabel => 'Authenticator-Code';
+
+  @override
+  String get authVerify => 'Bestätigen';
+
+  @override
+  String get authVerifying => 'Wird bestätigt …';
+
+  @override
+  String get authUseRecoveryCode =>
+      'Stattdessen Wiederherstellungscode verwenden';
+
+  @override
+  String get authUseAuthenticatorCode =>
+      'Stattdessen Authenticator-Code verwenden';
+
+  @override
+  String get authRecoveryTitle => 'Wiederherstellungscode verwenden';
+
+  @override
+  String get authRecoverySubtitle =>
+      'Gib einen der Codes ein, die du beim Aktivieren von Zwei-Faktor gespeichert hast. Jeder Code funktioniert nur einmal.';
+
+  @override
+  String get fieldRecoveryCode => 'Wiederherstellungscode';
+
+  @override
+  String get authRecoveryCodeHint => 'xxxxx-xxxxx';
+
+  @override
+  String get authEnterCode => 'Gib den 6-stelligen Code ein.';
+
+  @override
+  String get authEnterRecoveryCode => 'Gib einen Wiederherstellungscode ein.';
+
+  @override
+  String get authCodeIncorrect =>
+      'Der Code hat nicht funktioniert. Prüfe ihn und versuche es noch einmal.';
+
+  @override
+  String get authRecoveryCodeIncorrect =>
+      'Der Wiederherstellungscode hat nicht funktioniert. Prüfe ihn und versuche es noch einmal.';
+
+  @override
+  String get authTwoFactorUnavailable =>
+      'Zwei-Faktor ist für dein Konto aktiviert, aber der Server kann gerade keine Codes prüfen. Frag deinen Admin.';
+
+  @override
+  String get twoFactorRequiredByAdmin =>
+      'Zwei-Faktor muss aktiviert bleiben, weil dein Admin es vorschreibt.';
+
+  @override
+  String get twoFactorSetupEnded =>
+      'Diese Einrichtung ist abgelaufen. Starte sie neu.';
+
+  @override
+  String get authCodeExpired =>
+      'Die Anmeldung hat zu lange gedauert. Melde dich noch einmal an.';
+
+  @override
+  String authCodeLocked(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'Zu viele falsche Codes. Versuche es in $minutes Minuten noch einmal.',
+      one: 'Zu viele falsche Codes. Versuche es in 1 Minute noch einmal.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get authCodeOffline =>
+      'Du bist offline. Verbinde dich mit dem Internet, um deinen Code zu bestätigen.';
+
+  @override
+  String get twoFactorTitle => 'Zwei-Faktor-Authentifizierung';
+
+  @override
+  String get twoFactorHelp =>
+      'Bei jeder Anmeldung mit deinem Passwort einen Code aus einer Authenticator-App abfragen.';
+
+  @override
+  String get twoFactorApp => 'Authenticator-App';
+
+  @override
+  String get twoFactorOn => 'Ein';
+
+  @override
+  String get twoFactorOff => 'Aus';
+
+  @override
+  String twoFactorAppDetails(String turnedOn, String lastUsed) {
+    return 'Am $turnedOn aktiviert. $lastUsed.';
+  }
+
+  @override
+  String get twoFactorNeverUsed => 'Noch nie verwendet';
+
+  @override
+  String get twoFactorLastUsedToday => 'Zuletzt heute verwendet';
+
+  @override
+  String get twoFactorLastUsedYesterday => 'Zuletzt gestern verwendet';
+
+  @override
+  String twoFactorLastUsedOn(String date) {
+    return 'Zuletzt am $date verwendet';
+  }
+
+  @override
+  String get twoFactorRecoveryCodes => 'Wiederherstellungscodes';
+
+  @override
+  String get twoFactorRecoveryCodesHelp =>
+      'Nutze einen davon, wenn du keinen Zugriff mehr auf deine Authenticator-App hast.';
+
+  @override
+  String twoFactorRecoveryCodesLeft(int count, int total) {
+    return '$count von $total übrig';
+  }
+
+  @override
+  String get twoFactorRequiredNotice =>
+      'Dein Admin schreibt die Zwei-Faktor-Authentifizierung vor. Aktiviere sie, damit du dich weiter anmelden kannst.';
+
+  @override
+  String get twoFactorSetUp => 'Einrichten';
+
+  @override
+  String get twoFactorReplace => 'Authenticator-App ersetzen';
+
+  @override
+  String get twoFactorNewCodes => 'Neue Wiederherstellungscodes erstellen';
+
+  @override
+  String get twoFactorTurnOff => 'Zwei-Faktor deaktivieren';
+
+  @override
+  String get twoFactorLoadFailed =>
+      'Deine Zwei-Faktor-Einstellungen konnten nicht geladen werden.';
+
+  @override
+  String get twoFactorOffline =>
+      'Du bist offline. Verbinde dich mit dem Internet, um die Zwei-Faktor-Einstellungen zu ändern.';
+
+  @override
+  String get twoFactorUnavailable =>
+      'Zwei-Faktor ist auf diesem Server nicht verfügbar.';
+
+  @override
+  String get twoFactorTurnOnTitle => 'Zwei-Faktor aktivieren';
+
+  @override
+  String get twoFactorPasswordHint => 'Gib dein Passwort ein, um fortzufahren.';
+
+  @override
+  String get twoFactorReplaceTitle => 'Authenticator ersetzen';
+
+  @override
+  String get twoFactorReplaceHint =>
+      'Gib dein Passwort und einen Code aus deiner aktuellen App ein. Die alte App funktioniert nicht mehr, sobald die neue aktiviert ist.';
+
+  @override
+  String get twoFactorTurnOffTitle => 'Zwei-Faktor deaktivieren';
+
+  @override
+  String get twoFactorTurnOffText =>
+      'Du meldest dich dann nur noch mit deinem Passwort an. Deine Wiederherstellungscodes funktionieren nicht mehr.';
+
+  @override
+  String get twoFactorNewCodesTitle => 'Neue Wiederherstellungscodes';
+
+  @override
+  String get twoFactorNewCodesText =>
+      'Deine alten Codes funktionieren nicht mehr, sobald du neue erstellst.';
+
+  @override
+  String get twoFactorContinue => 'Weiter';
+
+  @override
+  String get twoFactorChecking => 'Wird geprüft …';
+
+  @override
+  String get twoFactorTurningOff => 'Wird deaktiviert …';
+
+  @override
+  String get twoFactorGettingCodes => 'Codes werden erstellt …';
+
+  @override
+  String get twoFactorTurnedOff => 'Zwei-Faktor deaktiviert';
+
+  @override
+  String get twoFactorSetupTitle => 'Authenticator einrichten';
+
+  @override
+  String get twoFactorSetupText =>
+      'Deine Authenticator-App zeigt alle 30 Sekunden einen neuen Code an.';
+
+  @override
+  String get twoFactorEnrollText =>
+      'Dein Admin verlangt das, damit du Anchor weiter nutzen kannst. Es dauert etwa eine Minute.';
+
+  @override
+  String get twoFactorSetupLoadFailed =>
+      'Die Einrichtung konnte nicht gestartet werden.';
+
+  @override
+  String get twoFactorAddToApp =>
+      'Anchor zu deiner Authenticator-App hinzufügen';
+
+  @override
+  String get twoFactorOpenApp => 'Authenticator-App öffnen';
+
+  @override
+  String get twoFactorNoApp =>
+      'Es wurde keine Authenticator-App geöffnet. Gib den Schlüssel stattdessen in deiner App ein.';
+
+  @override
+  String get twoFactorOrEnterKey => 'Oder gib diesen Schlüssel in der App ein';
+
+  @override
+  String get twoFactorCopyKey => 'Schlüssel kopieren';
+
+  @override
+  String get twoFactorKeyCopied => 'Schlüssel kopiert';
+
+  @override
+  String get twoFactorEnterCode =>
+      'Gib dann den 6-stelligen Code ein, den sie anzeigt';
+
+  @override
+  String get twoFactorSignsOutOthers =>
+      'Beim Aktivieren wirst du auf allen anderen Geräten abgemeldet.';
+
+  @override
+  String get twoFactorTurnOn => 'Aktivieren';
+
+  @override
+  String get twoFactorTurningOn => 'Wird aktiviert …';
+
+  @override
+  String get twoFactorCodesTitle => 'Speichere deine Wiederherstellungscodes';
+
+  @override
+  String get twoFactorCodesIntro =>
+      'Falls du dein Smartphone verlierst, kannst du dich mit jedem dieser Codes einmal anmelden.';
+
+  @override
+  String get twoFactorCodesReplaced =>
+      'Sie ersetzen deine alten Codes. Mit jedem kannst du dich einmal anmelden.';
+
+  @override
+  String get twoFactorCodesShownOnce =>
+      'Sie werden nicht noch einmal angezeigt.';
+
+  @override
+  String get twoFactorCodesCopied => 'Codes kopiert';
+
+  @override
+  String get twoFactorCodesShare => 'Teilen';
+
+  @override
+  String get twoFactorCodesSaved => 'Ich habe die Codes sicher aufbewahrt';
+
+  @override
+  String get twoFactorCodesFileTitle => 'Wiederherstellungscodes für Anchor';
+
+  @override
+  String get twoFactorCodesFileHint =>
+      'Jeder Code funktioniert nur einmal. Bewahre sie sicher auf.';
+
+  @override
+  String get authProviderEmailUnverified =>
+      'Dein Anmeldedienst hat diese E-Mail-Adresse nicht bestätigt. Deshalb kannst du dich damit nicht bei dem Konto mit dieser Adresse anmelden. Bestätige sie dort oder melde dich mit E-Mail-Adresse und Passwort an.';
+
+  @override
+  String get authProviderEmailLinkedElsewhere =>
+      'Diese E-Mail-Adresse ist bereits mit einem anderen Konto bei deinem Anmeldedienst verknüpft.';
+
+  @override
   String get deleteAccountTitle => 'Konto löschen';
 
   @override
@@ -392,7 +685,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get passwordChanging => 'Wird geändert …';
 
   @override
-  String get passwordChanged => 'Passwort geändert';
+  String get passwordChanged =>
+      'Passwort geändert. Andere Geräte wurden abgemeldet.';
 
   @override
   String get passwordOffline =>

@@ -13,9 +13,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeServer implements HttpClientAdapter {
-  _FakeServer(this.respond);
+  _FakeServer(this.respond, {this.onRequest});
 
   final Future<ResponseBody> Function() respond;
+  final void Function(RequestOptions options)? onRequest;
 
   @override
   Future<ResponseBody> fetch(
@@ -24,6 +25,7 @@ class _FakeServer implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     await requestStream?.drain<void>();
+    onRequest?.call(options);
     return respond();
   }
 
@@ -47,6 +49,29 @@ AuthService _answering(
       ),
     );
   return AuthService(dio);
+}
+
+AuthService _answeringBody(int status, Map<String, Object?> body) {
+  final dio = Dio(BaseOptions(baseUrl: 'https://anchor.test'))
+    ..httpClientAdapter = _FakeServer(
+      () async => ResponseBody.fromString(
+        jsonEncode(body),
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      ),
+    );
+  return AuthService(dio);
+}
+
+Future<AuthFailure> _failureOf(Future<Object?> request) async {
+  try {
+    await request;
+  } on AuthFailure catch (failure) {
+    return failure;
+  }
+  throw StateError('The request worked');
 }
 
 Future<AuthFailure> _loginFailure(
@@ -270,6 +295,244 @@ void main() {
         text: 'Something went wrong. Try again.',
         field: null,
       ));
+    });
+  });
+
+  group('the second step of signing in', () {
+    Future<AuthFailure> login(int status, Map<String, Object?> body) =>
+        _failureOf(
+          _answeringBody(status, body).login('ada@example.com', 'secret'),
+        );
+
+    Future<AuthFailure> verify(int status, Map<String, Object?> body) =>
+        _failureOf(
+          _answeringBody(
+            status,
+            body,
+          ).loginWithTwoFactor('challenge-1', code: '123456'),
+        );
+
+    test('a login that wants a code carries the challenge', () async {
+      final failure = await login(401, {
+        'statusCode': 401,
+        'message': 'Two-factor code required',
+        'error': 'Unauthorized',
+        'code': 'TWO_FACTOR_REQUIRED',
+        'twoFactorRequired': true,
+        'challenge': 'challenge-1',
+      });
+
+      expect(failure, isA<TwoFactorRequiredFailure>());
+      expect((failure as TwoFactorRequiredFailure).challenge, 'challenge-1');
+    });
+
+    test('a 401 that asks for a code is not taken for an ended '
+        'session', () async {
+      final failure = await login(401, {
+        'message': 'Two-factor code required',
+        'code': 'TWO_FACTOR_REQUIRED',
+        'challenge': 'challenge-1',
+      });
+
+      expect(failure, isNot(isA<ServerFailure>()));
+      expect(
+        authErrorMessageOf(failure, _english).text,
+        isNot(_english.errorSignInAgain),
+      );
+    });
+
+    test('a login that needs two-factor set up first', () async {
+      final failure = await login(403, {
+        'statusCode': 403,
+        'message': 'Two-factor setup required',
+        'error': 'Forbidden',
+        'code': 'TWO_FACTOR_SETUP_REQUIRED',
+        'twoFactorSetupRequired': true,
+        'challenge': 'enroll-1',
+        'methods': {'totp': true},
+      });
+
+      expect(failure, isA<TwoFactorSetupRequiredFailure>());
+    });
+
+    test('the requests carry the challenge and one kind of code', () async {
+      final bodies = <Object?>[];
+      final service = AuthService(
+        Dio(BaseOptions(baseUrl: 'https://anchor.test'))
+          ..httpClientAdapter = _FakeServer(
+            () async => ResponseBody.fromString(
+              jsonEncode({'access_token': 'a', 'refresh_token': 'r'}),
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            ),
+            onRequest: (options) => bodies.add(options.data),
+          ),
+      );
+
+      await service.loginWithTwoFactor('c1', code: '123456');
+      await service.loginWithTwoFactor('c1', recoveryCode: 'k7m2-9xqp');
+
+      expect(bodies, [
+        {'challenge': 'c1', 'code': '123456'},
+        {'challenge': 'c1', 'recoveryCode': 'k7m2-9xqp'},
+      ]);
+    });
+
+    test('a wrong code and an expired challenge are told apart', () async {
+      expect(
+        await verify(401, {
+          'message': 'Invalid code',
+          'code': 'TWO_FACTOR_CODE_INVALID',
+        }),
+        isA<InvalidTwoFactorCodeFailure>(),
+      );
+      final expired = await verify(401, {
+        'message': 'Challenge expired',
+        'code': 'TWO_FACTOR_CHALLENGE_EXPIRED',
+      });
+
+      expect(expired, isA<ChallengeExpiredFailure>());
+      expect(
+        authErrorMessageOf(expired, _english).text,
+        'That sign-in took too long. Sign in again.',
+      );
+    });
+
+    test('a wrong recovery code says so', () async {
+      final failure = await verify(401, {
+        'message': 'Invalid code',
+        'code': 'TWO_FACTOR_RECOVERY_CODE_INVALID',
+      });
+
+      expect(failure, isA<InvalidRecoveryCodeFailure>());
+      expect(
+        authErrorMessageOf(failure, _english).text,
+        'That recovery code didn’t work. Check it and try again.',
+      );
+    });
+
+    test('a server that can’t check codes says so', () async {
+      final failure = await login(503, {
+        'message': 'Two-factor is on for this account, but …',
+        'code': 'TWO_FACTOR_KEY_MISSING',
+      });
+
+      expect(failure, isA<TwoFactorUnavailableFailure>());
+      expect(
+        authErrorMessageOf(failure, _english).text,
+        _english.authTwoFactorUnavailable,
+      );
+    });
+
+    test('a refusal to turn it off and an ended setup say why', () async {
+      final kept = await verify(403, {
+        'message': 'Two-factor is required by your admin',
+        'code': 'TWO_FACTOR_REQUIRED_BY_ADMIN',
+      });
+      final ended = await verify(400, {
+        'message': 'Start the setup first',
+        'code': 'TWO_FACTOR_SETUP_NOT_STARTED',
+      });
+
+      expect(
+        authErrorMessageOf(kept, _english).text,
+        'Your admin requires two-factor, so it has to stay on.',
+      );
+      expect(
+        authErrorMessageOf(ended, _english).text,
+        'That setup ended. Start it again.',
+      );
+    });
+
+    test('too many wrong codes says how long to wait', () async {
+      final failure = await verify(429, {
+        'message': 'Too many attempts. Try again later.',
+        'code': 'TWO_FACTOR_LOCKED',
+        'params': {'retryAfterSeconds': 600},
+      });
+
+      expect(failure, isA<TwoFactorLockedFailure>());
+      expect(
+        (failure as TwoFactorLockedFailure).retryAfter,
+        const Duration(minutes: 10),
+      );
+      expect(
+        authErrorMessageOf(failure, _english).text,
+        'Too many wrong codes. Try again in 10 minutes.',
+      );
+    });
+
+    test('a wait is rounded up to whole minutes', () {
+      expect(lockMinutes(const Duration(seconds: 1)), 1);
+      expect(lockMinutes(const Duration(seconds: 61)), 2);
+      expect(lockMinutes(Duration.zero), 1);
+      expect(
+        _english.authCodeLocked(1),
+        'Too many wrong codes. Try again in 1 minute.',
+      );
+      expect(
+        _english.authCodeLocked(10),
+        'Too many wrong codes. Try again in 10 minutes.',
+      );
+    });
+
+    test('bodies from older or other servers fall back to the usual '
+        'failures', () async {
+      // A challenge without the code, and the code without a challenge.
+      expect(
+        await login(401, {'message': 'Invalid credentials', 'challenge': 'x'}),
+        isA<InvalidCredentialsFailure>(),
+      );
+      expect(
+        await login(401, {
+          'message': 'Two-factor code required',
+          'twoFactorRequired': true,
+          'challenge': 'x',
+        }),
+        isA<ServerFailure>(),
+      );
+      expect(
+        await login(401, {
+          'message': 'Two-factor code required',
+          'code': 'TWO_FACTOR_REQUIRED',
+        }),
+        isA<ServerFailure>(),
+      );
+      // A rate limit that isn't about codes.
+      expect(
+        await login(429, {'message': 'ThrottlerException: Too Many Requests'}),
+        isA<ServerFailure>(),
+      );
+      expect(
+        await login(429, {
+          'message': 'Slow down',
+          'params': {'retryAfterSeconds': 30},
+        }),
+        isA<ServerFailure>(),
+      );
+      expect(await login(500, {'message': 'Oops'}), isA<ServerFailure>());
+    });
+
+    test('a body that is not an object is a plain server failure', () async {
+      final service = AuthService(
+        Dio(BaseOptions(baseUrl: 'https://anchor.test'))
+          ..httpClientAdapter = _FakeServer(
+            () async => ResponseBody.fromString(
+              'Unauthorized',
+              401,
+              headers: {
+                Headers.contentTypeHeader: [Headers.textPlainContentType],
+              },
+            ),
+          ),
+      );
+
+      expect(
+        await _failureOf(service.login('ada@example.com', 'secret')),
+        isA<ServerFailure>(),
+      );
     });
   });
 

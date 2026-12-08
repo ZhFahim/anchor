@@ -1,29 +1,101 @@
 import { api } from "@/lib/api/client";
+import { setAccessToken, setRefreshToken } from "./store";
 import type {
   ApiTokenResponse,
   AuthResponse,
   ChangePasswordCredentials,
   LoginCredentials,
   OidcConfig,
-  OidcExchangeResponse,
   RegisterCredentials,
+  RegisterOutcome,
   RegistrationMode,
+  Session,
+  SignInOutcome,
+  Tokens,
+  TotpEnabled,
+  TotpSetup,
+  TwoFactorLoginDto,
+  TwoFactorStatus,
   UpdateProfileDto,
   User,
 } from "./types";
+import { registerOutcome, signInOutcomeOf } from "./utils/two-factor";
 
 export async function login(
   credentials: LoginCredentials,
-): Promise<AuthResponse> {
-  return api.post("api/auth/login", { json: credentials }).json<AuthResponse>();
+): Promise<SignInOutcome> {
+  return signInOutcomeOf(() =>
+    api.post("api/auth/login", { json: credentials }).json<AuthResponse>(),
+  );
 }
 
 export async function register(
   credentials: RegisterCredentials,
-): Promise<AuthResponse> {
-  return api
+): Promise<RegisterOutcome> {
+  const body = await api
     .post("api/auth/register", { json: credentials })
-    .json<AuthResponse>();
+    .json<Parameters<typeof registerOutcome>[0]>();
+  return registerOutcome(body);
+}
+
+export async function loginWithTwoFactor(
+  dto: TwoFactorLoginDto,
+): Promise<Session> {
+  return api.post("api/auth/login/2fa", { json: dto }).json<Session>();
+}
+
+/* The setup an admin requires, before the first session: the challenge
+   stands in for the bearer token. */
+
+export async function enrollTotpSetup(challenge: string): Promise<TotpSetup> {
+  return api
+    .post("api/auth/enroll/totp/setup", { json: { challenge } })
+    .json<TotpSetup>();
+}
+
+export async function enrollTotpEnable(dto: {
+  challenge: string;
+  code: string;
+}): Promise<TotpEnabled & { user: User }> {
+  return api
+    .post("api/auth/enroll/totp/enable", { json: dto })
+    .json<TotpEnabled & { user: User }>();
+}
+
+/* Settings › Two-factor authentication */
+
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  return api.get("api/auth/2fa").json<TwoFactorStatus>();
+}
+
+/** Always the password; a code too, to replace an authenticator that is on. */
+export async function setupTotp(current: {
+  password: string;
+  code?: string;
+  recoveryCode?: string;
+}): Promise<TotpSetup> {
+  return api.post("api/auth/2fa/setup", { json: current }).json<TotpSetup>();
+}
+
+export async function enableTotp(
+  code: string,
+): Promise<Tokens & { recoveryCodes: string[] }> {
+  return api.post("api/auth/2fa/enable", { json: { code } }).json();
+}
+
+export async function disableTotp(dto: {
+  password: string;
+  code?: string;
+  recoveryCode?: string;
+}): Promise<{ message: string }> {
+  return api.post("api/auth/2fa/disable", { json: dto }).json();
+}
+
+export async function regenerateRecoveryCodes(dto: {
+  password: string;
+  code: string;
+}): Promise<{ recoveryCodes: string[] }> {
+  return api.post("api/auth/2fa/recovery-codes", { json: dto }).json();
 }
 
 export async function getMe(): Promise<User> {
@@ -38,12 +110,17 @@ export async function getRegistrationMode(): Promise<{
     .json<{ mode: RegistrationMode }>();
 }
 
+/** Signs out every other device; this one carries on with new tokens. */
 export async function changePassword(
   credentials: ChangePasswordCredentials,
-): Promise<{ message: string }> {
-  return api
+): Promise<void> {
+  const tokens = await api
     .post("api/auth/change-password", { json: credentials })
-    .json<{ message: string }>();
+    .json<Partial<Tokens>>();
+  if (tokens.access_token && tokens.refresh_token) {
+    setAccessToken(tokens.access_token);
+    setRefreshToken(tokens.refresh_token);
+  }
 }
 
 export async function deleteAccount(password?: string): Promise<void> {
@@ -80,12 +157,10 @@ export async function getOidcConfig(): Promise<OidcConfig> {
   return api.get("api/auth/oidc/config").json<OidcConfig>();
 }
 
-export async function exchangeOidcCode(
-  code: string,
-): Promise<OidcExchangeResponse> {
-  return api
-    .post("api/auth/oidc/exchange", { json: { code } })
-    .json<OidcExchangeResponse>();
+export async function exchangeOidcCode(code: string): Promise<SignInOutcome> {
+  return signInOutcomeOf(() =>
+    api.post("api/auth/oidc/exchange", { json: { code } }).json<AuthResponse>(),
+  );
 }
 
 export async function revokeRefreshToken(

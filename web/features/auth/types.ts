@@ -17,6 +17,76 @@ export interface AuthResponse {
   message?: string;
 }
 
+export interface Tokens {
+  access_token: string;
+  refresh_token: string;
+}
+
+export interface Session extends Tokens {
+  user: User;
+}
+
+export interface Capabilities {
+  totp: boolean;
+}
+
+export interface EnrollMethods {
+  totp: boolean;
+}
+
+export type SignInOutcome =
+  | { kind: "signedIn"; session: Session }
+  | { kind: "codeRequired"; challenge: string }
+  | {
+      kind: "setupRequired";
+      challenge: string;
+      methods: EnrollMethods;
+    };
+
+export type RegisterOutcome =
+  | { kind: "signedIn"; session: Session }
+  | { kind: "pending"; message?: string }
+  | {
+      kind: "setupRequired";
+      challenge: string;
+      methods: EnrollMethods;
+      user: User;
+    };
+
+export interface TwoFactorLoginDto {
+  challenge: string;
+  /** Exactly one of the two. */
+  code?: string;
+  recoveryCode?: string;
+}
+
+export interface TotpSetup {
+  secret: string;
+  otpauthUri: string;
+}
+
+export interface TotpEnabled extends Tokens {
+  recoveryCodes: string[];
+  user?: User;
+}
+
+export type TwoFactorPolicy = "optional" | "admins" | "everyone";
+
+export interface TwoFactorStatus {
+  available: Capabilities;
+  policy: TwoFactorPolicy;
+  /** The policy applies to me and I have no second step yet. */
+  required: boolean;
+  /** False while the policy applies to me. */
+  canTurnOff: boolean;
+  totp: {
+    enabled: boolean;
+    enabledAt: string | null;
+    lastUsedAt: string | null;
+    recoveryCodesRemaining: number;
+  };
+}
+
 export interface RefreshTokenResponse {
   access_token: string;
   refresh_token: string;
@@ -52,13 +122,6 @@ export interface OidcConfig {
   issuerUrl?: string;
   clientId?: string;
   disableInternalAuth: boolean;
-}
-
-export interface OidcExchangeResponse {
-  access_token: string;
-  refresh_token: string;
-  user: User;
-  redirectUrl: string;
 }
 
 export type RegistrationMode = "disabled" | "enabled" | "review";

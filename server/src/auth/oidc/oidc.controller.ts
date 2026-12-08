@@ -116,14 +116,14 @@ export class OidcController {
    * Exchange a one-time code for access token and user
    */
   @Post('exchange')
-  exchange(@Body('code') code: string | undefined) {
+  async exchange(@Body('code') code: string | undefined) {
     if (!code || typeof code !== 'string') {
       throw coded(
         new BadRequestException('Missing or invalid code'),
         ErrorCode.OIDC_LOGIN_CODE_INVALID,
       );
     }
-    return this.oidcService.exchangeCode(code);
+    return await this.oidcService.exchangeCode(code);
   }
 
   /**

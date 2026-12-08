@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import type { OidcExchangeResult } from './oidc.types';
+import type { OidcSignIn } from './oidc.types';
 
 export interface OidcState {
   state: string;
@@ -8,7 +8,7 @@ export interface OidcState {
   expiresAt: number;
 }
 
-export type { OidcExchangeResult };
+export type { OidcSignIn };
 
 /**
  * In-memory store for OIDC state and exchange codes.
@@ -19,7 +19,7 @@ export class OidcStateService implements OnModuleDestroy {
   private readonly stateStore = new Map<string, OidcState>();
   private readonly exchangeCodeStore = new Map<
     string,
-    { result: OidcExchangeResult; expiresAt: number }
+    { result: OidcSignIn; expiresAt: number }
   >();
   private readonly STATE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
   private readonly EXCHANGE_CODE_EXPIRY_MS = 60 * 1000; // 1 minute
@@ -68,9 +68,10 @@ export class OidcStateService implements OnModuleDestroy {
   }
 
   /**
-   * Store OIDC auth result for one-time exchange code (short-lived, single-use).
+   * Store a provider sign-in for a one-time exchange code (short-lived,
+   * single-use).
    */
-  storeExchangeResult(code: string, result: OidcExchangeResult): void {
+  storeExchangeResult(code: string, result: OidcSignIn): void {
     this.exchangeCodeStore.set(code, {
       result,
       expiresAt: Date.now() + this.EXCHANGE_CODE_EXPIRY_MS,
@@ -80,7 +81,7 @@ export class OidcStateService implements OnModuleDestroy {
   /**
    * Consume exchange code: return stored result and delete. Returns null if invalid or expired.
    */
-  consumeExchangeCode(code: string): OidcExchangeResult | null {
+  consumeExchangeCode(code: string): OidcSignIn | null {
     const entry = this.exchangeCodeStore.get(code);
     if (!entry) {
       return null;

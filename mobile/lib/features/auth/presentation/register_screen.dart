@@ -16,7 +16,9 @@ import '../../../core/widgets/form_submit.dart';
 import '../../../core/widgets/page_heading.dart';
 import '../../../l10n/l10n.dart';
 import '../../notes/domain/note_dates.dart';
+import '../../two_factor/domain/two_factor.dart';
 import '../domain/account_rules.dart';
+import '../domain/auth_failure.dart';
 import '../domain/registration_mode.dart';
 import 'auth_controller.dart';
 import 'auth_error_message.dart';
@@ -58,6 +60,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     _ => null,
   };
 
+  Future<void> _setUpTwoFactor(String challenge) async {
+    await context.push<AuthFailure>(
+      AppRoutes.twoFactorEnroll,
+      extra: EnrollTwoFactor(challenge),
+    );
+    if (!mounted || ref.read(authControllerProvider).value != null) return;
+    context.go(AppRoutes.login);
+  }
+
   Future<void> _create() async {
     if (!checkFields([
       (AuthField.name, _nameFocus, nameError(_name.text, context.l10n)),
@@ -76,7 +87,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       () async => isSignedIn = await ref
           .read(authControllerProvider.notifier)
           .register(_email.text.trim(), _password.text, name),
+      isNextStep: isTwoFactorStep,
       onFailure: (error) {
+        if (error is TwoFactorSetupRequiredFailure) {
+          _setUpTwoFactor(error.challenge);
+          return;
+        }
         final errorMessage = authErrorMessageOf(error, context.l10n);
         showError(errorMessage.text, field: errorMessage.field);
         _focusOf(errorMessage.field)?.requestFocus();

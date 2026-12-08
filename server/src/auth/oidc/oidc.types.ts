@@ -4,6 +4,8 @@
 
 export interface OidcUserClaims {
   email: string;
+  /** The provider's `email_verified`; anything but true counts as no. */
+  emailVerified: boolean;
   name: string;
   subject: string;
   picture?: string;
@@ -32,13 +34,11 @@ interface OidcUserPayload {
 export interface OidcAuthResult {
   access_token: string;
   refresh_token: string;
-  user: OidcUserPayload;
-  redirectUrl?: string;
+  user: OidcUserPayload & { hasPassword: boolean };
+  redirectUrl: string;
 }
 
-export interface OidcExchangeResult {
-  access_token: string;
-  refresh_token: string;
-  user: OidcUserPayload;
+export interface OidcSignIn {
+  userId: string;
   redirectUrl: string;
 }

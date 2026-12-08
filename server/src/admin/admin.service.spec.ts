@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminService } from './admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { SessionService } from '../auth/sessions/session.service';
+import { TwoFactorPolicyService } from '../auth/two-factor/two-factor-policy.service';
+import { TwoFactorService } from '../auth/two-factor/two-factor.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
 
@@ -17,6 +20,9 @@ describe('AdminService.findUsers', () => {
         email: 'sam@example.com',
         name: 'Sam',
         oidcSubject: 'sub-1',
+        password: null,
+        totpEnabledAt: null,
+        _count: { notes: 3, tags: 1 },
       },
     ]);
     count = vi.fn().mockResolvedValue(7);
@@ -25,6 +31,9 @@ describe('AdminService.findUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as TwoFactorService,
+      {} as TwoFactorPolicyService,
+      {} as SessionService,
     );
   });
 
@@ -63,6 +72,9 @@ describe('AdminService.findUsers', () => {
         name: 'Sam',
         profileImage: '/uploads/profiles/u1.jpg',
         oidcSubject: null,
+        password: 'hash',
+        totpEnabledAt: null,
+        _count: { notes: 0, tags: 0 },
       },
     ]);
 
@@ -75,6 +87,35 @@ describe('AdminService.findUsers', () => {
       profileImage: '/uploads/profiles/u1.jpg',
       authMethod: 'local',
     });
+  });
+
+  it.each([
+    [false, 'none'],
+    [true, 'totp'],
+  ])('reports totp %s as %s', async (totp, expected) => {
+    findMany.mockResolvedValue([
+      {
+        id: 'u1',
+        email: 'sam@example.com',
+        name: 'Sam',
+        oidcSubject: null,
+        password: 'hash',
+        totpEnabledAt: totp ? new Date() : null,
+        _count: { notes: 0, tags: 0 },
+      },
+    ]);
+
+    const { users } = await service.findUsers(0, 50);
+
+    expect(users[0]).toMatchObject({ twoFactor: expected, hasPassword: true });
+    expect(users[0]).not.toHaveProperty('password');
+    expect(users[0]._count).toEqual({ notes: 0, tags: 0 });
+  });
+
+  it('tells provider-only accounts apart by hasPassword', async () => {
+    const { users } = await service.findUsers(0, 50);
+
+    expect(users[0]).toMatchObject({ hasPassword: false, twoFactor: 'none' });
   });
 
   it('counts the notes and tags people still have, like the totals do', async () => {
@@ -109,6 +150,9 @@ describe('AdminService.getPendingUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as TwoFactorService,
+      {} as TwoFactorPolicyService,
+      {} as SessionService,
     );
 
     const waiting = await service.getPendingUsers();

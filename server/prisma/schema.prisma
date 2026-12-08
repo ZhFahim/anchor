@@ -50,6 +50,11 @@ enum SyncOp {
   remove
 }
 
+enum ChallengeKind {
+  login_2fa
+  enroll
+}
+
 enum RevisionCause {
   edit
   conflict
@@ -80,6 +85,44 @@ model User {
   changeLog            ChangeLog[]
   noteRevisions        NoteRevision[]
   noteReminders        NoteReminder[]
+  recoveryCodes        RecoveryCode[]
+  loginChallenges      LoginChallenge[]
+
+  // Raised by every sign-out everywhere.
+  sessionVersion          Int       @default(0)
+  // Authenticator secrets are encrypted with TOTP_ENCRYPTION_KEY.
+  totpSecretEnc           String?
+  totpPendingSecretEnc    String?
+  totpEnabledAt           DateTime?
+  totpLastStep            Int?
+  totpLastUsedAt          DateTime?
+  twoFactorFailedAttempts Int       @default(0)
+  twoFactorLockedUntil    DateTime?
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, codeHash])
+  @@index([userId])
+}
+
+model LoginChallenge {
+  id        String        @id @default(uuid())
+  tokenHash String        @unique
+  kind      ChallengeKind
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime      @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
 }
 
 model Settings {

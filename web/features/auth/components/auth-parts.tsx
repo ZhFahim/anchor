@@ -20,9 +20,25 @@ export function AuthHeading({
 }) {
   return (
     <div className="-mb-1.5 grid gap-1">
-      <h1 className="m-0 mt-3.5 text-display">{title}</h1>
-      {sub && <p className="m-0 text-lead text-muted-foreground">{sub}</p>}
+      <h1 className="m-0 mt-3.5 text-balance text-display">
+        {keepShortCompounds(title)}
+      </h1>
+      {sub && (
+        <p className="m-0 text-pretty text-lead text-muted-foreground">{sub}</p>
+      )}
     </div>
+  );
+}
+
+function keepShortCompounds(text: string): React.ReactNode[] {
+  return text.split(/(\S+-\S+)/).map((part, index) =>
+    index % 2 === 1 && part.length <= 12 ? (
+      <span key={index} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
   );
 }
 
