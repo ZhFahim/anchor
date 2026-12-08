@@ -20,6 +20,7 @@ import type { RegistrationMode } from "../types";
 import { LockNote } from "./admin-parts";
 import { McpSettings } from "./mcp-settings";
 import { SingleSignOn } from "./single-sign-on";
+import { TwoFactorSection } from "./two-factor-section";
 
 const code = (chunks: ReactNode) => <code>{chunks}</code>;
 
@@ -112,6 +113,7 @@ export function SignInTab({ hidden }: { hidden?: boolean }) {
           />
         )}
       </section>
+      <TwoFactorSection />
       <SingleSignOn isHidden={hidden} />
       <McpSettings hidden={hidden} />
     </div>

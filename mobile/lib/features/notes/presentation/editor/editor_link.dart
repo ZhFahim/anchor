@@ -40,29 +40,28 @@ extension LinkEditing on QuillController {
     insertLink(start, text, url);
   }
 
-  /// False when the clipboard isn't a whole address; Quill then pastes as
-  /// usual.
-  Future<bool> pasteAddressAsLink() async {
-    final clip = await Clipboard.getData(Clipboard.kTextPlain);
-    final raw = clip?.text?.trim() ?? '';
-    if (!isFullUrl(raw)) return false;
-    final currentSelection = selection;
-    if (!currentSelection.isValid || lineKind == LineKind.code) return false;
+  /// Puts in [text] as a link when it is a whole address; over selected words
+  /// it links them instead. False for other text and in code, which then go
+  /// in as they are.
+  bool pasteAddress(int start, int length, String text) {
+    final raw = text.trim();
+    if (!isFullUrl(raw) || _lineKindAt(start) == LineKind.code) return false;
     final url = normalizeUrl(raw);
-    if (currentSelection.isCollapsed) {
-      insertLink(currentSelection.start, raw, url);
+    if (length == 0) {
+      insertLink(start, raw, url);
     } else {
-      formatText(
-        currentSelection.start,
-        currentSelection.end - currentSelection.start,
-        LinkAttribute(url),
-      );
+      formatText(start, length, LinkAttribute(url));
       updateSelection(
-        TextSelection.collapsed(offset: currentSelection.end),
+        TextSelection.collapsed(offset: start + length),
         ChangeSource.local,
       );
     }
     return true;
+  }
+
+  LineKind _lineKindAt(int offset) {
+    final line = document.queryChild(offset).node;
+    return line is Line ? lineKindOfLine(line) : LineKind.text;
   }
 
   /// True when it linked.

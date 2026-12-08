@@ -6,6 +6,7 @@ import {
   KeyRound,
   Lock,
   PencilLine,
+  ShieldCheck,
   SunMoon,
   Trash2,
   UserRound,
@@ -14,6 +15,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { glidePill, prefersReducedMotion } from "@/lib/motion";
 import { onUserScroll } from "@/lib/user-scroll";
+import { useTwoFactor } from "../hooks/use-two-factor";
 
 const SECTIONS = [
   { id: "profile", labelKey: "settingsProfile", icon: UserRound },
@@ -22,12 +24,19 @@ const SECTIONS = [
   { id: "token", labelKey: "settingsApiToken", icon: KeyRound },
   { id: "data", labelKey: "settingsImportExport", icon: HardDriveDownload },
   { id: "password", labelKey: "settingsPassword", icon: Lock },
+  { id: "two-factor", labelKey: "settingsTwoFactorShort", icon: ShieldCheck },
   { id: "delete-account", labelKey: "settingsDeleteAccount", icon: Trash2 },
   { id: "about", labelKey: "settingsAbout", icon: Info },
 ] as const;
 
 export function SettingsNav() {
   const t = useTranslations();
+  const { isHidden } = useTwoFactor();
+  const sections = React.useMemo(
+    () =>
+      SECTIONS.filter((section) => section.id !== "two-factor" || !isHidden),
+    [isHidden],
+  );
   const [activeSection, setActiveSection] = React.useState<string>(
     SECTIONS[0].id,
   );
@@ -54,8 +63,8 @@ export function SettingsNav() {
     const onScroll = () => {
       if (isClickedSectionHeldRef.current) return;
       const scrollerTop = scroller.getBoundingClientRect().top;
-      let inView: string = SECTIONS[0].id;
-      for (const section of SECTIONS) {
+      let inView: string = sections[0].id;
+      for (const section of sections) {
         const sectionEl = document.getElementById(`set-${section.id}`);
         if (
           sectionEl &&
@@ -67,7 +76,7 @@ export function SettingsNav() {
         scroller.scrollTop + scroller.clientHeight >=
         scroller.scrollHeight - 4
       )
-        inView = SECTIONS[SECTIONS.length - 1].id;
+        inView = sections[sections.length - 1].id;
       highlight(inView);
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
@@ -82,7 +91,7 @@ export function SettingsNav() {
       scroller.removeEventListener("scroll", onScroll);
       stopWatching();
     };
-  }, [highlight]);
+  }, [highlight, sections]);
 
   return (
     <nav
@@ -90,7 +99,7 @@ export function SettingsNav() {
       aria-label={t("settingsSections")}
       className="sticky top-20 isolate grid gap-px max-md:static max-md:-mx-gutter-phone max-md:flex max-md:gap-1.5 max-md:overflow-x-auto max-md:px-gutter-phone max-md:scrollbar-none"
     >
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <a
           key={section.id}
           href={`#set-${section.id}`}

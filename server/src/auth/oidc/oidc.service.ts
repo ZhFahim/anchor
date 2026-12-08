@@ -9,13 +9,14 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { UserInfoResponse, TokenEndpointResponse } from 'openid-client';
-import { AuthService } from '../auth.service';
+import { SessionService } from '../sessions/session.service';
 import { OidcConfigService } from './oidc-config.service';
 import { OidcClientService } from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
 import { OidcUserService } from './oidc-user.service';
+import { TwoFactorService } from '../two-factor/two-factor.service';
 import { UserStatus } from '../../generated/prisma/enums';
-import type { OidcAuthResult, OidcUserClaims } from './oidc.types';
+import type { OidcAuthResult, OidcSignIn, OidcUserClaims } from './oidc.types';
 import { getErrorMessage } from './oidc.utils';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
@@ -27,11 +28,12 @@ export class OidcService {
   private readonly logger = new Logger(OidcService.name);
 
   constructor(
-    private readonly authService: AuthService,
+    private readonly sessions: SessionService,
     private readonly oidcConfigService: OidcConfigService,
     private readonly oidcClientService: OidcClientService,
     private readonly oidcStateService: OidcStateService,
     private readonly oidcUserService: OidcUserService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   /**
@@ -61,12 +63,12 @@ export class OidcService {
   }
 
   /**
-   * Handle OIDC callback - exchange code for tokens and create/link user
+   * Handle OIDC callback - exchange code for tokens and create/link user.
    */
   async handleCallback(
     callbackUrl: string,
     stateFromProvider: string,
-  ): Promise<OidcAuthResult> {
+  ): Promise<OidcSignIn> {
     // Retrieve and validate state
     const storedState = this.oidcStateService.getState(stateFromProvider);
     if (!storedState) {
@@ -117,25 +119,8 @@ export class OidcService {
         );
       }
 
-      // Generate access and refresh tokens
-      const tokens = await this.authService.createTokenPair(
-        user.id,
-        user.email,
-      );
-
       return {
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          profileImage: user.profileImage,
-          isAdmin: user.isAdmin,
-          status: user.status,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        },
+        userId: user.id,
         redirectUrl:
           this.validateRedirectUrl(storedState.redirectUrl, '/') ?? '/',
       };
@@ -170,23 +155,19 @@ export class OidcService {
    * Create a short-lived one-time code that can be exchanged for the auth result.
    * Used to avoid passing the JWT in the redirect URL.
    */
-  createExchangeCode(result: OidcAuthResult): string {
+  createExchangeCode(signIn: OidcSignIn): string {
     const code = randomBytes(32).toString('hex');
-    this.oidcStateService.storeExchangeResult(code, {
-      access_token: result.access_token,
-      refresh_token: result.refresh_token,
-      user: result.user,
-      redirectUrl: result.redirectUrl ?? '/',
-    });
+    this.oidcStateService.storeExchangeResult(code, signIn);
     return code;
   }
 
   /**
-   * Exchange a one-time code for the auth result. Code is consumed (single-use).
+   * Exchange a one-time code for a session. Code is consumed (single-use),
+   * also when the answer is a two-factor step instead.
    */
-  exchangeCode(code: string): OidcAuthResult {
-    const result = this.oidcStateService.consumeExchangeCode(code);
-    if (!result) {
+  async exchangeCode(code: string): Promise<OidcAuthResult> {
+    const signIn = this.oidcStateService.consumeExchangeCode(code);
+    if (!signIn) {
       throw coded(
         new BadRequestException(
           'Invalid or expired login code. Please sign in again from the login page.',
@@ -194,7 +175,20 @@ export class OidcService {
         ErrorCode.OIDC_LOGIN_CODE_INVALID,
       );
     }
-    return result;
+    return this.completeSignIn(signIn.userId, signIn.redirectUrl);
+  }
+
+  /**
+   * Throws TWO_FACTOR_REQUIRED or TWO_FACTOR_SETUP_REQUIRED with a challenge,
+   * like /login does.
+   */
+  private async completeSignIn(
+    userId: string,
+    redirectUrl: string,
+  ): Promise<OidcAuthResult> {
+    await this.twoFactor.gateSignIn(userId);
+    const session = await this.sessions.signIn(userId);
+    return { ...session, redirectUrl };
   }
 
   /**
@@ -227,23 +221,7 @@ export class OidcService {
       );
     }
 
-    const tokens = await this.authService.createTokenPair(user.id, user.email);
-
-    return {
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        profileImage: user.profileImage,
-        isAdmin: user.isAdmin,
-        status: user.status,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
-      redirectUrl: '/',
-    };
+    return this.completeSignIn(user.id, '/');
   }
 
   /**
@@ -266,6 +244,9 @@ export class OidcService {
     const subject = (userinfo?.sub ?? idTokenClaims.sub) as string;
     const picture = (userinfo?.picture ?? idTokenClaims.picture) as
       string | undefined;
+    // Some providers send it as a string.
+    const verified = userinfo?.email_verified ?? idTokenClaims.email_verified;
+    const emailVerified = verified === true || verified === 'true';
 
     if (!email || !subject) {
       throw coded(
@@ -285,7 +266,7 @@ export class OidcService {
       );
     }
 
-    return { email, name, subject, picture };
+    return { email, emailVerified, name, subject, picture };
   }
 
   /**

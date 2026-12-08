@@ -20,6 +20,8 @@ export const DatabaseConfig = registerAs('database', () => ({
 
 export const AuthConfig = registerAs('auth', () => ({
   jwtSecret: process.env.JWT_SECRET as string,
+  // 32 random bytes, base64. Without it TOTP is switched off.
+  totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY?.trim() || undefined,
 }));
 
 export const StorageConfig = registerAs('storage', () => {

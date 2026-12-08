@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/motion/haptics.dart';
 import '../../../core/motion/springs.dart';
+import '../../../core/text_menu/text_menu_builder.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/context_extensions.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
@@ -255,6 +256,7 @@ class _DraftCard extends StatelessWidget {
           children: [
             TextField(
               controller: title,
+              contextMenuBuilder: textMenuBuilder,
               style: AppTypography.navTitle.copyWith(color: colors.appText),
               decoration: InputDecoration.collapsed(
                 hintText: l10n.noteTitleHint,
@@ -270,6 +272,7 @@ class _DraftCard extends StatelessWidget {
             ),
             TextField(
               controller: text,
+              contextMenuBuilder: textMenuBuilder,
               style: AppTypography.row.copyWith(color: colors.appText),
               decoration: InputDecoration.collapsed(
                 hintText: l10n.editorPlaceholder,

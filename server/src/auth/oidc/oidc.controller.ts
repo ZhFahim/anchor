@@ -118,7 +118,7 @@ export class OidcController {
    * Exchange a one-time code for access token and user
    */
   @Post('exchange')
-  exchange(
+  async exchange(
     @Body('code') code: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -128,7 +128,7 @@ export class OidcController {
         ErrorCode.OIDC_LOGIN_CODE_INVALID,
       );
     }
-    const result = this.oidcService.exchangeCode(code);
+    const result = await this.oidcService.exchangeCode(code);
     this.sessionCookie.set(res, result.user.id);
     return result;
   }

@@ -6,6 +6,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { AuthConfig } from '../config/configuration';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
+import { isSessionRevoked } from './sessions/session-version';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -21,7 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; kind?: string }) {
+  async validate(payload: { sub: string; kind?: string; sv?: unknown }) {
     // Session cookies are browser credentials, not bearer access tokens.
     if (payload.kind === 'session') {
       throw coded(
@@ -29,7 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         ErrorCode.TOKEN_INVALID,
       );
     }
-    const user = await this.prisma.user.findUnique({
+    const row = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
         id: true,
@@ -40,13 +41,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         status: true,
         createdAt: true,
         updatedAt: true,
+        sessionVersion: true,
       },
     });
 
-    if (!user) {
+    if (!row) {
       throw coded(
         new UnauthorizedException('User not found'),
         ErrorCode.USER_NOT_FOUND,
+      );
+    }
+    const { sessionVersion, ...user } = row;
+
+    if (isSessionRevoked(payload.sv, sessionVersion)) {
+      throw coded(
+        new UnauthorizedException('Session ended'),
+        ErrorCode.TOKEN_INVALID,
       );
     }
 

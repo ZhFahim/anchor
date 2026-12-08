@@ -29,6 +29,54 @@ import WidgetKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Widgets") {
       WidgetsChannel.register(with: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Appearance") {
+      AppearanceChannel.register(with: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Clipboard") {
+      ClipboardChannel.register(with: registrar.messenger())
+    }
+  }
+}
+
+/// How many times the clipboard has changed. Reading it never asks the person to allow pasting.
+enum ClipboardChannel {
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "anchor/clipboard", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "changeCount" else { return result(FlutterMethodNotImplemented) }
+      result(UIPasteboard.general.changeCount)
+    }
+  }
+}
+
+/// Tells iOS the app's own light or dark choice, so Apple's menus and sheets match it.
+enum AppearanceChannel {
+  private static var style = UIUserInterfaceStyle.unspecified
+
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "anchor/appearance", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "setThemeMode" else { return result(FlutterMethodNotImplemented) }
+      style = switch call.arguments as? String {
+      case "dark": .dark
+      case "light": .light
+      default: .unspecified
+      }
+      apply()
+      result(nil)
+    }
+    // A window opened later, such as a second one on iPad.
+    NotificationCenter.default.addObserver(
+      forName: UIScene.didActivateNotification, object: nil, queue: .main
+    ) { _ in apply() }
+  }
+
+  private static func apply() {
+    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+      for window in scene.windows where window.overrideUserInterfaceStyle != style {
+        window.overrideUserInterfaceStyle = style
+      }
+    }
   }
 }
 

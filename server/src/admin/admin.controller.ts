@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Post,
   Patch,
   Delete,
@@ -19,6 +21,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateRegistrationModeDto } from './dto/update-registration-mode.dto';
 import { UpdateOidcSettingsDto } from './dto/update-oidc-settings.dto';
 import { UpdateMcpSettingsDto } from './dto/update-mcp-settings.dto';
+import { UpdateTwoFactorPolicyDto } from '../auth/two-factor/dto/two-factor.dto';
 
 @Controller('api/admin')
 @UseGuards(AdminGuard)
@@ -48,6 +51,19 @@ export class AdminController {
   @Patch('settings/mcp')
   updateMcpSettings(@Body() dto: UpdateMcpSettingsDto) {
     return this.adminService.updateMcpSettings(dto.enabled);
+  }
+
+  @Get('settings/two-factor')
+  getTwoFactorSettings() {
+    return this.adminService.getTwoFactorSettings();
+  }
+
+  @Patch('settings/two-factor')
+  updateTwoFactorPolicy(
+    @Body() dto: UpdateTwoFactorPolicyDto,
+    @CurrentUser('id') currentUserId: string,
+  ) {
+    return this.adminService.updateTwoFactorPolicy(dto.policy, currentUserId);
   }
 
   @Get('users')
@@ -100,6 +116,12 @@ export class AdminController {
     @Body() resetPasswordDto: ResetPasswordDto,
   ) {
     return this.adminService.resetPassword(id, resetPasswordDto.newPassword);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('users/:id/reset-2fa')
+  resetTwoFactor(@Param('id') id: string) {
+    return this.adminService.resetTwoFactor(id);
   }
 
   @Post('users/:id/approve')

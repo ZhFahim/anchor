@@ -14,6 +14,7 @@ import {
   Row,
   Section,
   SettingsNav,
+  TwoFactorSection,
 } from "@/features/settings";
 
 export default function SettingsPage() {
@@ -32,6 +33,7 @@ export default function SettingsPage() {
           <ApiTokenSection />
           <ImportExportSection />
           <PasswordSection />
+          <TwoFactorSection />
           <DeleteAccountSection />
           <Section id="about" title={t("settingsAbout")}>
             <Row>

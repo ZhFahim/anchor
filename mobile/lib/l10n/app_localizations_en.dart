@@ -340,6 +340,289 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authBackToSignIn => 'Back to sign in';
 
   @override
+  String get authTwoFactorTitle => 'Check your authenticator app';
+
+  @override
+  String authTwoFactorSubtitle(String email) {
+    return 'Enter the 6-digit code for $email.';
+  }
+
+  @override
+  String get authTwoFactorSubtitleNoEmail =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
+  String get authTwoFactorCodeLabel => 'Authenticator code';
+
+  @override
+  String get authVerify => 'Verify';
+
+  @override
+  String get authVerifying => 'Verifying…';
+
+  @override
+  String get authUseRecoveryCode => 'Use a recovery code instead';
+
+  @override
+  String get authUseAuthenticatorCode => 'Use an authenticator code instead';
+
+  @override
+  String get authRecoveryTitle => 'Use a recovery code';
+
+  @override
+  String get authRecoverySubtitle =>
+      'Enter one of the codes you saved when you turned on two-factor. Each code works once.';
+
+  @override
+  String get fieldRecoveryCode => 'Recovery code';
+
+  @override
+  String get authRecoveryCodeHint => 'xxxxx-xxxxx';
+
+  @override
+  String get authEnterCode => 'Enter the 6-digit code.';
+
+  @override
+  String get authEnterRecoveryCode => 'Enter a recovery code.';
+
+  @override
+  String get authCodeIncorrect =>
+      'That code didn’t work. Check it and try again.';
+
+  @override
+  String get authRecoveryCodeIncorrect =>
+      'That recovery code didn’t work. Check it and try again.';
+
+  @override
+  String get authTwoFactorUnavailable =>
+      'Two-factor is on for your account, but the server can’t check codes right now. Ask your admin.';
+
+  @override
+  String get twoFactorRequiredByAdmin =>
+      'Your admin requires two-factor, so it has to stay on.';
+
+  @override
+  String get twoFactorSetupEnded => 'That setup ended. Start it again.';
+
+  @override
+  String get authCodeExpired => 'That sign-in took too long. Sign in again.';
+
+  @override
+  String authCodeLocked(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many wrong codes. Try again in $minutes minutes.',
+      one: 'Too many wrong codes. Try again in 1 minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get authCodeOffline =>
+      'You’re offline. Connect to the internet to verify your code.';
+
+  @override
+  String get twoFactorTitle => 'Two-factor authentication';
+
+  @override
+  String get twoFactorHelp =>
+      'Ask for a code from an authenticator app each time you sign in with your password.';
+
+  @override
+  String get twoFactorApp => 'Authenticator app';
+
+  @override
+  String get twoFactorOn => 'On';
+
+  @override
+  String get twoFactorOff => 'Off';
+
+  @override
+  String twoFactorAppDetails(String turnedOn, String lastUsed) {
+    return 'Turned on $turnedOn. $lastUsed.';
+  }
+
+  @override
+  String get twoFactorNeverUsed => 'Never used';
+
+  @override
+  String get twoFactorLastUsedToday => 'Last used today';
+
+  @override
+  String get twoFactorLastUsedYesterday => 'Last used yesterday';
+
+  @override
+  String twoFactorLastUsedOn(String date) {
+    return 'Last used $date';
+  }
+
+  @override
+  String get twoFactorRecoveryCodes => 'Recovery codes';
+
+  @override
+  String get twoFactorRecoveryCodesHelp =>
+      'Use one if you lose access to your authenticator app.';
+
+  @override
+  String twoFactorRecoveryCodesLeft(int count, int total) {
+    return '$count of $total left';
+  }
+
+  @override
+  String get twoFactorRequiredNotice =>
+      'Your admin requires two-factor authentication. Turn it on to keep signing in.';
+
+  @override
+  String get twoFactorSetUp => 'Set up';
+
+  @override
+  String get twoFactorReplace => 'Replace authenticator app';
+
+  @override
+  String get twoFactorNewCodes => 'Get new recovery codes';
+
+  @override
+  String get twoFactorTurnOff => 'Turn off two-factor';
+
+  @override
+  String get twoFactorLoadFailed => 'Couldn’t load your two-factor settings.';
+
+  @override
+  String get twoFactorOffline =>
+      'You’re offline. Connect to the internet to change two-factor.';
+
+  @override
+  String get twoFactorUnavailable =>
+      'Two-factor isn’t available on this server.';
+
+  @override
+  String get twoFactorTurnOnTitle => 'Turn on two-factor';
+
+  @override
+  String get twoFactorPasswordHint => 'Enter your password to continue.';
+
+  @override
+  String get twoFactorReplaceTitle => 'Replace authenticator';
+
+  @override
+  String get twoFactorReplaceHint =>
+      'Enter your password and a code from your current app. The old app stops working once the new one is on.';
+
+  @override
+  String get twoFactorTurnOffTitle => 'Turn off two-factor';
+
+  @override
+  String get twoFactorTurnOffText =>
+      'You’ll sign in with just your password. Your recovery codes will stop working.';
+
+  @override
+  String get twoFactorNewCodesTitle => 'New recovery codes';
+
+  @override
+  String get twoFactorNewCodesText =>
+      'Your old codes will stop working as soon as you get new ones.';
+
+  @override
+  String get twoFactorContinue => 'Continue';
+
+  @override
+  String get twoFactorChecking => 'Checking…';
+
+  @override
+  String get twoFactorTurningOff => 'Turning off…';
+
+  @override
+  String get twoFactorGettingCodes => 'Getting codes…';
+
+  @override
+  String get twoFactorTurnedOff => 'Two-factor turned off';
+
+  @override
+  String get twoFactorSetupTitle => 'Set up authenticator';
+
+  @override
+  String get twoFactorSetupText =>
+      'Your authenticator app will show a new code every 30 seconds.';
+
+  @override
+  String get twoFactorEnrollText =>
+      'Your admin requires it to keep using Anchor. It takes about a minute.';
+
+  @override
+  String get twoFactorSetupLoadFailed => 'Couldn’t start the setup.';
+
+  @override
+  String get twoFactorAddToApp => 'Add Anchor to your authenticator app';
+
+  @override
+  String get twoFactorOpenApp => 'Open authenticator app';
+
+  @override
+  String get twoFactorNoApp =>
+      'No authenticator app opened. Enter the key in your app instead.';
+
+  @override
+  String get twoFactorOrEnterKey => 'Or enter this key in the app';
+
+  @override
+  String get twoFactorCopyKey => 'Copy key';
+
+  @override
+  String get twoFactorKeyCopied => 'Key copied';
+
+  @override
+  String get twoFactorEnterCode => 'Then enter the 6-digit code it shows';
+
+  @override
+  String get twoFactorSignsOutOthers =>
+      'Turning this on signs you out on all other devices.';
+
+  @override
+  String get twoFactorTurnOn => 'Turn on';
+
+  @override
+  String get twoFactorTurningOn => 'Turning on…';
+
+  @override
+  String get twoFactorCodesTitle => 'Save your recovery codes';
+
+  @override
+  String get twoFactorCodesIntro =>
+      'If you lose your phone, each of these codes lets you in once.';
+
+  @override
+  String get twoFactorCodesReplaced =>
+      'These replace your old codes. Each one lets you in once.';
+
+  @override
+  String get twoFactorCodesShownOnce => 'We won’t show them again.';
+
+  @override
+  String get twoFactorCodesCopied => 'Codes copied';
+
+  @override
+  String get twoFactorCodesShare => 'Share';
+
+  @override
+  String get twoFactorCodesSaved => 'I’ve saved these codes somewhere safe';
+
+  @override
+  String get twoFactorCodesFileTitle => 'Anchor recovery codes';
+
+  @override
+  String get twoFactorCodesFileHint =>
+      'Each code works once. Keep them somewhere safe.';
+
+  @override
+  String get authProviderEmailUnverified =>
+      'Your sign-in provider hasn’t verified this email address, so it can’t sign in to the account that uses it. Verify it there, or sign in with your email and password.';
+
+  @override
+  String get authProviderEmailLinkedElsewhere =>
+      'This email is already linked to a different account at your sign-in provider.';
+
+  @override
   String get deleteAccountTitle => 'Delete account';
 
   @override
@@ -386,7 +669,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordChanging => 'Changing…';
 
   @override
-  String get passwordChanged => 'Password changed';
+  String get passwordChanged =>
+      'Password changed. Other devices were signed out.';
 
   @override
   String get passwordOffline =>

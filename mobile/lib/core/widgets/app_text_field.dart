@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../motion/springs.dart';
+import '../text_menu/text_menu_builder.dart';
 import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
 import '../theme/tokens/anchor_tokens.dart';
@@ -163,6 +164,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 : TextField(
                     controller: widget.controller,
                     focusNode: _focus,
+                    contextMenuBuilder: textMenuBuilder,
                     enabled: widget.enabled,
                     obscureText: widget.isPassword && !_shown,
                     autofocus: widget.autofocus,

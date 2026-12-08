@@ -9,8 +9,9 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.zhfahim.anchor.appearance.AppearancePlugin
 import com.zhfahim.anchor.share.ShareFolderPlugin
-import io.flutter.embedding.android.FlutterActivity
+import com.zhfahim.anchor.textmenu.TextMenuFlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -22,13 +23,14 @@ import kotlinx.coroutines.launch
  * The sheet that picks what a Notes or Note widget shows, drawn by Flutter
  * over the home screen. It reads only the snapshot.
  */
-class WidgetSetupActivity : FlutterActivity() {
+class WidgetSetupActivity : TextMenuFlutterActivity() {
 
     private val scope = MainScope()
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var channel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppearancePlugin.followSystem(this)
         appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         // Backing out of a new widget's sheet leaves the widget unplaced.
         setResult(Activity.RESULT_CANCELED, resultIntent())

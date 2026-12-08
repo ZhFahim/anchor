@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { OidcService } from './oidc.service';
-import { AuthService } from '../auth.service';
+import { SessionService } from '../sessions/session.service';
 import { OidcConfigService } from './oidc-config.service';
 import { OidcClientService } from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
 import { OidcUserService } from './oidc-user.service';
+import { TwoFactorService } from '../two-factor/two-factor.service';
 import { UserStatus } from '../../generated/prisma/enums';
 
 describe('OidcService redirects', () => {
@@ -36,6 +41,8 @@ describe('OidcService redirects', () => {
     storeState: vi.fn<OidcStateService['storeState']>(),
     getState: vi.fn(),
     deleteState: vi.fn(),
+    storeExchangeResult: vi.fn(),
+    consumeExchangeCode: vi.fn(),
   };
   const oidcUserService = {
     findOrCreateUser: vi.fn(() =>
@@ -51,10 +58,17 @@ describe('OidcService redirects', () => {
       }),
     ),
   };
-  const authService = {
-    createTokenPair: vi.fn(() =>
-      Promise.resolve({ access_token: 'access', refresh_token: 'refresh' }),
+  const sessions = {
+    signIn: vi.fn(() =>
+      Promise.resolve({
+        access_token: 'access',
+        refresh_token: 'refresh',
+        user: { id: 'user-1' },
+      }),
     ),
+  };
+  const twoFactor = {
+    gateSignIn: vi.fn<TwoFactorService['gateSignIn']>(),
   };
 
   let service: OidcService;
@@ -63,11 +77,12 @@ describe('OidcService redirects', () => {
     vi.clearAllMocks();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     service = new OidcService(
-      authService as unknown as AuthService,
+      sessions as unknown as SessionService,
       oidcConfigService as unknown as OidcConfigService,
       oidcClientService as unknown as OidcClientService,
       oidcStateService as unknown as OidcStateService,
       oidcUserService as unknown as OidcUserService,
+      twoFactor as unknown as TwoFactorService,
     );
   });
 
@@ -135,6 +150,63 @@ describe('OidcService redirects', () => {
       expect((await finishSignIn('/notes/abc?x=1#y')).redirectUrl).toBe(
         '/notes/abc?x=1#y',
       );
+    });
+  });
+
+  describe('handing out the session', () => {
+    const codeRequired = () =>
+      new UnauthorizedException({ code: 'TWO_FACTOR_REQUIRED' });
+
+    it('hands out nothing at the callback', async () => {
+      oidcStateService.getState.mockReturnValue({
+        state: 'state-1',
+        codeVerifier: 'verifier',
+        expiresAt: Date.now() + 60_000,
+      });
+      const signIn = await service.handleCallback(
+        `${APP_URL}/api/auth/oidc/callback?code=c&state=state-1`,
+        'state-1',
+      );
+
+      expect(signIn).toEqual({ userId: 'user-1', redirectUrl: '/' });
+      expect(sessions.signIn).not.toHaveBeenCalled();
+    });
+
+    it('checks two-factor before the web app gets a session', async () => {
+      oidcStateService.consumeExchangeCode.mockReturnValue({
+        userId: 'user-1',
+        redirectUrl: '/notes',
+      });
+      twoFactor.gateSignIn.mockRejectedValueOnce(codeRequired());
+
+      await expect(service.exchangeCode('code-1')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).not.toHaveBeenCalled();
+    });
+
+    it('checks two-factor before the phone app gets a session', async () => {
+      twoFactor.gateSignIn.mockRejectedValueOnce(codeRequired());
+
+      await expect(service.exchangeMobileToken('idp-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).not.toHaveBeenCalled();
+    });
+
+    it('signs in once nothing more is asked', async () => {
+      oidcStateService.consumeExchangeCode.mockReturnValue({
+        userId: 'user-1',
+        redirectUrl: '/notes',
+      });
+
+      await expect(service.exchangeCode('code-1')).resolves.toMatchObject({
+        access_token: 'access',
+        redirectUrl: '/notes',
+      });
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1');
     });
   });
 });

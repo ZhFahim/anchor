@@ -51,8 +51,14 @@ class AuthRepository {
     return null;
   }
 
-  Future<User> _saveSession(Map<String, dynamic> data) async {
+  Future<User> saveSession(Map<String, dynamic> data) async {
     final user = User.fromJson(data['user'] as Map<String, dynamic>);
+    await saveTokens(data);
+    await _saveUser(user);
+    return user;
+  }
+
+  Future<void> saveTokens(Map<String, dynamic> data) async {
     await _storage.write(
       key: StorageKeys.accessToken,
       value: data['access_token'] as String,
@@ -61,18 +67,33 @@ class AuthRepository {
       key: StorageKeys.refreshToken,
       value: data['refresh_token'] as String,
     );
-    await _saveUser(user);
-    return user;
   }
 
   Future<User> login(String email, String password) async =>
-      _saveSession(await _authService.login(email, password));
+      saveSession(await _authService.login(email, password));
 
-  /// Returns null when an admin has to approve the account first.
+  Future<User> loginWithTwoFactor(
+    String challenge, {
+    String? code,
+    String? recoveryCode,
+  }) async => saveSession(
+    await _authService.loginWithTwoFactor(
+      challenge,
+      code: code,
+      recoveryCode: recoveryCode,
+    ),
+  );
+
+  /// Returns null when an admin has to approve the account first. Throws
+  /// [TwoFactorSetupRequiredFailure] when the account has to set up
+  /// two-factor before it gets tokens.
   Future<User?> register(String email, String password, String name) async {
     final data = await _authService.register(email, password, name);
+    if (data['twoFactorSetupRequired'] == true) {
+      throw TwoFactorSetupRequiredFailure(data['challenge'] as String);
+    }
     if (data['access_token'] == null) return null;
-    return _saveSession(data);
+    return saveSession(data);
   }
 
   Future<void> logout() async {
@@ -104,7 +125,13 @@ class AuthRepository {
     String currentPassword,
     String newPassword,
   ) async {
-    await _authService.changePassword(currentPassword, newPassword);
+    final data = await _authService.changePassword(
+      currentPassword,
+      newPassword,
+    );
+    if (data['access_token'] is String && data['refresh_token'] is String) {
+      await saveTokens(data);
+    }
   }
 
   /// Profile answers may leave out hasPassword; the stored value is kept then.
@@ -194,7 +221,7 @@ class AuthRepository {
       return null;
     }
 
-    return _saveSession(
+    return saveSession(
       await _authService.exchangeOidcMobileToken(idpAccessToken),
     );
   }

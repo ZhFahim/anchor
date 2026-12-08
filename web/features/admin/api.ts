@@ -7,6 +7,8 @@ import type {
   OidcSettings,
   RegistrationSettings,
   ResetPasswordResponse,
+  TwoFactorPolicy,
+  TwoFactorSettings,
   UpdateMcpSettingsDto,
   UpdateOidcSettingsDto,
   UpdateRegistrationModeDto,
@@ -109,4 +111,22 @@ export async function updateMcpSettings(
   return api
     .patch("api/admin/settings/mcp", { json: data })
     .json<McpSettings>();
+}
+
+export async function getTwoFactorSettings(): Promise<TwoFactorSettings> {
+  return api.get("api/admin/settings/two-factor").json<TwoFactorSettings>();
+}
+
+export async function updateTwoFactorPolicy(
+  policy: TwoFactorPolicy,
+): Promise<TwoFactorSettings> {
+  return api
+    .patch("api/admin/settings/two-factor", { json: { policy } })
+    .json<TwoFactorSettings>();
+}
+
+export async function resetTwoFactor(id: string): Promise<{ message: string }> {
+  return api
+    .post(`api/admin/users/${id}/reset-2fa`)
+    .json<{ message: string }>();
 }

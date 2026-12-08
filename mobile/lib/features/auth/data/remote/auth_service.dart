@@ -27,8 +27,23 @@ class AuthService {
     ),
   );
 
+  Future<Map<String, dynamic>> loginWithTwoFactor(
+    String challenge, {
+    String? code,
+    String? recoveryCode,
+  }) => _send(
+    () => _dio.post(
+      '/api/auth/login/2fa',
+      data: {
+        'challenge': challenge,
+        'code': ?code,
+        'recoveryCode': ?recoveryCode,
+      },
+    ),
+  );
+
   /// The answer has tokens, or only the user while an admin still has to
-  /// approve the account.
+  /// approve the account, or while the account has to set up two-factor.
   Future<Map<String, dynamic>> register(
     String email,
     String password,
@@ -40,17 +55,16 @@ class AuthService {
     ),
   );
 
-  Future<void> changePassword(
+  /// The answer carries new tokens: every other session has ended.
+  Future<Map<String, dynamic>> changePassword(
     String currentPassword,
     String newPassword,
-  ) async {
-    await _send<Object?>(
-      () => _dio.post(
-        '/api/auth/change-password',
-        data: {'currentPassword': currentPassword, 'newPassword': newPassword},
-      ),
-    );
-  }
+  ) => _send(
+    () => _dio.post(
+      '/api/auth/change-password',
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    ),
+  );
 
   Future<void> deleteAccount(String? password) async {
     await _send<Object?>(
@@ -141,6 +155,7 @@ AuthFailure authFailureOf(DioException exception) {
   final code = body['code'];
   final params = body['params'];
   final fields = body['fields'];
+  final challenge = body['challenge'];
   return AuthFailure.fromResponse(
     exception.response?.statusCode,
     body['message'],
@@ -154,5 +169,6 @@ AuthFailure authFailureOf(DioException exception) {
                 field['field'] as String,
           ]
         : null,
+    challenge: challenge is String ? challenge : null,
   );
 }

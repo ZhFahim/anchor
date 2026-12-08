@@ -323,6 +323,265 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authBackToSignIn => '返回登录';
 
   @override
+  String get authTwoFactorTitle => '查看你的身份验证器应用';
+
+  @override
+  String authTwoFactorSubtitle(String email) {
+    return '请输入 $email 的 6 位验证码。';
+  }
+
+  @override
+  String get authTwoFactorSubtitleNoEmail => '请输入身份验证器应用中的 6 位验证码。';
+
+  @override
+  String get authTwoFactorCodeLabel => '身份验证器验证码';
+
+  @override
+  String get authVerify => '验证';
+
+  @override
+  String get authVerifying => '正在验证…';
+
+  @override
+  String get authUseRecoveryCode => '改用恢复码';
+
+  @override
+  String get authUseAuthenticatorCode => '改用身份验证器验证码';
+
+  @override
+  String get authRecoveryTitle => '使用恢复码';
+
+  @override
+  String get authRecoverySubtitle => '请输入你开启双重验证时保存的任一恢复码。每个恢复码只能使用一次。';
+
+  @override
+  String get fieldRecoveryCode => '恢复码';
+
+  @override
+  String get authRecoveryCodeHint => 'xxxxx-xxxxx';
+
+  @override
+  String get authEnterCode => '请输入 6 位验证码。';
+
+  @override
+  String get authEnterRecoveryCode => '请输入恢复码。';
+
+  @override
+  String get authCodeIncorrect => '验证码无效，请检查后重试。';
+
+  @override
+  String get authRecoveryCodeIncorrect => '恢复码无效，请检查后重试。';
+
+  @override
+  String get authTwoFactorUnavailable => '你的账户已开启双重验证，但服务器目前无法核验验证码。请联系管理员。';
+
+  @override
+  String get twoFactorRequiredByAdmin => '管理员要求使用双重验证，因此不能关闭。';
+
+  @override
+  String get twoFactorSetupEnded => '这次设置已结束，请重新开始。';
+
+  @override
+  String get authCodeExpired => '登录已超时，请重新登录。';
+
+  @override
+  String authCodeLocked(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '验证码错误次数过多，请 $minutes 分钟后重试。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get authCodeOffline => '你处于离线状态，请连接网络后再验证。';
+
+  @override
+  String get twoFactorTitle => '双重验证';
+
+  @override
+  String get twoFactorHelp => '每次使用密码登录时，都需要输入身份验证器应用中的验证码。';
+
+  @override
+  String get twoFactorApp => '身份验证器应用';
+
+  @override
+  String get twoFactorOn => '已开启';
+
+  @override
+  String get twoFactorOff => '已关闭';
+
+  @override
+  String twoFactorAppDetails(String turnedOn, String lastUsed) {
+    return '$turnedOn开启。$lastUsed。';
+  }
+
+  @override
+  String get twoFactorNeverUsed => '从未使用';
+
+  @override
+  String get twoFactorLastUsedToday => '上次使用：今天';
+
+  @override
+  String get twoFactorLastUsedYesterday => '上次使用：昨天';
+
+  @override
+  String twoFactorLastUsedOn(String date) {
+    return '上次使用：$date';
+  }
+
+  @override
+  String get twoFactorRecoveryCodes => '恢复码';
+
+  @override
+  String get twoFactorRecoveryCodesHelp => '无法使用身份验证器应用时，可用恢复码登录。';
+
+  @override
+  String twoFactorRecoveryCodesLeft(int count, int total) {
+    return '剩余 $count/$total';
+  }
+
+  @override
+  String get twoFactorRequiredNotice => '管理员要求使用双重验证，开启后才能继续登录。';
+
+  @override
+  String get twoFactorSetUp => '设置';
+
+  @override
+  String get twoFactorReplace => '更换身份验证器应用';
+
+  @override
+  String get twoFactorNewCodes => '获取新的恢复码';
+
+  @override
+  String get twoFactorTurnOff => '关闭双重验证';
+
+  @override
+  String get twoFactorLoadFailed => '无法加载你的双重验证设置。';
+
+  @override
+  String get twoFactorOffline => '你处于离线状态，请连接网络后修改双重验证设置。';
+
+  @override
+  String get twoFactorUnavailable => '此服务器不支持双重验证。';
+
+  @override
+  String get twoFactorTurnOnTitle => '开启双重验证';
+
+  @override
+  String get twoFactorPasswordHint => '请输入密码以继续。';
+
+  @override
+  String get twoFactorReplaceTitle => '更换身份验证器应用';
+
+  @override
+  String get twoFactorReplaceHint => '请输入密码和当前应用中的验证码。新应用启用后，旧应用将失效。';
+
+  @override
+  String get twoFactorTurnOffTitle => '关闭双重验证';
+
+  @override
+  String get twoFactorTurnOffText => '你将只用密码登录，恢复码也将失效。';
+
+  @override
+  String get twoFactorNewCodesTitle => '新的恢复码';
+
+  @override
+  String get twoFactorNewCodesText => '获取新恢复码后，旧恢复码将立即失效。';
+
+  @override
+  String get twoFactorContinue => '继续';
+
+  @override
+  String get twoFactorChecking => '正在检查…';
+
+  @override
+  String get twoFactorTurningOff => '正在关闭…';
+
+  @override
+  String get twoFactorGettingCodes => '正在获取…';
+
+  @override
+  String get twoFactorTurnedOff => '双重验证已关闭';
+
+  @override
+  String get twoFactorSetupTitle => '设置身份验证器应用';
+
+  @override
+  String get twoFactorSetupText => '你的身份验证器应用每 30 秒会显示一个新验证码。';
+
+  @override
+  String get twoFactorEnrollText => '管理员要求开启双重验证才能继续使用 Anchor。只需约一分钟。';
+
+  @override
+  String get twoFactorSetupLoadFailed => '无法开始设置。';
+
+  @override
+  String get twoFactorAddToApp => '将 Anchor 添加到身份验证器应用';
+
+  @override
+  String get twoFactorOpenApp => '打开身份验证器应用';
+
+  @override
+  String get twoFactorNoApp => '未能打开身份验证器应用，请在应用中手动输入密钥。';
+
+  @override
+  String get twoFactorOrEnterKey => '或在应用中输入此密钥';
+
+  @override
+  String get twoFactorCopyKey => '复制密钥';
+
+  @override
+  String get twoFactorKeyCopied => '密钥已复制';
+
+  @override
+  String get twoFactorEnterCode => '然后输入应用显示的 6 位验证码';
+
+  @override
+  String get twoFactorSignsOutOthers => '开启后，你将在其他所有设备上退出登录。';
+
+  @override
+  String get twoFactorTurnOn => '开启';
+
+  @override
+  String get twoFactorTurningOn => '正在开启…';
+
+  @override
+  String get twoFactorCodesTitle => '保存你的恢复码';
+
+  @override
+  String get twoFactorCodesIntro => '如果你丢失了手机，每个恢复码都可以让你登录一次。';
+
+  @override
+  String get twoFactorCodesReplaced => '这些恢复码将替换旧的恢复码。每个只能登录一次。';
+
+  @override
+  String get twoFactorCodesShownOnce => '它们只会显示这一次。';
+
+  @override
+  String get twoFactorCodesCopied => '恢复码已复制';
+
+  @override
+  String get twoFactorCodesShare => '分享';
+
+  @override
+  String get twoFactorCodesSaved => '我已将这些恢复码保存在安全的地方';
+
+  @override
+  String get twoFactorCodesFileTitle => 'Anchor 恢复码';
+
+  @override
+  String get twoFactorCodesFileHint => '每个恢复码只能使用一次。请妥善保管。';
+
+  @override
+  String get authProviderEmailUnverified =>
+      '你的登录服务商尚未验证此邮箱地址，因此无法用它登录使用该邮箱的账户。请先在服务商处完成验证，或使用邮箱和密码登录。';
+
+  @override
+  String get authProviderEmailLinkedElsewhere => '此邮箱已关联到你登录服务商中的另一个账户。';
+
+  @override
   String get deleteAccountTitle => '删除账户';
 
   @override
@@ -366,7 +625,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passwordChanging => '正在修改…';
 
   @override
-  String get passwordChanged => '密码已修改';
+  String get passwordChanged => '密码已修改，其他设备已退出登录。';
 
   @override
   String get passwordOffline => '你处于离线状态，请连接网络后修改密码。';
@@ -3077,6 +3336,265 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get authBackToSignIn => '返回登入';
 
   @override
+  String get authTwoFactorTitle => '查看你的驗證器應用程式';
+
+  @override
+  String authTwoFactorSubtitle(String email) {
+    return '請輸入 $email 的 6 位數驗證碼。';
+  }
+
+  @override
+  String get authTwoFactorSubtitleNoEmail => '請輸入驗證器應用程式中的 6 位數驗證碼。';
+
+  @override
+  String get authTwoFactorCodeLabel => '驗證器驗證碼';
+
+  @override
+  String get authVerify => '驗證';
+
+  @override
+  String get authVerifying => '正在驗證…';
+
+  @override
+  String get authUseRecoveryCode => '改用復原碼';
+
+  @override
+  String get authUseAuthenticatorCode => '改用驗證器驗證碼';
+
+  @override
+  String get authRecoveryTitle => '使用復原碼';
+
+  @override
+  String get authRecoverySubtitle => '請輸入你開啟雙重驗證時儲存的任一組復原碼。每組復原碼只能使用一次。';
+
+  @override
+  String get fieldRecoveryCode => '復原碼';
+
+  @override
+  String get authRecoveryCodeHint => 'xxxxx-xxxxx';
+
+  @override
+  String get authEnterCode => '請輸入 6 位數驗證碼。';
+
+  @override
+  String get authEnterRecoveryCode => '請輸入復原碼。';
+
+  @override
+  String get authCodeIncorrect => '驗證碼無效，請檢查後重試。';
+
+  @override
+  String get authRecoveryCodeIncorrect => '復原碼無效，請檢查後重試。';
+
+  @override
+  String get authTwoFactorUnavailable => '你的帳號已開啟雙重驗證，但伺服器目前無法核對驗證碼。請聯絡管理員。';
+
+  @override
+  String get twoFactorRequiredByAdmin => '管理員要求使用雙重驗證，因此不能關閉。';
+
+  @override
+  String get twoFactorSetupEnded => '這次設定已結束，請重新開始。';
+
+  @override
+  String get authCodeExpired => '登入已逾時，請重新登入。';
+
+  @override
+  String authCodeLocked(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '驗證碼錯誤次數過多，請 $minutes 分鐘後重試。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get authCodeOffline => '你目前離線，請連線網路後再驗證。';
+
+  @override
+  String get twoFactorTitle => '雙重驗證';
+
+  @override
+  String get twoFactorHelp => '每次使用密碼登入時，都需要輸入驗證器應用程式中的驗證碼。';
+
+  @override
+  String get twoFactorApp => '驗證器應用程式';
+
+  @override
+  String get twoFactorOn => '已開啟';
+
+  @override
+  String get twoFactorOff => '已關閉';
+
+  @override
+  String twoFactorAppDetails(String turnedOn, String lastUsed) {
+    return '$turnedOn開啟。$lastUsed。';
+  }
+
+  @override
+  String get twoFactorNeverUsed => '從未使用';
+
+  @override
+  String get twoFactorLastUsedToday => '上次使用：今天';
+
+  @override
+  String get twoFactorLastUsedYesterday => '上次使用：昨天';
+
+  @override
+  String twoFactorLastUsedOn(String date) {
+    return '上次使用：$date';
+  }
+
+  @override
+  String get twoFactorRecoveryCodes => '復原碼';
+
+  @override
+  String get twoFactorRecoveryCodesHelp => '無法使用驗證器應用程式時，可用復原碼登入。';
+
+  @override
+  String twoFactorRecoveryCodesLeft(int count, int total) {
+    return '剩餘 $count/$total';
+  }
+
+  @override
+  String get twoFactorRequiredNotice => '管理員要求使用雙重驗證，開啟後才能繼續登入。';
+
+  @override
+  String get twoFactorSetUp => '設定';
+
+  @override
+  String get twoFactorReplace => '更換驗證器應用程式';
+
+  @override
+  String get twoFactorNewCodes => '取得新的復原碼';
+
+  @override
+  String get twoFactorTurnOff => '關閉雙重驗證';
+
+  @override
+  String get twoFactorLoadFailed => '無法載入你的雙重驗證設定。';
+
+  @override
+  String get twoFactorOffline => '你目前離線，請連線網路後修改雙重驗證設定。';
+
+  @override
+  String get twoFactorUnavailable => '此伺服器不支援雙重驗證。';
+
+  @override
+  String get twoFactorTurnOnTitle => '開啟雙重驗證';
+
+  @override
+  String get twoFactorPasswordHint => '請輸入密碼以繼續。';
+
+  @override
+  String get twoFactorReplaceTitle => '更換驗證器應用程式';
+
+  @override
+  String get twoFactorReplaceHint => '請輸入密碼和目前應用程式中的驗證碼。新應用程式啟用後，舊應用程式將失效。';
+
+  @override
+  String get twoFactorTurnOffTitle => '關閉雙重驗證';
+
+  @override
+  String get twoFactorTurnOffText => '你將只用密碼登入，復原碼也將失效。';
+
+  @override
+  String get twoFactorNewCodesTitle => '新的復原碼';
+
+  @override
+  String get twoFactorNewCodesText => '取得新復原碼後，舊復原碼將立即失效。';
+
+  @override
+  String get twoFactorContinue => '繼續';
+
+  @override
+  String get twoFactorChecking => '正在檢查…';
+
+  @override
+  String get twoFactorTurningOff => '正在關閉…';
+
+  @override
+  String get twoFactorGettingCodes => '正在取得…';
+
+  @override
+  String get twoFactorTurnedOff => '雙重驗證已關閉';
+
+  @override
+  String get twoFactorSetupTitle => '設定驗證器應用程式';
+
+  @override
+  String get twoFactorSetupText => '你的驗證器應用程式每 30 秒會顯示一組新驗證碼。';
+
+  @override
+  String get twoFactorEnrollText => '管理員要求開啟雙重驗證才能繼續使用 Anchor。只需約一分鐘。';
+
+  @override
+  String get twoFactorSetupLoadFailed => '無法開始設定。';
+
+  @override
+  String get twoFactorAddToApp => '將 Anchor 加入驗證器應用程式';
+
+  @override
+  String get twoFactorOpenApp => '開啟驗證器應用程式';
+
+  @override
+  String get twoFactorNoApp => '未能開啟驗證器應用程式，請在應用程式中手動輸入金鑰。';
+
+  @override
+  String get twoFactorOrEnterKey => '或在應用程式中輸入此金鑰';
+
+  @override
+  String get twoFactorCopyKey => '複製金鑰';
+
+  @override
+  String get twoFactorKeyCopied => '金鑰已複製';
+
+  @override
+  String get twoFactorEnterCode => '然後輸入應用程式顯示的 6 位數驗證碼';
+
+  @override
+  String get twoFactorSignsOutOthers => '開啟後，你將在其他所有裝置上登出。';
+
+  @override
+  String get twoFactorTurnOn => '開啟';
+
+  @override
+  String get twoFactorTurningOn => '正在開啟…';
+
+  @override
+  String get twoFactorCodesTitle => '儲存你的復原碼';
+
+  @override
+  String get twoFactorCodesIntro => '如果你遺失了手機，每組復原碼都能讓你登入一次。';
+
+  @override
+  String get twoFactorCodesReplaced => '這些復原碼將取代舊的復原碼。每組只能登入一次。';
+
+  @override
+  String get twoFactorCodesShownOnce => '它們只會顯示這一次。';
+
+  @override
+  String get twoFactorCodesCopied => '復原碼已複製';
+
+  @override
+  String get twoFactorCodesShare => '分享';
+
+  @override
+  String get twoFactorCodesSaved => '我已將這些復原碼存放在安全的地方';
+
+  @override
+  String get twoFactorCodesFileTitle => 'Anchor 復原碼';
+
+  @override
+  String get twoFactorCodesFileHint => '每組復原碼只能使用一次。請妥善保管。';
+
+  @override
+  String get authProviderEmailUnverified =>
+      '你的登入服務尚未驗證此電子郵件地址，因此無法用它登入使用該電子郵件的帳號。請先在登入服務完成驗證，或使用電子郵件和密碼登入。';
+
+  @override
+  String get authProviderEmailLinkedElsewhere => '此電子郵件已連結到你登入服務中的另一個帳號。';
+
+  @override
   String get deleteAccountTitle => '刪除帳號';
 
   @override
@@ -3120,7 +3638,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get passwordChanging => '正在修改…';
 
   @override
-  String get passwordChanged => '密碼已修改';
+  String get passwordChanged => '密碼已修改，其他裝置已登出。';
 
   @override
   String get passwordOffline => '你目前離線，請連線網路後修改密碼。';

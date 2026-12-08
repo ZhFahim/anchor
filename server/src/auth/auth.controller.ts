@@ -19,6 +19,7 @@ import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
 import { SessionCookieService } from './session-cookie.service';
+import { SessionService } from './sessions/session.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -36,6 +37,7 @@ import type { User } from 'src/generated/prisma/client';
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly sessions: SessionService,
     private readonly sessionCookie: SessionCookieService,
   ) {}
 
@@ -74,10 +76,9 @@ export class AuthController {
     @Body() refreshTokenDto: RefreshTokenDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { userId, ...tokens } = await this.authService.refreshTokens(
-      refreshTokenDto.refresh_token,
-    );
+    const tokens = await this.sessions.refresh(refreshTokenDto.refresh_token);
     // Re-issue the session cookie so browser sessions stay signed in.
+    const userId = this.sessionCookie.ownerOf(tokens.access_token);
     if (userId) {
       this.sessionCookie.set(res, userId);
     }
@@ -91,7 +92,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     this.sessionCookie.clear(res);
-    return this.authService.revokeRefreshToken(logoutDto.refreshToken);
+    return this.sessions.revoke(logoutDto.refreshToken);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -54,6 +54,23 @@ export class SessionCookieService {
     }
   }
 
+  /**
+   * The user an access token minted by this server belongs to. Used to
+   * re-issue the session cookie after a refresh, where the token pair no
+   * longer carries the user; decode (not verify) is enough because the
+   * token came from our own refresh in the same request.
+   */
+  ownerOf(accessToken: string): string | null {
+    try {
+      const payload = this.jwtService.decode<{ sub?: string }>(accessToken);
+      return typeof payload?.sub === 'string' && payload.sub
+        ? payload.sub
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   extract(req: Request): string | null {
     const header = req.headers.cookie;
     if (!header) return null;

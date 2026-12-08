@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { OAuthKeysService } from './oauth/oauth-keys.service';
 import type { ApiTokenScope } from '../generated/prisma/enums';
+import { isSessionRevoked } from './sessions/session-version';
 
 const AUTH_USER_SELECT = {
   id: true,
@@ -63,9 +64,11 @@ export class TokenResolverService {
 
   private async resolveUserFromJwt(token: string): Promise<AuthUser | null> {
     try {
-      const payload = this.jwtService.verify<{ sub?: string; kind?: string }>(
-        token,
-      );
+      const payload = this.jwtService.verify<{
+        sub?: string;
+        kind?: string;
+        sv?: unknown;
+      }>(token);
 
       // Session cookies are browser credentials, not bearer access tokens.
       if (payload?.kind === 'session') return null;
@@ -73,11 +76,14 @@ export class TokenResolverService {
         return null;
       }
 
-      const user = await this.prisma.user.findUnique({
+      const row = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: AUTH_USER_SELECT,
+        select: { ...AUTH_USER_SELECT, sessionVersion: true },
       });
-      return user ? { ...user, authMethod: 'jwt' as const } : null;
+      if (!row) return null;
+      const { sessionVersion, ...user } = row;
+      if (isSessionRevoked(payload.sv, sessionVersion)) return null;
+      return { ...user, authMethod: 'jwt' as const };
     } catch {
       return null;
     }

@@ -12,6 +12,7 @@ import '../../../core/motion/haptics.dart';
 import '../../../core/motion/springs.dart';
 import '../../../core/network/connectivity_provider.dart';
 import '../../../core/session/active_user_id_provider.dart';
+import '../../../core/text_menu/text_menu_builder.dart';
 import '../../../core/theme/context_extensions.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -635,6 +636,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
             : TextField(
                 controller: _draft.title,
                 focusNode: _titleFocus,
+                contextMenuBuilder: textMenuBuilder,
                 showCursor: _isOpen,
                 undoController: _titleHistory,
                 maxLines: null,

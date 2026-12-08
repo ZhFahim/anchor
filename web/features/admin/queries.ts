@@ -7,4 +7,5 @@ export const adminKeys = {
   registration: ["admin", "settings", "registration"] as const,
   oidc: ["admin", "settings", "oidc"] as const,
   mcp: ["admin", "settings", "mcp"] as const,
+  twoFactor: ["admin", "settings", "two-factor"] as const,
 };

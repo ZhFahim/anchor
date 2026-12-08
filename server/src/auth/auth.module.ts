@@ -30,6 +30,14 @@ import { OAuthSessionGuard } from './oauth/oauth-session.guard';
 import { SessionCookieService } from './session-cookie.service';
 import { McpEnableModule } from '../mcp/mcp-enable.module';
 import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
+import { SessionService } from './sessions/session.service';
+import { ChallengeService } from './two-factor/challenge.service';
+import { TotpService } from './two-factor/totp.service';
+import { TwoFactorCodeService } from './two-factor/two-factor-code.service';
+import { TwoFactorController } from './two-factor/two-factor.controller';
+import { TwoFactorCryptoService } from './two-factor/two-factor-crypto.service';
+import { TwoFactorPolicyService } from './two-factor/two-factor-policy.service';
+import { TwoFactorService } from './two-factor/two-factor.service';
 
 @Module({
   imports: [
@@ -50,6 +58,7 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
   controllers: [
     AuthController,
     OidcController,
+    TwoFactorController,
     OAuthController,
     OAuthWellKnownController,
   ],
@@ -72,6 +81,13 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
     OAuthSessionGuard,
     SessionCookieService,
     McpEnabledGuard,
+    SessionService,
+    ChallengeService,
+    TwoFactorCryptoService,
+    TwoFactorPolicyService,
+    TwoFactorCodeService,
+    TotpService,
+    TwoFactorService,
   ],
   exports: [
     AuthService,
@@ -81,6 +97,9 @@ import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
     AuthGuard,
     OAuthKeysService,
     OAuthMetadataService,
+    SessionService,
+    TwoFactorPolicyService,
+    TwoFactorService,
   ],
 })
 export class AuthModule {}
