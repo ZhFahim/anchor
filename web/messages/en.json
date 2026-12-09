@@ -4860,6 +4860,62 @@
   "@adminSsoSaveFailed": {
     "description": "Error message when the single sign-on settings couldn't be saved, with a Try again button."
   },
+  "oauthConsentTitle": "Let {client} connect?",
+  "@oauthConsentTitle": {
+    "description": "Title of the page that asks whether to give an app access to the account. {client} is the app's name.",
+    "placeholders": {
+      "client": {
+        "type": "String",
+        "example": "Claude"
+      }
+    }
+  },
+  "oauthConsentSubtitle": "{client} is asking to connect to your account. Only continue if you started this from {client}.",
+  "@oauthConsentSubtitle": {
+    "description": "Text under the consent title, telling people to only continue when they started the sign-in themselves.",
+    "placeholders": {
+      "client": {
+        "type": "String",
+        "example": "Claude"
+      }
+    }
+  },
+  "oauthConsentAccessLabel": "It will be able to:",
+  "@oauthConsentAccessLabel": {
+    "description": "Label above what the connecting app gets access to."
+  },
+  "oauthConsentReadWrite": "Read and edit your notes",
+  "@oauthConsentReadWrite": {
+    "description": "Access an app gets when it was registered with write access."
+  },
+  "oauthConsentReadOnly": "Read your notes",
+  "@oauthConsentReadOnly": {
+    "description": "Access an app gets when it was registered with read-only access."
+  },
+  "oauthConsentAllow": "Allow",
+  "@oauthConsentAllow": {
+    "description": "Button that grants the app access."
+  },
+  "oauthConsentDeny": "Deny",
+  "@oauthConsentDeny": {
+    "description": "Button that refuses the app access."
+  },
+  "oauthConsentChecking": "Checking the request …",
+  "@oauthConsentChecking": {
+    "description": "Status while the consent page checks whether the sign-in request is still pending."
+  },
+  "oauthConsentExpiredTitle": "This request has expired",
+  "@oauthConsentExpiredTitle": {
+    "description": "Title on the consent page when the sign-in request is no longer pending."
+  },
+  "oauthConsentExpiredText": "The request is no longer valid, or it was already answered. Start again from the app you were signing in from.",
+  "@oauthConsentExpiredText": {
+    "description": "Text on the consent page when the sign-in request is no longer pending."
+  },
+  "oauthConsentGoToNotes": "Go to your notes",
+  "@oauthConsentGoToNotes": {
+    "description": "Button on that page that goes back to Anchor."
+  },
   "adminMcpTitle": "Model Context Protocol (MCP)",
   "@adminMcpTitle": {
     "description": "Heading for the MCP server settings."

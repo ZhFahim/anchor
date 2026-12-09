@@ -58,6 +58,15 @@ const pkce = () => {
   return { verifier, challenge };
 };
 
+/** The consent id the authorize endpoint sent the browser to the page with. */
+const parseConsentId = (location: string | undefined): string => {
+  const id = decodeURIComponent(
+    (location ?? '').match(/[?&]consent_id=([^&]+)/)?.[1] ?? '',
+  );
+  expect(id).toBeTruthy();
+  return id;
+};
+
 describe('MCP server', () => {
   let ctx: E2EApp;
   let user: Actor;
@@ -316,7 +325,8 @@ describe('OAuth 2.1 authorization server', () => {
     const { client_id: clientId, client_secret: clientSecret } =
       bodyOf<DcrResponse>(dcr);
 
-    // Authorize: consent screen (session rides the bearer token).
+    // Authorize: the server records the request and sends the browser to
+    // the web app's consent page.
     const authorize = await request(ctx.http)
       .get('/api/oauth/authorize')
       .query({
@@ -327,12 +337,24 @@ describe('OAuth 2.1 authorization server', () => {
         state: 'st1',
       })
       .set('Authorization', `Bearer ${user.token}`)
+      .expect(302);
+    expect(authorize.headers.location).toContain('/oauth/consent?consent_id=');
+    const consentId = parseConsentId(authorize.headers.location);
+
+    // What the consent page shows: the app's name and the asked-for access.
+    const details = await request(ctx.http)
+      .get(`/api/oauth/consent/${encodeURIComponent(consentId)}`)
+      .set('Authorization', `Bearer ${user.token}`)
       .expect(200);
-    expect(authorize.text).toContain('E2E app');
-    const consentId = authorize.text.match(
-      /name="consent_id" value="([^"]+)"/,
-    )?.[1];
-    expect(consentId).toBeTruthy();
+    expect(details.body).toEqual({
+      clientName: 'E2E app',
+      scopes: ['read-write'],
+    });
+
+    // Without a session it is 401, like every consent call.
+    await request(ctx.http)
+      .get(`/api/oauth/consent/${encodeURIComponent(consentId)}`)
+      .expect(401);
 
     // Approve → 302 back to the client with the code.
     const decide = await request(ctx.http)
@@ -389,11 +411,8 @@ describe('OAuth 2.1 authorization server', () => {
         scope: 'read-write',
       })
       .set('Authorization', `Bearer ${user.token}`)
-      .expect(200);
-    const consentId = authorize.text.match(
-      /name="consent_id" value="([^"]+)"/,
-    )?.[1];
-    expect(consentId).toBeTruthy();
+      .expect(302);
+    const consentId = parseConsentId(authorize.headers.location);
     const decide = await request(ctx.http)
       .post('/api/oauth/authorize')
       .type('form')
@@ -494,10 +513,8 @@ describe('OAuth 2.1 authorization server', () => {
         scope: 'read-write',
       })
       .set('Authorization', `Bearer ${user.token}`)
-      .expect(200);
-    const consentId = authorize.text.match(
-      /name="consent_id" value="([^"]+)"/,
-    )?.[1] as string;
+      .expect(302);
+    const consentId = parseConsentId(authorize.headers.location);
     const approve = () =>
       request(ctx.http)
         .post('/api/oauth/authorize')
@@ -506,10 +523,10 @@ describe('OAuth 2.1 authorization server', () => {
         .set('Authorization', `Bearer ${user.token}`);
 
     await approve().expect(302);
-    const again = await approve().expect(400);
-    expect(
-      (again.body as { error_description?: string }).error_description,
-    ).toContain('already used');
+    // A request that arrives late is spent; the browser goes back to the
+    // consent page's error state instead of getting raw JSON.
+    const again = await approve().expect(303);
+    expect(again.headers.location).toContain('/oauth/consent?error=expired');
     // Only the first approval minted a code.
     expect(await ctx.prisma.oAuthCode.count()).toBe(1);
   });
@@ -531,10 +548,8 @@ describe('OAuth 2.1 authorization server', () => {
         code_challenge: challenge,
       })
       .set('Authorization', `Bearer ${user.token}`)
-      .expect(200);
-    const consentId = authorize.text.match(
-      /name="consent_id" value="([^"]+)"/,
-    )?.[1];
+      .expect(302);
+    const consentId = parseConsentId(authorize.headers.location);
 
     const decide = await request(ctx.http)
       .post('/api/oauth/authorize')
@@ -575,7 +590,7 @@ describe('OAuth 2.1 authorization server', () => {
         code_challenge: challenge,
       })
       .set('Cookie', cookie ?? '')
-      .expect(200);
-    expect(authorize.text).toContain('would like to access');
+      .expect(302);
+    expect(authorize.headers.location).toContain('/oauth/consent?consent_id=');
   });
 });

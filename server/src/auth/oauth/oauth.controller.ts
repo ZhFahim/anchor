@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -6,6 +7,7 @@ import {
   HttpException,
   HttpStatus,
   Inject,
+  Param,
   Post,
   Query,
   Req,
@@ -17,32 +19,24 @@ import type { Request, Response } from 'express';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthClientService, isValidRedirectUri } from './oauth-client.service';
 import { OAuthAuthorizeService } from './oauth-authorize.service';
+import { OAuthCodeStore } from './oauth-code.store';
 import { OAuthSessionGuard } from './oauth-session.guard';
 import { McpEnabledGuard } from '../../mcp/mcp-enabled.guard';
 import { AppConfig } from '../../config/configuration';
 import { SlidingWindowRateLimiter } from '../../common/rate-limit/sliding-window.util';
+import { coded } from '../../common/errors/coded';
+import { ErrorCode } from '../../common/errors/error-code';
 
 const DCR_WINDOW_MS = 60_000;
 const DCR_MAX = 20;
-
-const escapeHtml = (s: string): string =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-const SCOPE_LABELS: Record<string, string> = {
-  'read-only': 'Read your notes',
-  'read-write': 'Read and edit your notes',
-};
 
 /**
  * OAuth 2.1 endpoints (under /api/oauth). Discovery documents live at the
  * issuer root (see OAuthWellKnownController):
  *   - POST /api/oauth/register   (RFC 7591 dynamic client registration)
- *   - GET  /api/oauth/authorize   (consent screen; requires the Anchor session)
+ *   - GET  /api/oauth/authorize   (records the request; sends the browser to
+ *                                  the web app's consent page)
+ *   - GET  /api/oauth/consent/:id (what the consent page shows; needs the session)
  *   - POST /api/oauth/authorize   (consent decision → 302 back to the client)
  *   - POST /api/oauth/token       (authorization_code + refresh_token grants)
  *   - POST /api/oauth/revoke      (RFC 7009)
@@ -59,9 +53,15 @@ export class OAuthController {
     private readonly tokenService: OAuthTokenService,
     private readonly clients: OAuthClientService,
     private readonly authorizeService: OAuthAuthorizeService,
+    private readonly codes: OAuthCodeStore,
     @Inject(AppConfig.KEY)
     private readonly appConfig: ConfigType<typeof AppConfig>,
   ) {}
+
+  /** The web app's consent page, on the same origin as the API in a normal deployment. */
+  private get consentPageUrl(): string {
+    return `${this.appConfig.appUrl.replace(/\/+$/, '')}/oauth/consent`;
+  }
 
   // Dynamic client registration (RFC 7591): no auth required — clients are
   // registered before they have credentials. Throttled per client IP.
@@ -155,7 +155,30 @@ export class OAuthController {
       );
     }
 
-    res.type('html').send(this.consentPage(result));
+    const consentId = encodeURIComponent(result.consentId);
+    res.redirect(302, `${this.consentPageUrl}?consent_id=${consentId}`);
+  }
+
+  /** What the consent page shows for a pending request: the app and the access it asked for. */
+  @Get('consent/:consentId')
+  @UseGuards(McpEnabledGuard, OAuthSessionGuard)
+  async consent(@Req() req: Request, @Param('consentId') consentId: string) {
+    const user = (req as unknown as { user?: { id: string } }).user;
+    if (!user) {
+      // The page is only ever reached with a session; without one there is
+      // nothing to show.
+      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+    }
+    const consent = await this.codes.peekConsent(consentId);
+    if (!consent) {
+      throw coded(
+        new BadRequestException(
+          'Consent expired or already used. Please start the flow again.',
+        ),
+        ErrorCode.OAUTH_CONSENT_INVALID,
+      );
+    }
+    return { clientName: consent.clientName, scopes: consent.scope.split(' ') };
   }
 
   @Post('authorize')
@@ -186,10 +209,10 @@ export class OAuthController {
     );
 
     if ('error' in result) {
-      throw new HttpException(
-        { error: result.error, error_description: result.error_description },
-        HttpStatus.BAD_REQUEST,
-      );
+      // This is the consent page's own form. The request is spent, so send
+      // the browser back to the page, which explains it in the app's words.
+      res.redirect(303, `${this.consentPageUrl}?error=expired`);
+      return;
     }
     res.redirect(302, result.redirectUri);
   }
@@ -261,42 +284,5 @@ export class OAuthController {
     const token = typeof body.token === 'string' ? body.token : '';
     await this.tokenService.revoke(token, clientId);
     return {};
-  }
-
-  private consentPage(result: {
-    consentId: string;
-    clientName: string;
-    scopes: string[];
-  }): string {
-    const scopes = result.scopes
-      .map((s) => `<li>${escapeHtml(SCOPE_LABELS[s] ?? s)}</li>`)
-      .join('');
-    return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Authorize ${escapeHtml(result.clientName)}</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 4rem auto; padding: 0 1rem; color: #1a1a1a; }
-  h1 { font-size: 1.25rem; }
-  .scopes { background: #f4f4f5; border-radius: 0.5rem; padding: 0.75rem 1rem; }
-  .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
-  button { flex: 1; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 1px solid #d4d4d8; cursor: pointer; font-size: 0.95rem; }
-  .approve { background: #18181b; color: #fff; border-color: #18181b; }
-  .deny { background: #fff; }
-</style>
-</head>
-<body>
-  <h1>${escapeHtml(result.clientName)} would like to access your Anchor notes</h1>
-  <p>This app is requesting:</p>
-  <ul class="scopes">${scopes}</ul>
-  <form method="post" action="/api/oauth/authorize" class="actions">
-    <input type="hidden" name="consent_id" value="${escapeHtml(result.consentId)}">
-    <button type="submit" name="decision" value="approve" class="approve">Approve</button>
-    <button type="submit" name="decision" value="deny" class="deny">Deny</button>
-  </form>
-</body>
-</html>`;
   }
 }

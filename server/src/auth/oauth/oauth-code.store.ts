@@ -123,6 +123,25 @@ export class OAuthCodeStore {
     return consentId;
   }
 
+  /** Read a pending consent without using it; null when it is gone or expired. */
+  async peekConsent(consentId: string): Promise<PendingConsent | null> {
+    const row = await this.prisma.oAuthConsent.findUnique({
+      where: { consentHash: hashOf(consentId) },
+    });
+    if (!row || row.expiresAt.getTime() <= Date.now()) return null;
+    return {
+      consentId,
+      userId: row.userId,
+      clientId: row.clientId,
+      clientName: row.clientName,
+      redirectUri: row.redirectUri,
+      codeChallenge: row.codeChallenge,
+      scope: row.scope,
+      state: row.state ?? undefined,
+      expiresAt: row.expiresAt.getTime(),
+    };
+  }
+
   /** Consume a pending consent record exactly once. */
   async takeConsent(consentId: string): Promise<PendingConsent | null> {
     const row = await this.prisma.oAuthConsent.findUnique({
