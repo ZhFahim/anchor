@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -27,9 +30,16 @@ describe('OidcService redirects', () => {
     buildAuthorizationUrl: vi.fn(() =>
       Promise.resolve('https://idp.example.com/authorize'),
     ),
-    exchangeCodeForTokens: vi.fn(() =>
+    exchangeCodeForTokens: vi.fn<() => Promise<unknown>>(() =>
       Promise.resolve({
         access_token: 'idp-token',
+        claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
+      }),
+    ),
+    exchangeMobileCode: vi.fn<() => Promise<unknown>>(() =>
+      Promise.resolve({
+        access_token: 'idp-token',
+        id_token: 'id-token',
         claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
       }),
     ),
@@ -45,7 +55,7 @@ describe('OidcService redirects', () => {
     consumeExchangeCode: vi.fn(),
   };
   const oidcUserService = {
-    findOrCreateUser: vi.fn(() =>
+    findOrCreateUser: vi.fn<() => Promise<unknown>>(() =>
       Promise.resolve({
         id: 'user-1',
         email: 'pat@example.com',
@@ -76,6 +86,7 @@ describe('OidcService redirects', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     service = new OidcService(
       sessions as unknown as SessionService,
       oidcConfigService as unknown as OidcConfigService,
@@ -207,6 +218,115 @@ describe('OidcService redirects', () => {
         redirectUrl: '/notes',
       });
       expect(sessions.signIn).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('mobile code exchange (#118)', () => {
+    const codeOf = (error: unknown) =>
+      ((error as HttpException).getResponse() as { code?: string }).code;
+
+    it('redeems the phone code on the server', async () => {
+      const result = await service.handleMobileCodeExchange(
+        'app-code',
+        'verifier',
+        'n-1',
+        'https://idp.example.com',
+      );
+
+      expect(oidcClientService.exchangeMobileCode).toHaveBeenCalledWith(
+        'app-code',
+        'verifier',
+        'n-1',
+        'https://idp.example.com',
+      );
+      expect(result).toMatchObject({
+        access_token: 'access',
+        refresh_token: 'refresh',
+        user: { id: 'user-1' },
+      });
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1');
+    });
+
+    it('rejects a missing code or verifier', async () => {
+      await expect(
+        service.handleMobileCodeExchange('', 'verifier'),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.handleMobileCodeExchange('code', ''),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it.each([
+      [
+        'a two-factor step',
+        new UnauthorizedException({ code: 'TWO_FACTOR_REQUIRED' }),
+      ],
+      [
+        'two-factor setup',
+        new ForbiddenException({ code: 'TWO_FACTOR_SETUP_REQUIRED' }),
+      ],
+      [
+        'a missing key',
+        new ConflictException({ code: 'TWO_FACTOR_KEY_MISSING' }),
+      ],
+    ])('passes %s through unchanged', async (_, refusal) => {
+      twoFactor.gateSignIn.mockRejectedValueOnce(refusal);
+
+      await expect(
+        service.handleMobileCodeExchange('app-code', 'verifier'),
+      ).rejects.toBe(refusal);
+      expect(sessions.signIn).not.toHaveBeenCalled();
+    });
+
+    it('reports a fault of its own as a sign-in failure, without its text', async () => {
+      oidcClientService.exchangeMobileCode.mockRejectedValueOnce(
+        new Error('secret internal detail'),
+      );
+
+      const error = await service
+        .handleMobileCodeExchange('app-code', 'verifier')
+        .catch((e: unknown) => e);
+
+      expect(codeOf(error)).toBe('OIDC_SIGN_IN_FAILED');
+      expect((error as HttpException).message).toBe(
+        'Failed to complete the provider sign-in.',
+      );
+    });
+
+    it('hands the provider error text on as a detail', async () => {
+      // How openid-client reports an error answer from the token endpoint.
+      const body = {
+        error: 'invalid_client',
+        error_description: 'Client authentication failed',
+      };
+      oidcClientService.exchangeMobileCode.mockRejectedValueOnce(
+        Object.assign(
+          new Error('server responded with an error in the response body'),
+          { ...body, cause: body },
+        ),
+      );
+
+      const error = (await service
+        .handleMobileCodeExchange('app-code', 'verifier')
+        .catch((e: unknown) => e)) as HttpException;
+
+      expect(error.getResponse()).toMatchObject({
+        code: 'OIDC_PROVIDER_ERROR',
+        params: { detail: 'Client authentication failed' },
+      });
+    });
+
+    it('rejects while the account still needs approval', async () => {
+      oidcUserService.findOrCreateUser.mockResolvedValueOnce({
+        status: UserStatus.pending,
+        id: 'u1',
+      });
+
+      const error = await service
+        .handleMobileCodeExchange('app-code', 'verifier', 'n-1')
+        .catch((e: unknown) => e);
+
+      expect(codeOf(error)).toBe('ACCOUNT_PENDING');
     });
   });
 });

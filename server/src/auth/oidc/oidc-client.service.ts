@@ -12,6 +12,9 @@ import {
   randomPKCECodeVerifier,
   calculatePKCECodeChallenge,
   skipSubjectCheck,
+  skipStateCheck,
+  type AuthorizationCodeGrantChecks,
+  allowInsecureRequests,
   type Configuration,
   type UserInfoResponse,
   type TokenEndpointResponse,
@@ -20,6 +23,9 @@ import {
 import { OidcConfigService } from './oidc-config.service';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
+
+/** The mobile app's OAuth redirect URI (see the README's mobile setup). */
+const MOBILE_REDIRECT_URI = 'anchor://oidc/callback';
 
 /**
  * Client auth for public clients (no secret).
@@ -34,6 +40,12 @@ const PublicClientAuth = (
   body.set('client_id', client.client_id);
   body.set('client_secret', '');
 };
+
+/** The provider's endpoints, so the phone needs no discovery of its own. */
+export interface ProviderEndpoints {
+  authorizationEndpoint: string;
+  tokenEndpoint: string;
+}
 
 @Injectable()
 export class OidcClientService {
@@ -60,6 +72,10 @@ export class OidcClientService {
         ? ClientSecretPost(oidcConfig.clientSecret)
         : PublicClientAuth;
 
+      // Self-hosted providers often use plain http on a LAN, which
+      // openid-client refuses unless allowed.
+      const insecureIssuer = issuerUrl.protocol === 'http:';
+
       const config = await discovery(
         issuerUrl,
         oidcConfig.clientId,
@@ -68,6 +84,7 @@ export class OidcClientService {
           response_types: ['code'],
         },
         clientAuth,
+        insecureIssuer ? { execute: [allowInsecureRequests] } : undefined,
       );
 
       return config;
@@ -124,6 +141,54 @@ export class OidcClientService {
       checks.pkceCodeVerifier = codeVerifier;
     }
 
+    return authorizationCodeGrant(config, callbackUrl, checks);
+  }
+
+  async endpoints(): Promise<ProviderEndpoints> {
+    const metadata = (await this.getConfiguration()).serverMetadata();
+    if (!metadata.authorization_endpoint || !metadata.token_endpoint) {
+      throw coded(
+        new InternalServerErrorException(
+          'The OIDC provider does not list its authorization and token endpoints.',
+        ),
+        ErrorCode.OIDC_MISCONFIGURED,
+      );
+    }
+    return {
+      authorizationEndpoint: metadata.authorization_endpoint,
+      tokenEndpoint: metadata.token_endpoint,
+    };
+  }
+
+  /**
+   * Exchange an authorization code delivered to the mobile app's redirect URI
+   * (`anchor://oidc/callback`). The mobile app ran the authorize + PKCE step
+   * itself as a public client; the exchange happens here so confidential
+   * clients (mandatory client secret) work too. The state was validated by the
+   * app when the provider redirected, so only PKCE is checked again. The
+   * nonce comes from AppAuth (it generates one automatically and the provider
+   * echoes it into the id token), and `iss` carries the RFC 9207 issuer
+   * parameter when the provider sends one.
+   */
+  async exchangeMobileCode(
+    code: string,
+    codeVerifier: string,
+    nonce?: string,
+    iss?: string,
+  ): Promise<TokenEndpointResponse> {
+    const config = await this.getConfiguration();
+    const params = new URLSearchParams({ code });
+    if (iss) params.set('iss', iss);
+    const callbackUrl = new URL(`${MOBILE_REDIRECT_URI}?${params.toString()}`);
+    // AppAuth generates a nonce automatically and real providers echo it
+    // into the id token; without expectedNonce, openid-client treats the
+    // id token's nonce claim as unexpected and rejects the exchange. An
+    // app that saw no nonce gets the fail-closed "no nonce expected" check.
+    const checks: AuthorizationCodeGrantChecks = {
+      expectedState: skipStateCheck,
+      pkceCodeVerifier: codeVerifier,
+    };
+    if (nonce) checks.expectedNonce = nonce;
     return authorizationCodeGrant(config, callbackUrl, checks);
   }
 

@@ -274,11 +274,11 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
                   <Field
                     label={t("adminSsoClientSecret")}
                     aside={t("adminSsoOptional")}
-                    help={t("adminSsoSecretPhoneHelp")}
+                    help={t("adminSsoSecretHelp")}
                   >
                     <PasswordInput
                       value={form.clientSecret}
-                      placeholder={t("adminSsoSecretPhonePlaceholder")}
+                      placeholder={t("adminSsoSecretPlaceholder")}
                       onChange={(e) =>
                         updateForm({ clientSecret: e.target.value })
                       }
