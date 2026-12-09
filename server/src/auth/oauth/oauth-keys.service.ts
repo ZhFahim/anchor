@@ -9,6 +9,7 @@ import {
   jwtVerify,
   type JWK,
 } from 'jose';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppConfig, McpConfig } from '../../config/configuration';
 
@@ -71,28 +72,34 @@ export class OAuthKeysService implements OnModuleInit {
     return this.loadPromise;
   }
 
+  /** Load a stored keypair; false when the stored value is unreadable. */
+  private async importStored(value: string): Promise<boolean> {
+    try {
+      const stored = JSON.parse(value) as StoredKeys;
+      const publicKey = (await importJWK(
+        stored.publicJwk,
+        'RS256',
+      )) as CryptoKey;
+      const privateKey = (await importJWK(
+        stored.privateJwk,
+        'RS256',
+      )) as CryptoKey;
+      this.publicKey = publicKey;
+      this.privateKey = privateKey;
+      this.kid = stored.kid;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async loadKeysOnce(): Promise<void> {
     const row = await this.prisma.settings.findUnique({
       where: { key: SETTINGS_KEY },
     });
+    if (row && (await this.importStored(row.value))) return;
     if (row) {
-      try {
-        const stored = JSON.parse(row.value) as StoredKeys;
-        this.publicKey = (await importJWK(
-          stored.publicJwk,
-          'RS256',
-        )) as CryptoKey;
-        this.privateKey = (await importJWK(
-          stored.privateJwk,
-          'RS256',
-        )) as CryptoKey;
-        this.kid = stored.kid;
-        return;
-      } catch (error) {
-        this.logger.warn(
-          `Stored OAuth keys were unreadable; regenerating. ${String(error)}`,
-        );
-      }
+      this.logger.warn('Stored OAuth keys were unreadable; replacing them.');
     }
 
     const { publicKey, privateKey } = await generateKeyPair('RS256', {
@@ -101,18 +108,50 @@ export class OAuthKeysService implements OnModuleInit {
     const publicJwk = await exportJWK(publicKey);
     const privateJwk = await exportJWK(privateKey);
     const kid = await calculateJwkThumbprint(publicJwk, 'sha256');
-    this.publicKey = publicKey;
-    this.privateKey = privateKey;
-    this.kid = kid;
+    const value = JSON.stringify({ kid, publicJwk, privateJwk });
 
-    await this.prisma.settings.upsert({
+    // Several instances can start on an empty database at once. Only one of
+    // them may put its keys there; the rest use the keys that won.
+    let stored = false;
+    try {
+      if (row) {
+        // Replace the unreadable row only while it still holds the value that
+        // was read, so two instances replacing it cannot overwrite each other.
+        const { count } = await this.prisma.settings.updateMany({
+          where: { key: SETTINGS_KEY, value: row.value },
+          data: { value },
+        });
+        stored = count === 1;
+      } else {
+        await this.prisma.settings.create({
+          data: { key: SETTINGS_KEY, value },
+        });
+        stored = true;
+      }
+    } catch (error) {
+      // P2002 = unique constraint violation: another instance created the
+      // row first.
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== 'P2002'
+      ) {
+        throw error;
+      }
+    }
+
+    if (stored) {
+      this.publicKey = publicKey;
+      this.privateKey = privateKey;
+      this.kid = kid;
+      return;
+    }
+
+    const winner = await this.prisma.settings.findUnique({
       where: { key: SETTINGS_KEY },
-      update: { value: JSON.stringify({ kid, publicJwk, privateJwk }) },
-      create: {
-        key: SETTINGS_KEY,
-        value: JSON.stringify({ kid, publicJwk, privateJwk }),
-      },
     });
+    if (!winner || !(await this.importStored(winner.value))) {
+      throw new Error('OAuth signing keys could not be loaded');
+    }
   }
 
   /** Public JWK for the `/.well-known/jwks.json` document. */
