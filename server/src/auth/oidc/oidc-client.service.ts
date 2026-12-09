@@ -41,6 +41,12 @@ const PublicClientAuth = (
   body.set('client_secret', '');
 };
 
+/** The provider's endpoints, so the phone needs no discovery of its own. */
+export interface ProviderEndpoints {
+  authorizationEndpoint: string;
+  tokenEndpoint: string;
+}
+
 @Injectable()
 export class OidcClientService {
   private readonly logger = new Logger(OidcClientService.name);
@@ -66,9 +72,8 @@ export class OidcClientService {
         ? ClientSecretPost(oidcConfig.clientSecret)
         : PublicClientAuth;
 
-      // Self-hosted setups often serve the provider over plain http on a LAN
-      // — openid-client refuses non-https issuers unless explicitly allowed
-      // (the server-side twin of the mobile #250 fix).
+      // Self-hosted providers often use plain http on a LAN, which
+      // openid-client refuses unless allowed.
       const insecureIssuer = issuerUrl.protocol === 'http:';
 
       const config = await discovery(
@@ -137,6 +142,22 @@ export class OidcClientService {
     }
 
     return authorizationCodeGrant(config, callbackUrl, checks);
+  }
+
+  async endpoints(): Promise<ProviderEndpoints> {
+    const metadata = (await this.getConfiguration()).serverMetadata();
+    if (!metadata.authorization_endpoint || !metadata.token_endpoint) {
+      throw coded(
+        new InternalServerErrorException(
+          'The OIDC provider does not list its authorization and token endpoints.',
+        ),
+        ErrorCode.OIDC_MISCONFIGURED,
+      );
+    }
+    return {
+      authorizationEndpoint: metadata.authorization_endpoint,
+      tokenEndpoint: metadata.token_endpoint,
+    };
   }
 
   /**

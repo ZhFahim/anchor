@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpException } from '@nestjs/common';
 import {
   allowInsecureRequests,
   authorizationCodeGrant,
   discovery,
   skipStateCheck,
+  type Configuration,
 } from 'openid-client';
 import { OidcClientService } from './oidc-client.service';
 import { OidcConfigService } from './oidc-config.service';
@@ -147,6 +149,39 @@ describe('OidcClientService', () => {
         // No expectedNonce key: openid-client then expects the id token to
         // carry no nonce claim and rejects one that does.
       });
+    });
+  });
+
+  describe('endpoints', () => {
+    const ISSUER = 'https://auth.example.com';
+
+    const serving = (metadata: Record<string, string>) =>
+      vi.mocked(discovery).mockResolvedValue({
+        serverMetadata: () => ({ issuer: ISSUER, ...metadata }),
+      } as unknown as Configuration);
+
+    beforeEach(() => configure(ISSUER));
+
+    it('lists the endpoints the phone needs', async () => {
+      serving({
+        authorization_endpoint: `${ISSUER}/authorize`,
+        token_endpoint: `${ISSUER}/token`,
+      });
+
+      await expect(service.endpoints()).resolves.toEqual({
+        authorizationEndpoint: `${ISSUER}/authorize`,
+        tokenEndpoint: `${ISSUER}/token`,
+      });
+    });
+
+    it('turns down a provider without a token endpoint', async () => {
+      serving({ authorization_endpoint: `${ISSUER}/authorize` });
+
+      await expect(service.endpoints()).rejects.toSatisfy(
+        (error: unknown) =>
+          ((error as HttpException).getResponse() as { code?: string }).code ===
+          'OIDC_MISCONFIGURED',
+      );
     });
   });
 });

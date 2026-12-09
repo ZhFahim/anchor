@@ -6,12 +6,16 @@ import {
   ConflictException,
   ForbiddenException,
   InternalServerErrorException,
+  HttpException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { UserInfoResponse, TokenEndpointResponse } from 'openid-client';
 import { SessionService } from '../sessions/session.service';
 import { OidcConfigService } from './oidc-config.service';
-import { OidcClientService } from './oidc-client.service';
+import {
+  OidcClientService,
+  type ProviderEndpoints,
+} from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
 import { OidcUserService } from './oidc-user.service';
 import { TwoFactorService } from '../two-factor/two-factor.service';
@@ -82,71 +86,21 @@ export class OidcService {
     this.oidcStateService.deleteState(stateFromProvider);
 
     try {
-      // Parse callback URL
-      const callbackUrlObj = new URL(callbackUrl);
-
-      // Exchange code for tokens
       const tokenResponse = await this.oidcClientService.exchangeCodeForTokens(
-        callbackUrlObj,
+        new URL(callbackUrl),
         storedState.state,
         storedState.codeVerifier,
       );
-
-      // Fetch user info (pass subject from ID token when available for OpenID spec validation)
-      const expectedSubject = (
-        tokenResponse as { claims?: () => { sub?: string } }
-      ).claims?.()?.sub;
-      const userinfo = tokenResponse.access_token
-        ? await this.oidcClientService.fetchUserInfo(
-            tokenResponse.access_token,
-            expectedSubject,
-          )
-        : null;
-
-      // Extract user claims from token response and userinfo
-      const claims = this.extractUserClaims(tokenResponse, userinfo);
-
-      // Find or create user (auto-links by email when match found)
-      const user = await this.oidcUserService.findOrCreateUser(claims);
-
-      // Check if user is pending approval
-      if (user.status === UserStatus.pending) {
-        throw coded(
-          new UnauthorizedException(
-            'Account pending approval. Please wait for an administrator to approve your account.',
-          ),
-          ErrorCode.ACCOUNT_PENDING,
-        );
-      }
-
       return {
-        userId: user.id,
+        userId: await this.userFromTokens(tokenResponse),
         redirectUrl:
           this.validateRedirectUrl(storedState.redirectUrl, '/') ?? '/',
       };
     } catch (error) {
       this.logger.error('OIDC callback error:', error);
-      if (
-        error instanceof BadRequestException ||
-        error instanceof UnauthorizedException ||
-        error instanceof ConflictException ||
-        error instanceof ForbiddenException
-      ) {
-        throw error;
-      }
-      const msg = getErrorMessage(
+      throw this.signInFailure(
         error,
         'Failed to process OIDC callback. Please try again from the login page.',
-      );
-      const isProviderError =
-        !(error instanceof Error) || (error as { cause?: unknown }).cause;
-      throw coded(
-        new InternalServerErrorException(
-          isProviderError ? `OIDC provider error: ${msg}` : msg,
-        ),
-        isProviderError
-          ? ErrorCode.OIDC_PROVIDER_ERROR
-          : ErrorCode.OIDC_SIGN_IN_FAILED,
       );
     }
   }
@@ -192,7 +146,8 @@ export class OidcService {
   }
 
   /**
-   * Exchange mobile IdP access token for app tokens.
+   * Exchange mobile IdP access token for app tokens. Apps from before the
+   * code exchange use it.
    */
   async exchangeMobileToken(accessToken: string): Promise<OidcAuthResult> {
     const userinfo = await this.oidcClientService.fetchUserInfo(accessToken);
@@ -211,44 +166,30 @@ export class OidcService {
     const claims = this.extractUserClaims(emptyTokenResponse, userinfo);
 
     const user = await this.oidcUserService.findOrCreateUser(claims);
-
-    if (user.status === UserStatus.pending) {
-      throw coded(
-        new UnauthorizedException(
-          'Account pending approval. Please wait for an administrator to approve your account.',
-        ),
-        ErrorCode.ACCOUNT_PENDING,
-      );
-    }
+    this.refusePending(user.status);
 
     return this.completeSignIn(user.id, '/');
   }
 
   /**
-   * Exchange a mobile app's authorization code for app tokens (#118).
-   *
-   * The mobile app runs the authorization-code + PKCE flow directly with the
-   * provider (a public client) but sends the code + its PKCE verifier here so
-   * the token exchange happens server-side with the configured client secret.
-   * This supports providers that only accept confidential clients (a client
-   * secret is mandatory) while keeping that secret off the device. The app
-   * validated the state when the provider redirected, so the exchange skips
-   * the server's state check and relies on PKCE for code-interception
-   * protection.
+   * Redeems the phone's authorization code (#118). The phone runs the
+   * authorization step and checks the state; the server redeems the code
+   * with its own credentials, so providers that require a client secret work
+   * and the secret stays on the server. PKCE binds the code to the phone.
    */
   async handleMobileCodeExchange(
     code: string,
     codeVerifier: string,
     nonce?: string,
     iss?: string,
-  ): Promise<OidcAuthResult & { id_token?: string }> {
+  ): Promise<OidcAuthResult> {
     if (!code || !codeVerifier) {
       throw coded(
         new BadRequestException('Missing authorization code or PKCE verifier.'),
         ErrorCode.OIDC_CALLBACK_INVALID,
       );
     }
-
+    let userId: string;
     try {
       const tokenResponse = await this.oidcClientService.exchangeMobileCode(
         code,
@@ -256,57 +197,84 @@ export class OidcService {
         nonce,
         iss,
       );
-
-      const expectedSubject = (
-        tokenResponse as { claims?: () => { sub?: string } }
-      ).claims?.()?.sub;
-      const userinfo = tokenResponse.access_token
-        ? await this.oidcClientService.fetchUserInfo(
-            tokenResponse.access_token,
-            expectedSubject,
-          )
-        : null;
-
-      const claims = this.extractUserClaims(tokenResponse, userinfo);
-      const user = await this.oidcUserService.findOrCreateUser(claims);
-
-      if (user.status === UserStatus.pending) {
-        throw coded(
-          new UnauthorizedException(
-            'Account pending approval. Please wait for an administrator to approve your account.',
-          ),
-          ErrorCode.ACCOUNT_PENDING,
-        );
-      }
-
-      // The IdP id token rides along so the app can end the provider session
-      // on logout (#238).
-      const idToken = (tokenResponse as { id_token?: string }).id_token;
-      const result = await this.completeSignIn(user.id, '/');
-      return { ...result, ...(idToken ? { id_token: idToken } : {}) };
+      userId = await this.userFromTokens(tokenResponse);
     } catch (error) {
-      if (
-        error instanceof BadRequestException ||
-        error instanceof UnauthorizedException
-      ) {
-        throw error;
-      }
       this.logger.error('OIDC mobile code exchange failed:', error);
-      const msg = getErrorMessage(
+      throw this.signInFailure(
         error,
         'Failed to complete the provider sign-in.',
       );
-      const isProviderError =
-        !(error instanceof Error) || (error as { cause?: unknown }).cause;
+    }
+    return this.completeSignIn(userId, '/');
+  }
+
+  /** The provider's endpoints, for the phone's authorization step. */
+  providerEndpoints(): Promise<ProviderEndpoints> {
+    return this.oidcClientService.endpoints();
+  }
+
+  /** Signs in or links the person and returns their id. */
+  private async userFromTokens(
+    tokenResponse: TokenEndpointResponse,
+  ): Promise<string> {
+    const expectedSubject = (
+      tokenResponse as { claims?: () => { sub?: string } | undefined }
+    ).claims?.()?.sub;
+    // Pass the ID token's subject so userinfo is checked against it.
+    const userinfo = tokenResponse.access_token
+      ? await this.oidcClientService.fetchUserInfo(
+          tokenResponse.access_token,
+          expectedSubject,
+        )
+      : null;
+
+    const claims = this.extractUserClaims(tokenResponse, userinfo);
+    // Links to an existing account by email when the email is verified.
+    const user = await this.oidcUserService.findOrCreateUser(claims);
+    this.refusePending(user.status);
+    return user.id;
+  }
+
+  private refusePending(status: string): void {
+    if (status === UserStatus.pending) {
       throw coded(
         new UnauthorizedException(
-          isProviderError ? `OIDC provider error: ${msg}` : msg,
+          'Account pending approval. Please wait for an administrator to approve your account.',
         ),
-        isProviderError
-          ? ErrorCode.OIDC_PROVIDER_ERROR
-          : ErrorCode.OIDC_SIGN_IN_FAILED,
+        ErrorCode.ACCOUNT_PENDING,
       );
     }
+  }
+
+  /**
+   * Anchor's own refusals pass through. Anything else is the provider's
+   * error, whose text goes along as `detail`, or a fault of Anchor's, which
+   * shows only Anchor's own messages.
+   */
+  private signInFailure(error: unknown, fallback: string): HttpException {
+    if (
+      error instanceof BadRequestException ||
+      error instanceof UnauthorizedException ||
+      error instanceof ConflictException ||
+      error instanceof ForbiddenException
+    ) {
+      return error;
+    }
+    const msg = getErrorMessage(error, fallback);
+    const isProviderError =
+      !(error instanceof Error) || !!(error as { cause?: unknown }).cause;
+    return isProviderError
+      ? coded(
+          new InternalServerErrorException(`OIDC provider error: ${msg}`),
+          ErrorCode.OIDC_PROVIDER_ERROR,
+          { detail: msg },
+        )
+      : coded(
+          new InternalServerErrorException(
+            error instanceof HttpException ? msg : fallback,
+          ),
+          ErrorCode.OIDC_SIGN_IN_FAILED,
+        );
   }
 
   /**

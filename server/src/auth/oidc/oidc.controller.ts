@@ -100,6 +100,12 @@ export class OidcController {
         `${frontendUrl}/login?code=${encodeURIComponent(exchangeCode)}&redirect=${encodeURIComponent(redirectUrl)}`,
       );
     } catch (error) {
+      const detail = providerDetailOf(error);
+      if (detail) {
+        return res.redirect(
+          `${frontendUrl}/login?error=${encodeURIComponent(detail)}&reason=${ErrorCode.OIDC_PROVIDER_ERROR}`,
+        );
+      }
       const errorMsg = getErrorMessage(
         error,
         'Failed to process OIDC callback',
@@ -141,12 +147,9 @@ export class OidcController {
   }
 
   /**
-   * Exchange a mobile app's authorization code + PKCE verifier (#118).
-   *
-   * The app performs the browser authorization directly with the provider but
-   * sends the code here, so the token exchange carries the server's client
-   * secret — confidential-client-only providers (TSIDP etc.) work without the
-   * secret ever leaving the server.
+   * Redeems the phone's authorization code and PKCE verifier with the
+   * server's client secret (#118), so providers that require a secret work
+   * and the secret stays on the server.
    */
   @Post('exchange/mobile-code')
   async exchangeMobileCode(
@@ -179,6 +182,21 @@ export class OidcController {
       iss,
     );
   }
+
+  /** The provider's endpoints, so the phone can skip discovery. */
+  @Get('endpoints')
+  async endpoints() {
+    return this.oidcService.providerEndpoints();
+  }
+}
+
+/** The provider's own error text, when the provider refused the sign-in. */
+function providerDetailOf(error: unknown): string | undefined {
+  if (codeOf(error) !== ErrorCode.OIDC_PROVIDER_ERROR) return undefined;
+  const { params } = (error as HttpException).getResponse() as {
+    params?: { detail?: unknown };
+  };
+  return typeof params?.detail === 'string' ? params.detail : undefined;
 }
 
 function codeOf(error: unknown): string | undefined {

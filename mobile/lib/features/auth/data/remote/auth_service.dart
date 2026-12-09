@@ -5,6 +5,7 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../domain/auth_failure.dart';
 import '../../domain/oidc_config.dart';
+import '../../domain/oidc_endpoints.dart';
 
 part 'auth_service.g.dart';
 
@@ -124,6 +125,19 @@ class AuthService {
     }
   }
 
+  /// Null when the server predates the endpoint.
+  Future<OidcEndpoints?> getOidcEndpoints() async {
+    try {
+      final response = await _dio.get('/api/auth/oidc/endpoints');
+      final endpoints = OidcEndpoints.fromJson(response.data);
+      if (endpoints == null) throw const ProviderSignInFailure();
+      return endpoints;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      throw authFailureOf(error);
+    }
+  }
+
   Future<Map<String, dynamic>> exchangeOidcMobileToken(String accessToken) =>
       _send(
         () => _dio.post(
@@ -132,13 +146,11 @@ class AuthService {
         ),
       );
 
-  /// Redeems an app-issued authorization code + PKCE verifier on the server,
-  /// which performs the token exchange with its configured credentials
-  /// (#118). [nonce] is the one AppAuth generated (real providers echo it
-  /// into the id token) and [iss] is the RFC 9207 issuer parameter, when the
-  /// provider sends one — the server needs both to validate the id token.
-  /// Returns null when the server predates the endpoint (404), so the
-  /// caller can fall back to the direct exchange.
+  /// The server redeems the code with its own credentials (#118), so
+  /// providers that need a client secret work too. [nonce] is the one AppAuth
+  /// sent and [iss] the provider's RFC 9207 issuer, when it sends one; the
+  /// server checks the ID token against both. Null when the server predates
+  /// the endpoint.
   Future<Map<String, dynamic>?> exchangeOidcMobileCode(
     String code,
     String codeVerifier, {
@@ -162,7 +174,7 @@ class AuthService {
       );
       final data = response.data;
       if (data is! Map<String, dynamic>) {
-        // Not the server we think it is (proxy, captive portal, …).
+        // Not an Anchor server answering: a proxy or a captive portal.
         throw const ProviderSignInFailure();
       }
       return data;

@@ -4784,12 +4784,12 @@
   "@adminSsoSecretClear": {
     "description": "Small button inside the Client secret field that removes the saved secret. Verb. Short."
   },
-  "adminSsoSecretPhoneHelp": "The Anchor phone app needs a public client, so leave this empty if people sign in from their phones.",
-  "@adminSsoSecretPhoneHelp": {
+  "adminSsoSecretHelp": "Leave this empty for a public client.",
+  "@adminSsoSecretHelp": {
     "description": "Help under the empty Client secret field. A public client is an OIDC term for a sign-in setup without a secret."
   },
-  "adminSsoSecretPhonePlaceholder": "Leave empty for the phone app",
-  "@adminSsoSecretPhonePlaceholder": {
+  "adminSsoSecretPlaceholder": "Leave empty for a public client",
+  "@adminSsoSecretPlaceholder": {
     "description": "Placeholder of the empty Client secret field. Short."
   },
   "adminSsoOnly": "Only sign in with {provider}",

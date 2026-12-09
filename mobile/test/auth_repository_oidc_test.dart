@@ -5,6 +5,7 @@ import 'package:anchor/features/auth/data/remote/auth_service.dart';
 import 'package:anchor/features/auth/data/repository/auth_repository.dart';
 import 'package:anchor/features/auth/domain/auth_failure.dart';
 import 'package:anchor/features/auth/domain/oidc_config.dart';
+import 'package:anchor/features/auth/domain/oidc_endpoints.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_appauth_platform_interface/flutter_appauth_platform_interface.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -17,39 +18,54 @@ const _session = {
   'user': {'id': 'u1', 'email': 'mock@example.com', 'name': 'Mock'},
 };
 
-const _enabledConfig = OidcConfig(
+const _endpoints = OidcEndpoints(
+  authorizationEndpoint: 'https://auth.example.test/authorize',
+  tokenEndpoint: 'https://auth.example.test/token',
+);
+
+OidcConfig _configWith(String issuerUrl) => OidcConfig(
   enabled: true,
   providerName: 'Authentik',
-  issuerUrl: 'https://auth.example.test',
+  issuerUrl: issuerUrl,
   clientId: 'client-1',
 );
 
-/// A fake [AuthService] whose OIDC endpoints can be scripted per test.
+final _enabledConfig = _configWith('https://auth.example.test');
+
+/// An [AuthService] whose OIDC answers each test scripts.
 class _FakeAuthService extends AuthService {
   _FakeAuthService({
-    this.config = const OidcConfig(),
-    this.session,
-    this.mobileCodeResponse,
+    OidcConfig? config,
+    this.endpoints = _endpoints,
+    this.endpointsError,
+    this.mobileCodeResponse = _session,
     this.mobileCodeError,
-  }) : super(Dio());
+  }) : config = config ?? const OidcConfig(),
+       super(Dio());
 
   final OidcConfig config;
-  final Map<String, dynamic>? session;
 
-  /// What POST /api/auth/oidc/exchange/mobile-code answers. When null the
-  /// app falls back to the direct exchange (older server, 404 → null).
+  /// Null stands for a server from before the endpoint.
+  final OidcEndpoints? endpoints;
+  final Object? endpointsError;
+
+  /// Null stands for a server from before the code exchange.
   final Map<String, dynamic>? mobileCodeResponse;
-
-  /// When set, the server exchange throws this instead of answering.
   final Object? mobileCodeError;
 
   final exchangedTokens = <String>[];
   final exchangedCodes =
       <({String code, String verifier, String? nonce, String? iss})>[];
-  final revokedTokens = <String?>[];
 
   @override
   Future<OidcConfig> getOidcConfig() async => config;
+
+  @override
+  Future<OidcEndpoints?> getOidcEndpoints() async {
+    final error = endpointsError;
+    if (error != null) throw error;
+    return endpoints;
+  }
 
   @override
   Future<Map<String, dynamic>?> exchangeOidcMobileCode(
@@ -58,557 +74,295 @@ class _FakeAuthService extends AuthService {
     String? nonce,
     String? iss,
   }) async {
-    exchangedCodes.add((code: code, verifier: codeVerifier, nonce: nonce, iss: iss));
+    exchangedCodes.add((
+      code: code,
+      verifier: codeVerifier,
+      nonce: nonce,
+      iss: iss,
+    ));
     final error = mobileCodeError;
     if (error != null) throw error;
     return mobileCodeResponse;
   }
 
   @override
-  Future<void> deleteAccount(String? password) async {}
-
-  @override
   Future<Map<String, dynamic>> exchangeOidcMobileToken(
-      String accessToken) async {
+    String accessToken,
+  ) async {
     exchangedTokens.add(accessToken);
-    final s = session;
-    if (s == null) throw const ProviderSignInFailure('exchange failed');
-    return s;
-  }
-
-  @override
-  Future<void> revokeRefreshToken(String? refreshToken) async {
-    revokedTokens.add(refreshToken);
+    return _session;
   }
 }
 
-/// A fake AppAuth platform that returns whatever the test scripts.
-typedef _AuthorizeHandler = FutureOr<AuthorizationResponse> Function(
-    AuthorizationRequest);
+typedef _AuthorizeHandler =
+    FutureOr<AuthorizationResponse> Function(AuthorizationRequest);
 typedef _TokenHandler = FutureOr<TokenResponse> Function(TokenRequest);
-typedef _EndSessionHandler = FutureOr<EndSessionResponse> Function(
-    EndSessionRequest);
 
+/// An AppAuth platform that answers as each test scripts.
 class _FakeAppAuthPlatform extends FlutterAppAuthPlatform
     with MockPlatformInterfaceMixin {
-  _FakeAppAuthPlatform({
-    _AuthorizeHandler? onAuthorize,
-    _TokenHandler? onToken,
-    _EndSessionHandler? onEndSession,
-  })  : _onAuthorize = onAuthorize,
-        _onToken = onToken,
-        _onEndSession = onEndSession;
+  _FakeAppAuthPlatform({_AuthorizeHandler? onAuthorize, _TokenHandler? onToken})
+    : _onAuthorize = onAuthorize ?? ((_) => _authResponse()),
+      _onToken = onToken ?? ((_) => _tokenResponse());
 
-  final _AuthorizeHandler? _onAuthorize;
-  final _TokenHandler? _onToken;
-  final _EndSessionHandler? _onEndSession;
+  final _AuthorizeHandler _onAuthorize;
+  final _TokenHandler _onToken;
 
   final authorizeRequests = <AuthorizationRequest>[];
   final tokenRequests = <TokenRequest>[];
-  final endSessionRequests = <EndSessionRequest>[];
 
   @override
-  Future<AuthorizationResponse> authorize(AuthorizationRequest request) {
+  Future<AuthorizationResponse> authorize(AuthorizationRequest request) async {
     authorizeRequests.add(request);
-    final handler = _onAuthorize;
-    if (handler == null) {
-      throw FlutterAppAuthPlatformException(
-        code: 'no-handler',
-        platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-      );
-    }
-    return Future.value(handler(request));
+    return _onAuthorize(request);
   }
 
   @override
-  Future<TokenResponse> token(TokenRequest request) {
+  Future<TokenResponse> token(TokenRequest request) async {
     tokenRequests.add(request);
-    final handler = _onToken;
-    if (handler == null) {
-      throw FlutterAppAuthPlatformException(
-        code: 'no-handler',
-        platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-      );
-    }
-    return Future.value(handler(request));
-  }
-
-  @override
-  Future<EndSessionResponse> endSession(EndSessionRequest request) {
-    endSessionRequests.add(request);
-    final handler = _onEndSession;
-    if (handler == null) {
-      throw FlutterAppAuthPlatformException(
-        code: 'no-handler',
-        platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-      );
-    }
-    return Future.value(handler(request));
+    return _onToken(request);
   }
 }
 
 AuthorizationResponse _authResponse({
   String? code = 'app-code',
   String? codeVerifier = 'pkce-verifier',
-  String? nonce = 'n-1',
-  Map<String, dynamic>? additionalParameters,
-}) =>
-    AuthorizationResponse(
-      authorizationCode: code,
-      codeVerifier: codeVerifier,
-      nonce: nonce,
-      authorizationAdditionalParameters:
-          additionalParameters ?? const {'iss': 'https://auth.example.test'},
+}) => AuthorizationResponse(
+  authorizationCode: code,
+  codeVerifier: codeVerifier,
+  nonce: 'n-1',
+  authorizationAdditionalParameters: const {'iss': 'https://auth.example.test'},
+);
+
+TokenResponse _tokenResponse() => TokenResponse(
+  'idp-token',
+  'refresh',
+  null,
+  'id-1',
+  'Bearer',
+  const ['openid', 'email', 'profile'],
+  const {},
+);
+
+FlutterAppAuthPlatformException _platformError([String? description]) =>
+    FlutterAppAuthPlatformException(
+      code: 'x',
+      platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
+        errorDescription: description,
+      ),
     );
 
-TokenResponse _tokenResponse(
-  String accessToken, {
-  String? idToken,
-}) =>
-    TokenResponse(
-      accessToken,
-      'refresh',
-      null,
-      idToken,
-      'Bearer',
-      ['openid', 'email', 'profile'],
-      const {},
+FlutterAppAuthUserCancelledException _cancelled() =>
+    FlutterAppAuthUserCancelledException(
+      code: 'cancelled',
+      platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
     );
 
 void main() {
   late _FakeAppAuthPlatform appAuth;
+  const storage = FlutterSecureStorage();
+
+  void useAppAuth(_FakeAppAuthPlatform platform) {
+    appAuth = platform;
+    FlutterAppAuthPlatform.instance = platform;
+  }
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
-    appAuth = _FakeAppAuthPlatform(
-      onAuthorize: (_) async => _authResponse(),
-      onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
-      onEndSession: (_) async => EndSessionResponse(null),
-    );
-    FlutterAppAuthPlatform.instance = appAuth;
+    useAppAuth(_FakeAppAuthPlatform());
   });
 
   AuthRepository repo(_FakeAuthService service) =>
-      AuthRepository(service, const FlutterSecureStorage());
+      AuthRepository(service, storage);
 
-  group('loginWithOidc', () {
-    test('returns null when the user cancels', () async {
-      appAuth = _FakeAppAuthPlatform(onAuthorize: (_) async {
-        throw FlutterAppAuthUserCancelledException(
-          code: 'cancelled',
-          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-        );
-      });
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service = _FakeAuthService(config: _enabledConfig);
+  group('signing in with the provider', () {
+    test('uses the server’s endpoints instead of discovery (#250)', () async {
+      await repo(_FakeAuthService(config: _enabledConfig)).loginWithOidc();
 
-      expect(await repo(service).loginWithOidc(), isNull);
+      final request = appAuth.authorizeRequests.single;
+      expect(request.clientId, 'client-1');
+      expect(request.redirectUrl, 'anchor://oidc/callback');
+      expect(request.scopes, ['openid', 'email', 'profile']);
+      expect(request.issuer, isNull);
+      expect(request.allowInsecureConnections, isFalse);
+      final configuration = request.serviceConfiguration!;
+      expect(
+        configuration.authorizationEndpoint,
+        'https://auth.example.test/authorize',
+      );
+      expect(configuration.tokenEndpoint, 'https://auth.example.test/token');
     });
 
-    test('throws ProviderSignInFailure on a platform error', () async {
-      appAuth = _FakeAppAuthPlatform(onAuthorize: (_) async {
-        throw FlutterAppAuthPlatformException(
-          code: 'x',
-          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
-            errorDescription: 'something went wrong',
+    test('has the server redeem the code (#118)', () async {
+      final service = _FakeAuthService(config: _enabledConfig);
+
+      final user = await repo(service).loginWithOidc();
+
+      expect(user?.id, 'u1');
+      expect(service.exchangedCodes.single, (
+        code: 'app-code',
+        verifier: 'pkce-verifier',
+        nonce: 'n-1',
+        iss: 'https://auth.example.test',
+      ));
+      expect(appAuth.tokenRequests, isEmpty);
+      expect(service.exchangedTokens, isEmpty);
+      expect(await storage.read(key: StorageKeys.accessToken), 'anchor-access');
+    });
+
+    test('keeps the server’s refusal instead of trying another way', () async {
+      final service = _FakeAuthService(
+        config: _enabledConfig,
+        mobileCodeError: const TwoFactorRequiredFailure('challenge-1'),
+      );
+
+      await expectLater(
+        repo(service).loginWithOidc(),
+        throwsA(isA<TwoFactorRequiredFailure>()),
+      );
+      expect(appAuth.tokenRequests, isEmpty);
+    });
+
+    test('returns null when the person cancels', () async {
+      useAppAuth(_FakeAppAuthPlatform(onAuthorize: (_) => throw _cancelled()));
+
+      expect(
+        await repo(_FakeAuthService(config: _enabledConfig)).loginWithOidc(),
+        isNull,
+      );
+    });
+
+    test('returns null when the provider sends no code', () async {
+      useAppAuth(
+        _FakeAppAuthPlatform(onAuthorize: (_) => _authResponse(code: '')),
+      );
+
+      expect(
+        await repo(_FakeAuthService(config: _enabledConfig)).loginWithOidc(),
+        isNull,
+      );
+    });
+
+    test('passes on the provider’s error text', () async {
+      useAppAuth(
+        _FakeAppAuthPlatform(
+          onAuthorize: (_) => throw _platformError('access_denied'),
+        ),
+      );
+
+      await expectLater(
+        repo(_FakeAuthService(config: _enabledConfig)).loginWithOidc(),
+        throwsA(
+          isA<ProviderSignInFailure>().having(
+            (failure) => failure.detail,
+            'detail',
+            'access_denied',
           ),
-        );
-      });
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service = _FakeAuthService(config: _enabledConfig);
+        ),
+      );
+    });
 
-      expect(
-        () => repo(service).loginWithOidc(),
+    test('turns any other error into a provider failure', () async {
+      useAppAuth(
+        _FakeAppAuthPlatform(onAuthorize: (_) => throw StateError('boom')),
+      );
+
+      await expectLater(
+        repo(_FakeAuthService(config: _enabledConfig)).loginWithOidc(),
         throwsA(isA<ProviderSignInFailure>()),
       );
     });
 
-    test('throws ProviderSignInFailure on an unexpected (non-AppAuth) error',
-        () async {
-      appAuth = _FakeAppAuthPlatform(
-          onAuthorize: (_) async => throw StateError('boom'));
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service = _FakeAuthService(config: _enabledConfig);
-
-      expect(
-        () => repo(service).loginWithOidc(),
-        throwsA(isA<ProviderSignInFailure>()),
-      );
-    });
-
-    test('returns null when the provider sends no authorization code',
-        () async {
-      appAuth = _FakeAppAuthPlatform(
-          onAuthorize: (_) async => _authResponse(code: ''));
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service = _FakeAuthService(config: _enabledConfig);
-
-      expect(await repo(service).loginWithOidc(), isNull);
-    });
-
-    test('throws ProviderNotSetUpFailure when OIDC is not configured',
-        () async {
-      final service = _FakeAuthService(); // disabled by default
-      expect(
-        () => repo(service).loginWithOidc(),
+    test('says so when the server has no provider', () async {
+      await expectLater(
+        repo(_FakeAuthService()).loginWithOidc(),
         throwsA(isA<ProviderNotSetUpFailure>()),
       );
     });
 
-    test('fails gracefully when the issuer URL has no http(s) scheme (#250)',
-        () async {
-      // A scheme-less issuer kills the Android process inside AppAuth's
-      // discovery AsyncTask; the repository must never reach AppAuth.
+    test('fails when the server can’t reach the provider', () async {
       final service = _FakeAuthService(
-        config: const OidcConfig(
-          enabled: true,
-          providerName: 'Authentik',
-          issuerUrl: 'auth.example.test',
-          clientId: 'client-1',
-        ),
+        config: _enabledConfig,
+        endpointsError: const ProviderSignInFailure(),
       );
 
-      expect(
-        () => repo(service).loginWithOidc(),
+      await expectLater(
+        repo(service).loginWithOidc(),
         throwsA(isA<ProviderSignInFailure>()),
       );
       expect(appAuth.authorizeRequests, isEmpty);
-    });
-
-    test('fails gracefully when the issuer URL has no host (#250)', () async {
-      final service = _FakeAuthService(
-        config: const OidcConfig(
-          enabled: true,
-          providerName: 'Authentik',
-          issuerUrl: 'https://',
-          clientId: 'client-1',
-        ),
-      );
-
-      expect(
-        () => repo(service).loginWithOidc(),
-        throwsA(isA<ProviderSignInFailure>()),
-      );
-      expect(appAuth.authorizeRequests, isEmpty);
-    });
-
-    test('trims surrounding whitespace from the issuer URL (#250)', () async {
-      const spacedConfig = OidcConfig(
-        enabled: true,
-        providerName: 'Authentik',
-        issuerUrl: '  http://auth.example.test  ',
-        clientId: 'client-1',
-      );
-      final service = _FakeAuthService(
-        config: spacedConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-
-      await repo(service).loginWithOidc();
-
-      expect(appAuth.authorizeRequests.single.issuer, 'http://auth.example.test');
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIssuerUrl),
-        'http://auth.example.test',
-      );
-    });
-
-    test('redeems the code + verifier on the server (#118)', () async {
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-
-      final user = await repo(service).loginWithOidc();
-
-      expect(user, isNotNull);
-      expect(
-        service.exchangedCodes.single,
-        (
-          code: 'app-code',
-          verifier: 'pkce-verifier',
-          nonce: 'n-1',
-          iss: 'https://auth.example.test'
-        ),
-        reason: 'the app must hand the nonce (echoed into the id token by '
-            'real providers) and the RFC 9207 iss parameter to its server',
-      );
-      expect(
-        service.exchangedTokens,
-        isEmpty,
-        reason: 'the direct token exchange must not run when the server '
-            'already redeemed the code',
-      );
-      expect(appAuth.tokenRequests, isEmpty);
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
-        'id-1',
-      );
-    });
-
-    test('does not fall back locally when the server exchange fails',
-        () async {
-      // Non-404: the endpoint exists but rejected the exchange. Falling back
-      // would burn the one-time code and hide the real error.
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeError: const ProviderSignInFailure('exchange failed'),
-      );
-
-      expect(
-        () => repo(service).loginWithOidc(),
-        throwsA(isA<ProviderSignInFailure>()),
-      );
-      expect(appAuth.tokenRequests, isEmpty);
-    });
-
-    test('falls back to the direct exchange without a PKCE verifier',
-        () async {
-      appAuth = _FakeAppAuthPlatform(
-        onAuthorize: (_) async => _authResponse(codeVerifier: null),
-        onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
-      );
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service =
-          _FakeAuthService(config: _enabledConfig, session: _session);
-
-      await repo(service).loginWithOidc();
-
-      expect(service.exchangedCodes, isEmpty);
-      expect(service.exchangedTokens, ['idp-token']);
-      expect(appAuth.tokenRequests.single.nonce, 'n-1');
-    });
-
-    test('falls back to the direct exchange on older servers', () async {
-      // mobileCodeResponse null = server predates the endpoint (404).
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        session: _session,
-      );
-
-      final user = await repo(service).loginWithOidc();
-
-      expect(user, isNotNull);
-      expect(service.exchangedTokens, ['idp-token']);
-      final request = appAuth.tokenRequests.single;
-      expect(request.authorizationCode, 'app-code');
-      expect(request.codeVerifier, 'pkce-verifier');
-      expect(request.nonce, 'n-1');
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
-        'id-1',
-      );
-    });
-
-    test('throws ProviderSignInFailure when the direct exchange fails',
-        () async {
-      appAuth = _FakeAppAuthPlatform(
-        onAuthorize: (_) async => _authResponse(),
-        onToken: (_) async {
-          throw FlutterAppAuthPlatformException(
-            code: 'x',
-            platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
-              errorDescription: 'token exchange failed',
-            ),
-          );
-        },
-      );
-      FlutterAppAuthPlatform.instance = appAuth;
-      final service =
-          _FakeAuthService(config: _enabledConfig, session: _session);
-
-      expect(
-        () => repo(service).loginWithOidc(),
-        throwsA(isA<ProviderSignInFailure>()),
-      );
-    });
-
-    test('builds the authorization request with the configured issuer and '
-        'client id', () async {
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-
-      await repo(service).loginWithOidc();
-
-      expect(appAuth.authorizeRequests, hasLength(1));
-      final request = appAuth.authorizeRequests.single;
-      expect(request.clientId, 'client-1');
-      expect(request.redirectUrl, 'anchor://oidc/callback');
-      expect(request.issuer, 'https://auth.example.test');
-      expect(request.scopes, ['openid', 'email', 'profile']);
-    });
-
-    test('allows insecure (http) connections for an http issuer (#250)',
-        () async {
-      const httpConfig = OidcConfig(
-        enabled: true,
-        providerName: 'Authentik',
-        issuerUrl: 'http://auth.example.test',
-        clientId: 'client-1',
-      );
-      final service = _FakeAuthService(
-        config: httpConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-
-      await repo(service).loginWithOidc();
-
-      expect(
-        appAuth.authorizeRequests.single.allowInsecureConnections,
-        isTrue,
-        reason:
-            'http:// issuers need allowInsecureConnections or AppAuth crashes the process',
-      );
-    });
-
-    test('keeps secure connections for an https issuer', () async {
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-
-      await repo(service).loginWithOidc();
-
-      expect(appAuth.authorizeRequests.single.allowInsecureConnections,
-          isFalse);
     });
   });
 
-  group('logout', () {
-    test('ends the IdP session after an OIDC sign-in (#238)', () async {
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-      final repository = repo(service);
-      await repository.loginWithOidc();
+  group('signing in on a server from before #118', () {
+    _FakeAuthService olderServer(String issuerUrl) => _FakeAuthService(
+      config: _configWith(issuerUrl),
+      endpoints: null,
+      mobileCodeResponse: null,
+    );
 
-      await repository.logout();
+    test(
+      'finds the provider from the issuer and redeems the code itself',
+      () async {
+        final service = olderServer('https://auth.example.test');
 
-      expect(appAuth.endSessionRequests, hasLength(1));
-      final request = appAuth.endSessionRequests.single;
-      expect(request.idTokenHint, 'id-1');
-      expect(request.issuer, 'https://auth.example.test');
-      expect(request.postLogoutRedirectUrl, 'anchor://oidc/callback');
+        final user = await repo(service).loginWithOidc();
+
+        expect(user?.id, 'u1');
+        expect(
+          appAuth.authorizeRequests.single.issuer,
+          'https://auth.example.test',
+        );
+        final token = appAuth.tokenRequests.single;
+        expect(token.authorizationCode, 'app-code');
+        expect(token.codeVerifier, 'pkce-verifier');
+        expect(token.nonce, 'n-1');
+        expect(service.exchangedTokens, ['idp-token']);
+      },
+    );
+
+    test('hands AppAuth the issuer in its normal form (#250)', () async {
+      await repo(olderServer('  HTTPS://Auth.Example.test  ')).loginWithOidc();
+
       expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
-        isNull,
-        reason: 'the stored hints must not outlive the sign-out',
+        appAuth.authorizeRequests.single.issuer,
+        'https://auth.example.test',
       );
     });
 
-    test('clears the local session before opening the provider tab',
-        () async {
-      String? accessTokenWhenEndSessionStarted;
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-      final repository = repo(service);
-      await repository.loginWithOidc();
+    test('lets AppAuth use a plain http issuer', () async {
+      await repo(olderServer('http://auth.example.test')).loginWithOidc();
 
-      appAuth = _FakeAppAuthPlatform(
-        onAuthorize: (_) async => _authResponse(),
-        onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
-        onEndSession: (_) async {
-          accessTokenWhenEndSessionStarted = await const FlutterSecureStorage()
-              .read(key: StorageKeys.accessToken);
-          return EndSessionResponse(null);
-        },
-      );
-      FlutterAppAuthPlatform.instance = appAuth;
-
-      await repository.logout();
-
-      expect(
-        accessTokenWhenEndSessionStarted,
-        isNull,
-        reason: 'the Anchor session must already be gone when the provider '
-            'tab opens, in case the user never returns',
-      );
+      expect(appAuth.authorizeRequests.single.allowInsecureConnections, isTrue);
+      expect(appAuth.tokenRequests.single.allowInsecureConnections, isTrue);
     });
 
-    test('allows insecure connections for an http issuer (#250)', () async {
-      const httpConfig = OidcConfig(
-        enabled: true,
-        providerName: 'Authentik',
-        issuerUrl: 'http://auth.example.test',
-        clientId: 'client-1',
+    for (final issuerUrl in ['auth.example.test', 'https://', 'ftp://host']) {
+      test('never hands AppAuth the issuer "$issuerUrl" (#250)', () async {
+        await expectLater(
+          repo(olderServer(issuerUrl)).loginWithOidc(),
+          throwsA(isA<ProviderSignInFailure>()),
+        );
+        expect(appAuth.authorizeRequests, isEmpty);
+      });
+    }
+
+    test('passes on the provider’s error from the token exchange', () async {
+      useAppAuth(
+        _FakeAppAuthPlatform(
+          onToken: (_) => throw _platformError('invalid_client'),
+        ),
       );
-      final service = _FakeAuthService(
-        config: httpConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-      final repository = repo(service);
-      await repository.loginWithOidc();
 
-      await repository.logout();
-
-      expect(appAuth.endSessionRequests.single.allowInsecureConnections,
-          isTrue);
-    });
-
-    test('skips the IdP end-session when signing in with a password',
-        () async {
-      final service = _FakeAuthService();
-      final repository = repo(service);
-
-      await repository.logout();
-
-      expect(appAuth.endSessionRequests, isEmpty);
-    });
-
-    test('local sign-out completes even when the IdP end-session fails',
-        () async {
-      final service = _FakeAuthService(
-        config: _enabledConfig,
-        mobileCodeResponse: {..._session, 'id_token': 'id-1'},
-      );
-      final repository = repo(service);
-      await repository.loginWithOidc();
-
-      appAuth = _FakeAppAuthPlatform(
-        onAuthorize: (_) async => _authResponse(),
-        onToken: (_) async => _tokenResponse('idp-token', idToken: 'id-1'),
-        onEndSession: (_) async {
-          throw FlutterAppAuthPlatformException(
-            code: 'x',
-            platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-          );
-        },
-      );
-      FlutterAppAuthPlatform.instance = appAuth;
-
-      await repository.logout();
-
-      expect(
-          await const FlutterSecureStorage()
-              .read(key: StorageKeys.accessToken),
-          isNull);
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
-        isNull,
-      );
-    });
-
-    test('deleting the account also clears the provider hints', () async {
-      final service = _FakeAuthService();
-      await const FlutterSecureStorage()
-          .write(key: StorageKeys.idpIdToken, value: 'stale');
-      await const FlutterSecureStorage()
-          .write(key: StorageKeys.idpIssuerUrl, value: 'https://old.example');
-
-      await repo(service).deleteAccount(null);
-
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIdToken),
-        isNull,
-      );
-      expect(
-        await const FlutterSecureStorage().read(key: StorageKeys.idpIssuerUrl),
-        isNull,
+      await expectLater(
+        repo(olderServer('https://auth.example.test')).loginWithOidc(),
+        throwsA(
+          isA<ProviderSignInFailure>().having(
+            (failure) => failure.detail,
+            'detail',
+            'invalid_client',
+          ),
+        ),
       );
     });
   });

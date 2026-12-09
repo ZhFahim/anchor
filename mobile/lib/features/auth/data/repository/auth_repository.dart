@@ -101,13 +101,7 @@ class AuthRepository {
     if (refreshToken != null) {
       await _authService.revokeRefreshToken(refreshToken);
     }
-    final idToken = await _storage.read(key: StorageKeys.idpIdToken);
-    final issuerUrl = await _storage.read(key: StorageKeys.idpIssuerUrl);
-    // Local sign-out first: the browser round-trip to the provider must
-    // never leave the app half-signed-out if the user never returns from
-    // the logout tab.
     await _clearSession();
-    await _endProviderSession(idToken: idToken, issuerUrl: issuerUrl);
   }
 
   Future<void> deleteAccount(String? password) async {
@@ -119,8 +113,6 @@ class AuthRepository {
     await _storage.delete(key: StorageKeys.accessToken);
     await _storage.delete(key: StorageKeys.refreshToken);
     await _storage.delete(key: StorageKeys.userData);
-    await _storage.delete(key: StorageKeys.idpIdToken);
-    await _storage.delete(key: StorageKeys.idpIssuerUrl);
   }
 
   Future<String?> getToken() {
@@ -193,193 +185,110 @@ class AuthRepository {
       throw const ProviderNotSetUpFailure();
     }
 
-    // Hints from a previous sign-in must not survive into this one: if this
-    // login yields no id token, logout must not end the previous provider's
-    // session.
-    await _storage.delete(key: StorageKeys.idpIdToken);
-    await _storage.delete(key: StorageKeys.idpIssuerUrl);
+    final provider = await _providerFor(issuerUrl);
+    final AuthorizationResponse result;
+    try {
+      result = await FlutterAppAuth().authorize(
+        AuthorizationRequest(
+          clientId,
+          _oidcRedirectUri,
+          serviceConfiguration: provider.configuration,
+          issuer: provider.issuer,
+          scopes: ['openid', 'email', 'profile'],
+          allowInsecureConnections: provider.isInsecure,
+        ),
+      );
+    } on FlutterAppAuthUserCancelledException {
+      return null;
+    } catch (error) {
+      throw _providerFailure('Provider sign-in failed', error);
+    }
+    final code = result.authorizationCode;
+    if (code == null || code.isEmpty) return null;
+    final codeVerifier = result.codeVerifier;
+    final iss = result.authorizationAdditionalParameters?['iss'];
 
-    // AppAuth's Android connection builder rejects anything that does not
-    // parse as a strict https URL with a fatal native crash inside its
-    // discovery AsyncTask (#250) — a pasted issuer with surrounding
-    // whitespace passes the server's own checks but kills the app, because
-    // Node strips the space while Android's Uri yields no scheme. Normalize
-    // here, and fail as a user-facing error when it still has no http(s)
-    // scheme, so bad configuration can never crash the process.
+    // The server redeems the code (#118), so its client secret stays there.
+    if (codeVerifier != null && codeVerifier.isNotEmpty) {
+      final session = await _authService.exchangeOidcMobileCode(
+        code,
+        codeVerifier,
+        nonce: result.nonce,
+        iss: iss is String ? iss : null,
+      );
+      if (session != null) return saveSession(session);
+    }
+
+    // Servers from before #118 take the provider's access token instead.
+    final TokenResponse token;
+    try {
+      token = await FlutterAppAuth().token(
+        TokenRequest(
+          clientId,
+          _oidcRedirectUri,
+          serviceConfiguration: provider.configuration,
+          issuer: provider.issuer,
+          authorizationCode: code,
+          codeVerifier: codeVerifier,
+          nonce: result.nonce,
+          allowInsecureConnections: provider.isInsecure,
+        ),
+      );
+    } catch (error) {
+      throw _providerFailure('Provider token exchange failed', error);
+    }
+    final idpAccessToken = token.accessToken;
+    if (idpAccessToken == null || idpAccessToken.isEmpty) return null;
+    return saveSession(
+      await _authService.exchangeOidcMobileToken(idpAccessToken),
+    );
+  }
+
+  /// The server's endpoints when it has them; otherwise AppAuth finds them
+  /// from the issuer, as servers from before #118 expect.
+  Future<_Provider> _providerFor(String issuerUrl) async {
+    final endpoints = await _authService.getOidcEndpoints();
+    if (endpoints != null) {
+      return _Provider(
+        configuration: AuthorizationServiceConfiguration(
+          authorizationEndpoint: endpoints.authorizationEndpoint,
+          tokenEndpoint: endpoints.tokenEndpoint,
+        ),
+      );
+    }
+    // AppAuth on Android crashes the app on an issuer it can't use (#250),
+    // so only a plain http(s) address reaches it, in Dart's normal form.
     final issuer = Uri.tryParse(issuerUrl);
     final scheme = issuer?.scheme;
     if (issuer == null ||
         issuer.host.isEmpty ||
         (scheme != 'http' && scheme != 'https')) {
-      throw const ProviderSignInFailure(
-        'The provider URL is not a valid http:// or https:// address.',
-      );
-    }
-
-    // http:// issuers (self-hosted setups on a LAN without TLS) need the
-    // insecure connection builder for the same reason.
-    final insecure = scheme == 'http';
-    final request = AuthorizationRequest(
-      clientId,
-      _oidcRedirectUri,
-      issuer: issuerUrl,
-      scopes: ['openid', 'email', 'profile'],
-      allowInsecureConnections: insecure,
-    );
-
-    final AuthorizationResponse result;
-    try {
-      result = await FlutterAppAuth().authorize(request);
-    } on FlutterAppAuthUserCancelledException {
-      return null;
-    } on FlutterAppAuthPlatformException catch (error) {
-      AppLogger.instance.warn(
-        LogTags.auth,
-        'Provider sign-in failed',
-        error: error,
-      );
-      final details = error.platformErrorDetails;
-      final detail = details.errorDescription ?? error.message;
-      throw ProviderSignInFailure(
-        detail == null || detail.trim().isEmpty ? null : detail.trim(),
-      );
-    } catch (error) {
-      AppLogger.instance.warn(
-        LogTags.auth,
-        'Provider sign-in failed',
-        error: error,
-      );
       throw const ProviderSignInFailure();
     }
-    final code = result.authorizationCode;
-    final codeVerifier = result.codeVerifier;
-    // AppAuth generates a nonce automatically and real providers echo it
-    // into the id token; providers that support RFC 9207 also return `iss`.
-    // Both must ride along or the server-side validation rejects the id
-    // token.
-    final nonce = result.nonce;
-    final iss = result.authorizationAdditionalParameters?['iss'];
-    if (code == null || code.isEmpty) {
-      return null;
-    }
-
-    // The server performs the token exchange with its configured credentials,
-    // so providers that require a client secret work too (#118). Older
-    // servers without the endpoint fall back to the direct exchange.
-    Map<String, dynamic>? session;
-    String? idToken;
-    if (codeVerifier != null && codeVerifier.isNotEmpty) {
-      final response = await _authService.exchangeOidcMobileCode(
-        code,
-        codeVerifier,
-        nonce: nonce,
-        iss: iss is String ? iss : null,
-      );
-      if (response != null) {
-        session = response;
-        idToken =
-            response['id_token'] is String ? response['id_token'] as String : null;
-      }
-    }
-    if (session == null) {
-      final TokenResponse token;
-      try {
-        token = await _exchangeCodeLocally(
-          clientId,
-          issuerUrl,
-          insecure,
-          code,
-          codeVerifier,
-          nonce,
-        );
-      } on FlutterAppAuthPlatformException catch (error) {
-        AppLogger.instance.warn(
-          LogTags.auth,
-          'Provider token exchange failed',
-          error: error,
-        );
-        final details = error.platformErrorDetails;
-        final detail = details.errorDescription ?? error.message;
-        throw ProviderSignInFailure(
-          detail == null || detail.trim().isEmpty ? null : detail.trim(),
-        );
-      } catch (error) {
-        AppLogger.instance.warn(
-          LogTags.auth,
-          'Provider token exchange failed',
-          error: error,
-        );
-        throw const ProviderSignInFailure();
-      }
-      final idpAccessToken = token.accessToken;
-      if (idpAccessToken == null || idpAccessToken.isEmpty) {
-        return null;
-      }
-      session = await _authService.exchangeOidcMobileToken(idpAccessToken);
-      idToken = token.idToken;
-    }
-
-    // Keep the IdP id token + issuer so logout can end the provider session
-    // too (RP-initiated logout, #238).
-    if (idToken != null && idToken.isNotEmpty) {
-      await _storage.write(key: StorageKeys.idpIdToken, value: idToken);
-      await _storage.write(key: StorageKeys.idpIssuerUrl, value: issuerUrl);
-    }
-
-    return saveSession(session);
+    return _Provider(issuer: issuer.toString(), isInsecure: scheme == 'http');
   }
 
-  /// Fallback for older servers: exchange the code on the device (#118 note —
-  /// this is the pre-existing public-client path).
-  Future<TokenResponse> _exchangeCodeLocally(
-    String clientId,
-    String issuerUrl,
-    bool insecure,
-    String code,
-    String? codeVerifier,
-    String? nonce,
-  ) async {
-    return FlutterAppAuth().token(
-      TokenRequest(
-        clientId,
-        _oidcRedirectUri,
-        issuer: issuerUrl,
-        authorizationCode: code,
-        codeVerifier: codeVerifier,
-        nonce: nonce,
-        allowInsecureConnections: insecure,
-      ),
+  AuthFailure _providerFailure(String message, Object error) {
+    AppLogger.instance.warn(LogTags.auth, message, error: error);
+    if (error is! FlutterAppAuthPlatformException) {
+      return const ProviderSignInFailure();
+    }
+    final detail =
+        (error.platformErrorDetails.errorDescription ?? error.message)?.trim();
+    return ProviderSignInFailure(
+      detail == null || detail.isEmpty ? null : detail,
     );
   }
+}
 
-  /// Ends the IdP session when the sign-in came from OIDC (#238), so signing
-  /// out of Anchor signs out of the provider as well. A provider failure must
-  /// never block the local sign-out — the caller clears the local session
-  /// first.
-  Future<void> _endProviderSession({
-    required String? idToken,
-    required String? issuerUrl,
-  }) async {
-    if (idToken == null || issuerUrl == null || issuerUrl.isEmpty) return;
+/// Where AppAuth finds the provider: [configuration], or discovery from
+/// [issuer].
+class _Provider {
+  const _Provider({this.configuration, this.issuer, this.isInsecure = false});
 
-    final issuer = Uri.tryParse(issuerUrl);
-    try {
-      await FlutterAppAuth().endSession(
-        EndSessionRequest(
-          idTokenHint: idToken,
-          // Sends the browser back to the app when the provider finishes,
-          // instead of stranding the user on the provider's page.
-          postLogoutRedirectUrl: _oidcRedirectUri,
-          issuer: issuerUrl,
-          allowInsecureConnections: issuer?.scheme == 'http',
-        ),
-      );
-    } catch (error) {
-      AppLogger.instance.warn(
-        LogTags.auth,
-        'Ending the provider session failed',
-        error: error,
-      );
-    }
-  }
+  final AuthorizationServiceConfiguration? configuration;
+  final String? issuer;
+
+  /// AppAuth refuses plain http unless told otherwise.
+  final bool isInsecure;
 }

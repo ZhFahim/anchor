@@ -83,8 +83,14 @@ AuthFailure? _fromCode(
   'TWO_FACTOR_KEY_MISSING' => const TwoFactorUnavailableFailure(),
   'TWO_FACTOR_REQUIRED_BY_ADMIN' => const TwoFactorRequiredByAdminFailure(),
   'TWO_FACTOR_SETUP_NOT_STARTED' => const TwoFactorSetupEndedFailure(),
+  'OIDC_PROVIDER_ERROR' => ProviderSignInFailure(_textOf(params['detail'])),
+  'OIDC_SIGN_IN_FAILED' ||
+  'OIDC_MISCONFIGURED' => const ProviderSignInFailure(),
   _ => null,
 };
+
+String? _textOf(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value.trim() : null;
 
 Duration _secondsOf(Object? value) => Duration(
   seconds: value is num && value.isFinite && value > 0 ? value.ceil() : 0,

@@ -6,8 +6,6 @@ class StorageKeys {
   static const customHeaders = 'custom_headers';
   static const accessToken = 'access_token';
   static const refreshToken = 'refresh_token';
-  static const idpIdToken = 'idp_id_token';
-  static const idpIssuerUrl = 'idp_issuer_url';
   static const userData = 'user_data';
   static const themeMode = 'theme_mode';
   static const displayDensity = 'display_density';

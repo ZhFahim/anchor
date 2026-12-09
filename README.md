@@ -184,7 +184,6 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for public and confidential OIDC clients
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email, when the provider marks the email as verified (`email_verified`)
-- Signing out of the mobile app also ends the provider's session
 
 ### Configuration
 
@@ -196,9 +195,7 @@ Add this redirect URI in your OIDC provider:
 anchor://oidc/callback
 ```
 
-Both public and confidential clients work. If your provider requires a client secret, set `OIDC_CLIENT_SECRET` on the server — the secret never leaves the server.
-
-If your provider needs a registered post-logout redirect URI (Authentik, Keycloak, Azure/Entra), register the same URI for logout.
+Both public and confidential clients work. If your provider requires a client secret, set it on the server. The phone sends its sign-in code to the server, which redeems it, so the secret never leaves the server.
 
 #### Required Callback URL (Web)
 
@@ -256,7 +253,7 @@ services:
 
 #### Mobile sign-in over `http://`
 
-`http://` issuers work in the mobile app. If sign-in fails, check that the issuer URL is reachable from the phone (not just from the server) and that it matches the provider's own issuer value exactly, with no extra spaces.
+`http://` providers work in the mobile app. The phone opens the sign-in page at the address the provider lists in its discovery document, so that address must be reachable from the phone, not just from the server. The issuer URL must match the provider's own issuer value exactly.
 
 #### Google
 
@@ -264,8 +261,7 @@ Google does not accept custom-scheme redirect URIs. Create a *Web application* O
 
 #### Multi-factor authentication
 
-MFA is enforced by your OIDC provider. Configure it in your provider (TOTP, WebAuthn, push) and it applies to Anchor sign-ins automatically.
-
+Set up MFA in your provider (TOTP, WebAuthn, push) and it applies to every sign-in through it. Accounts that also turned on Anchor's own [two-factor sign-in](#two-factor-sign-in) enter their code after the provider sign-in too.
 
 ## Two-factor sign-in
 
