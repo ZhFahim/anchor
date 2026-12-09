@@ -2,6 +2,31 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OAuthTokenService } from './oauth-token.service';
 import { OAuthCodeStore, PKCE } from './oauth-code.store';
 
+/**
+ * The store's behaviour these tests rely on, without a database: a code is
+ * handed back exactly once. The store's own rules are covered by its spec
+ * and end to end against Postgres.
+ */
+const memoryCodes = (): OAuthCodeStore => {
+  const codes = new Map<string, Record<string, unknown>>();
+  return {
+    issue: (input: Record<string, unknown>) => {
+      const code = `code-${codes.size + 1}`;
+      codes.set(code, input);
+      return Promise.resolve({
+        code,
+        authorizationCode: { ...input, code, used: false },
+      });
+    },
+    consume: (code: string) => {
+      const rec = codes.get(code);
+      if (!rec) return Promise.resolve(null);
+      codes.delete(code);
+      return Promise.resolve({ ...rec, code, used: true });
+    },
+  } as unknown as OAuthCodeStore;
+};
+
 describe('OAuthTokenService', () => {
   const challenge = PKCE.challenge('verifier');
 
@@ -12,7 +37,7 @@ describe('OAuthTokenService', () => {
   let service: OAuthTokenService;
 
   beforeEach(() => {
-    codes = new OAuthCodeStore();
+    codes = memoryCodes();
     clients = {
       validateCredentials: vi
         .fn()
@@ -30,21 +55,23 @@ describe('OAuthTokenService', () => {
     );
   });
 
-  const issueCode = () =>
-    codes.issue({
-      userId: 'u1',
-      clientId: 'c1',
-      redirectUri: 'https://app/cb',
-      codeChallenge: challenge,
-      scope: 'read-only',
-      expiresAt: Date.now() + 60_000,
-    }).code;
+  const issueCode = async () =>
+    (
+      await codes.issue({
+        userId: 'u1',
+        clientId: 'c1',
+        redirectUri: 'https://app/cb',
+        codeChallenge: challenge,
+        scope: 'read-only',
+        expiresAt: Date.now() + 60_000,
+      })
+    ).code;
 
   const success = (out: unknown) =>
     out as { access_token?: string; scope?: string; error?: string };
 
   it('exchanges a valid PKCE code for a scoped token', async () => {
-    const code = issueCode();
+    const code = await issueCode();
     const out = await service.token({
       grantType: 'authorization_code',
       code,
@@ -63,7 +90,7 @@ describe('OAuthTokenService', () => {
   });
 
   it('rejects when the PKCE verifier does not match', async () => {
-    const code = issueCode();
+    const code = await issueCode();
     const out = await service.token({
       grantType: 'authorization_code',
       code,
@@ -78,7 +105,7 @@ describe('OAuthTokenService', () => {
     clients.validateCredentials.mockResolvedValue(null);
     const out = await service.token({
       grantType: 'authorization_code',
-      code: issueCode(),
+      code: await issueCode(),
       clientId: 'c1',
       clientSecret: 'wrong',
       redirectUri: 'https://app/cb',
@@ -96,7 +123,7 @@ describe('OAuthTokenService', () => {
   });
 
   it('rejects a replay of a consumed code', async () => {
-    const code = issueCode();
+    const code = await issueCode();
     await service.token({
       grantType: 'authorization_code',
       code,

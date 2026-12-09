@@ -2,13 +2,48 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OAuthAuthorizeService } from './oauth-authorize.service';
 import { OAuthCodeStore, PKCE } from './oauth-code.store';
 
+/**
+ * The store's behaviour these tests rely on, without a database: ids are
+ * handed out and each is handed back exactly once. The store's own rules
+ * are covered by its spec and end to end against Postgres.
+ */
+const memoryCodes = (): OAuthCodeStore => {
+  const consents = new Map<string, Record<string, unknown>>();
+  let n = 0;
+  return {
+    storeConsent: (input: Record<string, unknown>) => {
+      const id = `consent-${++n}`;
+      consents.set(id, input);
+      return Promise.resolve(id);
+    },
+    takeConsent: (id: string) => {
+      const rec = consents.get(id);
+      if (!rec) return Promise.resolve(null);
+      consents.delete(id);
+      return Promise.resolve({
+        ...rec,
+        consentId: id,
+        expiresAt: Date.now() + 60_000,
+      });
+    },
+    issue: (input: Record<string, unknown>) => {
+      const code = `code-${++n}`;
+      return Promise.resolve({
+        code,
+        authorizationCode: { ...input, code, used: false },
+      });
+    },
+    consume: () => Promise.resolve(null),
+  } as unknown as OAuthCodeStore;
+};
+
 describe('OAuthAuthorizeService', () => {
   let codes: OAuthCodeStore;
   let clients: { findById: ReturnType<typeof vi.fn> };
   let service: OAuthAuthorizeService;
 
   beforeEach(() => {
-    codes = new OAuthCodeStore();
+    codes = memoryCodes();
     clients = {
       findById: vi.fn().mockResolvedValue({
         name: 'App',
@@ -73,7 +108,11 @@ describe('OAuthAuthorizeService', () => {
     });
     if (!('consentId' in result)) throw new Error('expected consentId');
 
-    const approved = service.completeConsent(result.consentId, 'u1', true);
+    const approved = await service.completeConsent(
+      result.consentId,
+      'u1',
+      true,
+    );
     expect('code' in approved).toBe(true);
     if ('code' in approved) {
       expect(approved.redirectUri).toContain('code=');
@@ -85,7 +124,7 @@ describe('OAuthAuthorizeService', () => {
       codeChallenge: PKCE.challenge('v'),
     });
     if (!('consentId' in fresh)) throw new Error('expected consentId');
-    const denied = service.completeConsent(fresh.consentId, 'u1', false);
+    const denied = await service.completeConsent(fresh.consentId, 'u1', false);
     expect('denied' in denied && denied.denied).toBe(true);
     if ('denied' in denied) {
       expect(denied.redirectUri).toContain('error=access_denied');
@@ -100,7 +139,7 @@ describe('OAuthAuthorizeService', () => {
     });
     if (!('consentId' in result)) throw new Error('expected consentId');
 
-    const wrong = service.completeConsent(result.consentId, 'u2', true);
+    const wrong = await service.completeConsent(result.consentId, 'u2', true);
     expect('error' in wrong && wrong.error).toBe('invalid_request');
   });
 });

@@ -160,7 +160,7 @@ export class OAuthController {
 
   @Post('authorize')
   @UseGuards(OAuthSessionGuard)
-  decide(
+  async decide(
     @Req() req: Request,
     @Res() res: Response,
     @Body('consent_id') consentId?: string,
@@ -179,7 +179,7 @@ export class OAuthController {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const result = this.authorizeService.completeConsent(
+    const result = await this.authorizeService.completeConsent(
       consentId,
       user.id,
       decision === 'approve',

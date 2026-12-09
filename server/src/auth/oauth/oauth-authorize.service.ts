@@ -84,7 +84,7 @@ export class OAuthAuthorizeService {
     }
 
     const scope = this.normalizeScope(req.scope, client.scopes);
-    const consentId = this.codes.storeConsent({
+    const consentId = await this.codes.storeConsent({
       userId,
       clientId: req.clientId,
       clientName: client.name,
@@ -108,12 +108,12 @@ export class OAuthAuthorizeService {
    * The deciding user must be the user the consent was recorded for, so one
    * user cannot approve another's consent.
    */
-  completeConsent(
+  async completeConsent(
     consentId: string,
     userId: string,
     approved: boolean,
-  ): OAuthConsentResult {
-    const consent = this.codes.takeConsent(consentId);
+  ): Promise<OAuthConsentResult> {
+    const consent = await this.codes.takeConsent(consentId);
     if (!consent) {
       return {
         error: 'invalid_request',
@@ -145,7 +145,7 @@ export class OAuthAuthorizeService {
       };
     }
 
-    const { code } = this.codes.issue({
+    const { code } = await this.codes.issue({
       userId: consent.userId,
       clientId: consent.clientId,
       redirectUri: consent.redirectUri,

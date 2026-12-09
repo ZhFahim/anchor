@@ -367,6 +367,153 @@ describe('OAuth 2.1 authorization server', () => {
     expect(tools.length).toBeGreaterThan(0);
   });
 
+  /** Register a client, open and approve a consent; hand back the code. */
+  const approvedCode = async () => {
+    const dcr = await request(ctx.http)
+      .post('/api/oauth/register')
+      .send({
+        redirect_uris: ['https://app.example/cb'],
+        client_name: 'E2E app',
+        scope: 'read-write',
+      })
+      .expect(201);
+    const { client_id: clientId, client_secret: clientSecret } =
+      bodyOf<DcrResponse>(dcr);
+    const { verifier, challenge } = pkce();
+    const authorize = await request(ctx.http)
+      .get('/api/oauth/authorize')
+      .query({
+        client_id: clientId,
+        redirect_uri: 'https://app.example/cb',
+        code_challenge: challenge,
+        scope: 'read-write',
+      })
+      .set('Authorization', `Bearer ${user.token}`)
+      .expect(200);
+    const consentId = authorize.text.match(
+      /name="consent_id" value="([^"]+)"/,
+    )?.[1];
+    expect(consentId).toBeTruthy();
+    const decide = await request(ctx.http)
+      .post('/api/oauth/authorize')
+      .type('form')
+      .send({ consent_id: consentId, decision: 'approve' })
+      .set('Authorization', `Bearer ${user.token}`)
+      .expect(302);
+    const code = decide.headers.location.match(/[?&]code=([^&]+)/)?.[1];
+    if (!code) throw new Error('expected a code in the redirect');
+    return { code, clientId, clientSecret, verifier };
+  };
+
+  it('keeps authorization codes in the database as hashes, not credentials', async () => {
+    await enableMcp(ctx);
+    const { code } = await approvedCode();
+
+    const rows = await ctx.prisma.oAuthCode.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].codeHash).toBe(
+      createHash('sha256').update(code).digest('hex'),
+    );
+    expect(rows[0].codeHash).not.toBe(code);
+  });
+
+  it('lets only one of two concurrent exchanges spend a code', async () => {
+    await enableMcp(ctx);
+    const { code, clientId, clientSecret, verifier } = await approvedCode();
+
+    const exchange = () =>
+      request(ctx.http).post('/api/oauth/token').send({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: 'https://app.example/cb',
+        client_id: clientId,
+        client_secret: clientSecret,
+        code_verifier: verifier,
+      });
+    const [first, second] = await Promise.all([exchange(), exchange()]);
+
+    expect([first.status, second.status].sort()).toEqual([200, 400]);
+    // Spending the code removed its row.
+    expect(await ctx.prisma.oAuthCode.count()).toBe(0);
+  });
+
+  it('sweeps expired codes and consents when the next code is issued', async () => {
+    await enableMcp(ctx);
+    await ctx.prisma.oAuthCode.create({
+      data: {
+        codeHash: 'expired-code',
+        userId: user.id,
+        clientId: 'c',
+        redirectUri: 'https://app.example/cb',
+        scope: 'read-only',
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    });
+    await ctx.prisma.oAuthConsent.create({
+      data: {
+        consentHash: 'expired-consent',
+        userId: user.id,
+        clientId: 'c',
+        clientName: 'Old app',
+        redirectUri: 'https://app.example/cb',
+        codeChallenge: 'x',
+        scope: 'read-only',
+        expiresAt: new Date(Date.now() - 1_000),
+      },
+    });
+
+    await approvedCode();
+
+    expect(
+      await ctx.prisma.oAuthCode.count({ where: { codeHash: 'expired-code' } }),
+    ).toBe(0);
+    expect(
+      await ctx.prisma.oAuthConsent.count({
+        where: { consentHash: 'expired-consent' },
+      }),
+    ).toBe(0);
+  });
+
+  it('refuses to approve the same consent twice', async () => {
+    await enableMcp(ctx);
+    const dcr = await request(ctx.http)
+      .post('/api/oauth/register')
+      .send({
+        redirect_uris: ['https://app.example/cb'],
+        client_name: 'E2E app',
+        scope: 'read-write',
+      })
+      .expect(201);
+    const { challenge } = pkce();
+    const authorize = await request(ctx.http)
+      .get('/api/oauth/authorize')
+      .query({
+        client_id: bodyOf<DcrResponse>(dcr).client_id,
+        redirect_uri: 'https://app.example/cb',
+        code_challenge: challenge,
+        scope: 'read-write',
+      })
+      .set('Authorization', `Bearer ${user.token}`)
+      .expect(200);
+    const consentId = authorize.text.match(
+      /name="consent_id" value="([^"]+)"/,
+    )?.[1] as string;
+    const approve = () =>
+      request(ctx.http)
+        .post('/api/oauth/authorize')
+        .type('form')
+        .send({ consent_id: consentId, decision: 'approve' })
+        .set('Authorization', `Bearer ${user.token}`);
+
+    await approve().expect(302);
+    const again = await approve().expect(400);
+    expect(
+      (again.body as { error_description?: string }).error_description,
+    ).toContain('already used');
+    // Only the first approval minted a code.
+    expect(await ctx.prisma.oAuthCode.count()).toBe(1);
+  });
+
   it('denies consent redirects with access_denied and issues no token', async () => {
     await enableMcp(ctx);
     const { challenge } = pkce();

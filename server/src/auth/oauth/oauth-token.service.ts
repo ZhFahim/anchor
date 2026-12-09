@@ -83,7 +83,7 @@ export class OAuthTokenService {
       return this.error('invalid_grant', 'Missing required parameters');
     }
 
-    const code = this.codes.consume(req.code);
+    const code = await this.codes.consume(req.code);
     if (!code) {
       return this.error(
         'invalid_grant',
