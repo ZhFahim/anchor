@@ -113,13 +113,16 @@ model RecoveryCode {
 }
 
 model LoginChallenge {
-  id        String        @id @default(uuid())
-  tokenHash String        @unique
-  kind      ChallengeKind
-  userId    String
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime      @default(now())
+  id              String        @id @default(uuid())
+  tokenHash       String        @unique
+  kind            ChallengeKind
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt       DateTime
+  createdAt       DateTime      @default(now())
+  // The provider sign-in behind this step.
+  providerSid     String?
+  providerIdToken String?
 
   @@index([expiresAt])
   @@index([userId])
@@ -229,15 +232,21 @@ model NoteShare {
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id              String   @id @default(uuid())
+  token           String   @unique
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+  // Shared by every token of one sign-in.
+  sessionId       String
+  // The provider sign-in behind the session.
+  providerSid     String?
+  providerIdToken String?
 
   @@index([userId])
   @@index([token])
+  @@index([sessionId])
 }
 
 model SyncState {

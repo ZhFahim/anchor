@@ -43,11 +43,11 @@ export class TwoFactorController {
   @HttpCode(HttpStatus.OK)
   @Post('login/2fa')
   async signInWithCode(@Body() dto: LoginTwoFactorDto) {
-    const userId = await this.twoFactor.completeSignIn(dto.challenge, {
-      code: dto.code,
-      recoveryCode: dto.recoveryCode,
-    });
-    return this.sessions.signIn(userId);
+    const { userId, provider } = await this.twoFactor.completeSignIn(
+      dto.challenge,
+      { code: dto.code, recoveryCode: dto.recoveryCode },
+    );
+    return this.sessions.signIn(userId, provider);
   }
 
   // The enrollment gate, where the enroll challenge stands in for a session.
@@ -62,9 +62,14 @@ export class TwoFactorController {
   @HttpCode(HttpStatus.OK)
   @Post('enroll/totp/enable')
   async enrollEnable(@Body() dto: EnrollEnableDto) {
-    const { userId } = await this.twoFactor.enrollingUser(dto.challenge);
+    const { userId, provider } = await this.twoFactor.enrollingUser(
+      dto.challenge,
+    );
     const recoveryCodes = await this.totp.enable(userId, dto.code);
-    return { recoveryCodes, ...(await this.sessions.signIn(userId)) };
+    return {
+      recoveryCodes,
+      ...(await this.sessions.signIn(userId, provider)),
+    };
   }
 
   // Settings, with a session.
@@ -85,11 +90,17 @@ export class TwoFactorController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('2fa/enable')
-  async enable(@CurrentUser() user: User, @Body() dto: EnableTotpDto) {
+  async enable(
+    @CurrentUser() user: User,
+    @CurrentUser('sessionId') sessionId: string | undefined,
+    @Body() dto: EnableTotpDto,
+  ) {
+    // Read first: turning it on ends every session, this one too.
+    const provider = await this.sessions.providerOf(sessionId);
     const recoveryCodes = await this.totp.enable(user.id, dto.code);
     return {
       recoveryCodes,
-      ...(await this.sessions.createTokens(user.id)),
+      ...(await this.sessions.createTokens(user.id, provider)),
     };
   }
 

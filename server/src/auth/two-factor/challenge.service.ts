@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ChallengeKind } from '../../generated/prisma/enums';
+import type { ProviderSession } from '../sessions/session.service';
 import {
   ENROLL_CHALLENGE_TTL_MS,
   LOGIN_CHALLENGE_TTL_MS,
@@ -16,6 +17,8 @@ const TTL: Record<ChallengeKind, number> = {
 export interface OpenChallenge {
   id: string;
   userId: string;
+  /** The provider sign-in that asked for this step. */
+  provider?: ProviderSession;
 }
 
 const hashToken = (token: string) =>
@@ -25,7 +28,11 @@ const hashToken = (token: string) =>
 export class ChallengeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(kind: ChallengeKind, userId: string): Promise<string> {
+  async create(
+    kind: ChallengeKind,
+    userId: string,
+    provider?: ProviderSession,
+  ): Promise<string> {
     await this.prisma.loginChallenge.deleteMany({
       where: { expiresAt: { lt: new Date() } },
     });
@@ -36,6 +43,8 @@ export class ChallengeService {
         kind,
         userId,
         expiresAt: new Date(Date.now() + TTL[kind]),
+        providerSid: provider?.sid,
+        providerIdToken: provider?.idToken,
       },
     });
     return token;
@@ -45,12 +54,30 @@ export class ChallengeService {
   async find(token: string, kind: ChallengeKind): Promise<OpenChallenge> {
     const row = await this.prisma.loginChallenge.findUnique({
       where: { tokenHash: hashToken(token) },
-      select: { id: true, userId: true, kind: true, expiresAt: true },
+      select: {
+        id: true,
+        userId: true,
+        kind: true,
+        expiresAt: true,
+        providerSid: true,
+        providerIdToken: true,
+      },
     });
     if (!row || row.kind !== kind || row.expiresAt <= new Date()) {
       throw challengeExpired();
     }
-    return { id: row.id, userId: row.userId };
+    return {
+      id: row.id,
+      userId: row.userId,
+      ...(row.providerIdToken
+        ? {
+            provider: {
+              sid: row.providerSid ?? undefined,
+              idToken: row.providerIdToken,
+            },
+          }
+        : {}),
+    };
   }
 
   /** False when another request got there first. */

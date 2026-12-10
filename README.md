@@ -103,6 +103,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    | `OIDC_CLIENT_ID` | When OIDC enabled | (not set) | OIDC client ID |
    | `OIDC_CLIENT_SECRET` | No | (not set) | OIDC client secret. Omit for public client (PKCE) |
    | `DISABLE_INTERNAL_AUTH` | No | `false` | Hide local login form when OIDC is enabled (OIDC-only mode) |
+   | `OIDC_SYNC_SIGN_OUT` | No | `false` | Sign out of Anchor and the OIDC provider together (see [Signing out with the provider](#signing-out-with-the-provider)) |
 
 3. **Start the container:**
 
@@ -184,6 +185,7 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for public and confidential OIDC clients
 - Auto create users on first login (if user signup is not disabled)
 - Auto link existing users by email, when the provider marks the email as verified (`email_verified`)
+- Optional sign-out sync with the provider, in both directions
 
 ### Configuration
 
@@ -226,12 +228,40 @@ services:
       - OIDC_CLIENT_ID=your-client-id
       - OIDC_CLIENT_SECRET=your-client-secret # Optional for public clients
       - DISABLE_INTERNAL_AUTH=false
+      - OIDC_SYNC_SIGN_OUT=false
       - APP_URL=https://notes.example.com
 ```
 
 #### Admin UI Configuration
 
 Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single sign-on) when the three env vars are not all set.
+
+### Signing out with the provider
+
+Off by default. Turn it on with the *Sign out with* switch in the admin panel (Admin → Sign-in → Single sign-on), or with `OIDC_SYNC_SIGN_OUT=true` when OIDC is set up with environment variables. Then:
+
+- Signing out of Anchor, on the web or a phone, also signs out of the provider.
+- Signing out at the provider ends the Anchor sessions from that provider sign-in, on the web and on phones. This needs a provider that supports back-channel logout.
+
+Sessions started with a password, or before this version of Anchor, are not affected. Keep it off if your provider ends its sessions often: every phone signed in through it would sign out with them.
+
+Register these in your provider:
+
+| What | Value |
+|------|-------|
+| Post-logout redirect URIs | `{APP_URL}/api/auth/oidc/callback` and `anchor://oidc/callback` |
+| Back-channel logout URL | `{APP_URL}/api/auth/oidc/backchannel-logout` |
+
+Provider notes:
+
+- **Keycloak**: the post-logout redirect URIs default to the valid redirect URIs, so leave *Valid post logout redirect URIs* empty or set it to `+`. Set *Backchannel logout URL* and keep *Backchannel logout session required* on.
+- **Authentik**: add both post-logout URIs as redirect URIs of the *Logout* type (2026.5 and later). Set the provider's invalidation flow to one with a *User Logout* stage, such as `default-invalidation-flow`; the default provider invalidation flow keeps the Authentik session. For back-channel logout, set *Logout URI* and choose *Back-channel* as the logout method. Without a signing key, Authentik signs logout tokens with the client secret, so Anchor needs the secret too.
+- **Zitadel**: add both as *Post Logout URIs*. Without them, Zitadel shows an error and does not sign out. Set the back-channel logout URI on the app.
+- **Pocket ID**: add both as *Logout Callback URLs*. Pocket ID calls the back-channel logout URL when it revokes access, not when someone signs out.
+- **Entra ID**: uses the sign-in redirect URIs for sign-out too, and has no back-channel logout.
+- **Authelia, Kanidm, Google, tsidp**: no sign-out support; leave the setting off.
+
+On an iPhone, signing out shows the same system prompt as signing in, because the provider's page opens in a secure browser sheet. If the provider doesn't send the browser back, close the page: Anchor has already signed out.
 
 ### Troubleshooting
 

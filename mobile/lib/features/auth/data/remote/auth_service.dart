@@ -6,6 +6,7 @@ import '../../../../core/network/dio_provider.dart';
 import '../../domain/auth_failure.dart';
 import '../../domain/oidc_config.dart';
 import '../../domain/oidc_endpoints.dart';
+import '../../domain/provider_sign_out.dart';
 
 part 'auth_service.g.dart';
 
@@ -116,12 +117,25 @@ class AuthService {
     }
   }
 
-  Future<void> revokeRefreshToken(String? refreshToken) async {
-    if (refreshToken == null || refreshToken.isEmpty) return;
+  /// Null unless the server asks the app to sign out of the provider too.
+  Future<ProviderSignOut?> revokeRefreshToken(String? refreshToken) async {
+    if (refreshToken == null || refreshToken.isEmpty) return null;
     try {
-      await _dio.post('/api/auth/logout', data: {'refreshToken': refreshToken});
+      final response = await _dio.post(
+        '/api/auth/logout',
+        data: {'refreshToken': refreshToken},
+      );
+      final data = response.data;
+      final providerSignOut = data is Map ? data['providerSignOut'] : null;
+      final idTokenHint = providerSignOut is Map
+          ? providerSignOut['idTokenHint']
+          : null;
+      return idTokenHint is String && idTokenHint.isNotEmpty
+          ? ProviderSignOut(idTokenHint)
+          : null;
     } on Exception {
       // Local sign-out goes ahead anyway.
+      return null;
     }
   }
 

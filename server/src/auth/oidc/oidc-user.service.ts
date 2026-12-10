@@ -23,6 +23,14 @@ export class OidcUserService {
     private readonly storageConfig: ConfigType<typeof StorageConfig>,
   ) {}
 
+  async findIdBySubject(subject: string): Promise<string | undefined> {
+    const user = await this.prisma.user.findUnique({
+      where: { oidcSubject: subject },
+      select: { id: true },
+    });
+    return user?.id;
+  }
+
   /**
    * Find or create user based on OIDC claims.
    */

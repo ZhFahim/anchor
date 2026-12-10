@@ -77,6 +77,7 @@ describe('signing in through the provider', () => {
           issuer: ISSUER,
           authorization_endpoint: `${ISSUER}/auth`,
           token_endpoint: `${ISSUER}/token`,
+          end_session_endpoint: `${ISSUER}/logout`,
         },
         'anchor',
         'client-secret',
@@ -140,6 +141,7 @@ describe('signing in through the provider', () => {
     expect(res.body).toEqual({
       authorizationEndpoint: `${ISSUER}/auth`,
       tokenEndpoint: `${ISSUER}/token`,
+      endSessionEndpoint: `${ISSUER}/logout`,
     });
   });
 

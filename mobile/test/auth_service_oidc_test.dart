@@ -134,6 +134,7 @@ void main() {
         {
           'authorizationEndpoint': 'https://idp.example.com/authorize',
           'tokenEndpoint': 'https://idp.example.com/token',
+          'endSessionEndpoint': 'https://idp.example.com/logout',
         },
       )).getOidcEndpoints();
 
@@ -142,6 +143,7 @@ void main() {
         'https://idp.example.com/authorize',
       );
       expect(endpoints?.tokenEndpoint, 'https://idp.example.com/token');
+      expect(endpoints?.endSessionEndpoint, 'https://idp.example.com/logout');
     });
 
     test('returns null on a server from before the endpoint', () async {
@@ -168,6 +170,36 @@ void main() {
           {'message': 'x', 'code': 'OIDC_MISCONFIGURED'},
         )).getOidcEndpoints(),
         throwsA(isA<ProviderSignInFailure>()),
+      );
+    });
+  });
+
+  group('revokeRefreshToken', () {
+    test(
+      'returns the ID token when the server asks for a provider sign-out',
+      () async {
+        final signOut = await _service((
+          201,
+          {
+            'providerSignOut': {
+              'url': 'https://idp.example.com/logout?x',
+              'idTokenHint': 'id-1',
+            },
+          },
+        )).revokeRefreshToken('refresh');
+
+        expect(signOut?.idTokenHint, 'id-1');
+      },
+    );
+
+    test('returns nothing when the server does not', () async {
+      expect(await _service((201, {})).revokeRefreshToken('refresh'), isNull);
+    });
+
+    test('returns nothing when the request fails', () async {
+      expect(
+        await _service((500, {'message': 'x'})).revokeRefreshToken('refresh'),
+        isNull,
       );
     });
   });

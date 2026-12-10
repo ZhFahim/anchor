@@ -21,6 +21,25 @@ export interface TokenPair {
   refresh_token: string;
 }
 
+/** The provider sign-in behind a session. */
+export interface ProviderSession {
+  /** The provider's `sid`, when its ID token has one. */
+  sid?: string;
+  idToken?: string;
+}
+
+/** Which provider sessions ended, as a back-channel logout names them. */
+export interface ProviderSignOut {
+  sid?: string;
+  userId?: string;
+}
+
+interface SessionKeys {
+  sessionId: string;
+  providerSid: string | null;
+  providerIdToken: string | null;
+}
+
 interface LockedUser {
   email: string;
   status: UserStatus;
@@ -41,7 +60,7 @@ export class SessionService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async signIn(userId: string) {
+  async signIn(userId: string, provider?: ProviderSession) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -71,27 +90,42 @@ export class SessionService {
       );
     }
     const { password, ...rest } = user;
-    const tokens = await this.createTokens(userId);
+    const tokens = await this.createTokens(userId, provider);
     return { ...tokens, user: { ...rest, hasPassword: !!password } };
   }
 
   async createTokens(
     userId: string,
-    tx?: Prisma.TransactionClient,
+    provider?: ProviderSession,
   ): Promise<TokenPair> {
-    if (!tx) {
-      return this.prisma.$transaction((inner) =>
-        this.createTokens(userId, inner),
-      );
-    }
-    const user = await this.lock(tx, userId);
-    if (!user) {
-      throw coded(
-        new UnauthorizedException('User not found'),
-        ErrorCode.USER_NOT_FOUND,
-      );
-    }
-    return this.sign(tx, userId, user);
+    return this.prisma.$transaction(async (tx) => {
+      const user = await this.lock(tx, userId);
+      if (!user) {
+        throw coded(
+          new UnauthorizedException('User not found'),
+          ErrorCode.USER_NOT_FOUND,
+        );
+      }
+      return this.sign(tx, userId, user, {
+        sessionId: crypto.randomUUID(),
+        providerSid: provider?.sid ?? null,
+        providerIdToken: provider?.idToken ?? null,
+      });
+    });
+  }
+
+  /** The provider sign-in behind a session, to carry into a new one. */
+  async providerOf(sessionId?: string): Promise<ProviderSession | undefined> {
+    if (!sessionId) return undefined;
+    const row = await this.prisma.refreshToken.findFirst({
+      where: { sessionId },
+      select: { providerSid: true, providerIdToken: true },
+    });
+    if (!row?.providerIdToken) return undefined;
+    return {
+      sid: row.providerSid ?? undefined,
+      idToken: row.providerIdToken,
+    };
   }
 
   /** The old refresh token keeps working a while longer. */
@@ -116,7 +150,7 @@ export class SessionService {
         return { refused: 'pending' } as const;
       }
 
-      const tokens = await this.sign(tx, owner.userId, user);
+      const tokens = await this.sign(tx, owner.userId, user, stored);
       const reuseUntil = new Date(Date.now() + REFRESH_TOKEN_REUSE_WINDOW_MS);
       await tx.refreshToken.updateMany({
         where: { id: stored.id, expiresAt: { gt: reuseUntil } },
@@ -147,12 +181,47 @@ export class SessionService {
     }
   }
 
-  /** Says nothing about whether the token existed. */
-  async revoke(refreshToken?: string): Promise<void> {
-    if (!refreshToken) return;
-    await this.prisma.refreshToken
-      .deleteMany({ where: { token: refreshToken } })
-      .catch(() => undefined);
+  /**
+   * Ends the session the token belongs to, every token of it. Returns the
+   * provider sign-in behind it; says nothing about whether the token existed.
+   */
+  async revoke(refreshToken?: string): Promise<ProviderSession | undefined> {
+    if (!refreshToken) return undefined;
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+      select: { sessionId: true, providerSid: true, providerIdToken: true },
+    });
+    if (!stored) return undefined;
+    await this.prisma.refreshToken.deleteMany({
+      where: { sessionId: stored.sessionId },
+    });
+    if (!stored.providerIdToken) return undefined;
+    return {
+      sid: stored.providerSid ?? undefined,
+      idToken: stored.providerIdToken,
+    };
+  }
+
+  /**
+   * Ends the sessions a provider sign-out covers: those of its `sid`, or
+   * every provider session of the person when it names only them. Returns
+   * the people whose sessions ended.
+   */
+  async endProviderSessions(signOut: ProviderSignOut): Promise<string[]> {
+    if (!signOut.sid && !signOut.userId) return [];
+    const where: Prisma.RefreshTokenWhereInput = signOut.sid
+      ? { providerSid: signOut.sid }
+      : { providerIdToken: { not: null } };
+    if (signOut.userId) where.userId = signOut.userId;
+
+    const ended = await this.prisma.refreshToken.findMany({
+      where,
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+    if (ended.length === 0) return [];
+    await this.prisma.refreshToken.deleteMany({ where });
+    return ended.map((row) => row.userId);
   }
 
   /**
@@ -182,11 +251,13 @@ export class SessionService {
     tx: Prisma.TransactionClient,
     userId: string,
     user: LockedUser,
+    session: SessionKeys,
   ): Promise<TokenPair> {
     const accessToken = this.jwtService.sign({
       email: user.email,
       sub: userId,
       sv: user.sessionVersion,
+      sid: session.sessionId,
     });
     const refreshToken = crypto
       .randomBytes(REFRESH_TOKEN_BYTES)
@@ -194,7 +265,14 @@ export class SessionService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_VALIDITY_DAYS);
     await tx.refreshToken.create({
-      data: { token: refreshToken, userId, expiresAt },
+      data: {
+        token: refreshToken,
+        userId,
+        expiresAt,
+        sessionId: session.sessionId,
+        providerSid: session.providerSid,
+        providerIdToken: session.providerIdToken,
+      },
     });
     return { access_token: accessToken, refresh_token: refreshToken };
   }

@@ -93,6 +93,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   DISABLE_INTERNAL_AUTH?: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_SYNC_SIGN_OUT?: string;
 }
 
 export function validate(

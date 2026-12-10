@@ -233,6 +233,9 @@ importers:
       helmet:
         specifier: ^8.3.0
         version: 8.3.0
+      jose:
+        specifier: ^6.2.18
+        version: 6.2.18
       multer:
         specifier: ^2.5.0
         version: 2.5.0

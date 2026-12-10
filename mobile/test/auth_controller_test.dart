@@ -8,6 +8,8 @@ import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/features/auth/data/remote/auth_service.dart';
 import 'package:anchor/features/auth/domain/auth_failure.dart';
+import 'package:anchor/features/auth/domain/oidc_endpoints.dart';
+import 'package:anchor/features/auth/domain/provider_sign_out.dart';
 import 'package:anchor/features/auth/presentation/auth_controller.dart';
 import 'package:anchor/features/share_target/data/share_inbox.dart';
 import 'package:anchor/features/share_target/domain/share_entry.dart';
@@ -16,11 +18,13 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_appauth_platform_interface/flutter_appauth_platform_interface.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 const _ada = {
   'id': 'user-1',
@@ -40,6 +44,18 @@ class _FakeAuthService extends AuthService {
   int profileReads = 0;
   AuthFailure? deleteFailure;
   final deletePasswords = <String?>[];
+  ProviderSignOut? providerSignOut;
+
+  @override
+  Future<ProviderSignOut?> revokeRefreshToken(String? refreshToken) async =>
+      providerSignOut;
+
+  @override
+  Future<OidcEndpoints?> getOidcEndpoints() async => const OidcEndpoints(
+    authorizationEndpoint: 'https://auth.example.com/authorize',
+    tokenEndpoint: 'https://auth.example.com/token',
+    endSessionEndpoint: 'https://auth.example.com/logout',
+  );
 
   @override
   Future<void> deleteAccount(String? password) async {
@@ -97,6 +113,21 @@ class _FakeAuthService extends AuthService {
     ..._ada,
     'profileImage': null,
   };
+}
+
+/// Notes what the app shows when the provider's sign-out page opens.
+class _SignOutPage extends FlutterAppAuthPlatform
+    with MockPlatformInterfaceMixin {
+  _SignOutPage(this.readSignedIn);
+
+  final bool Function() readSignedIn;
+  final opened = <({String? idTokenHint, bool wasSignedIn})>[];
+
+  @override
+  Future<EndSessionResponse> endSession(EndSessionRequest request) async {
+    opened.add((idTokenHint: request.idTokenHint, wasSignedIn: readSignedIn()));
+    return EndSessionResponse(null);
+  }
 }
 
 class _FakePhotoCache extends Fake implements BaseCacheManager {
@@ -228,6 +259,47 @@ void main() {
       expect(state.hasError, isFalse);
       expect(state.isLoading, isFalse);
       expect(state.value, isNull);
+    });
+  });
+
+  group('signing out', () {
+    setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+    Future<ProviderContainer> signedIn(_FakeAuthService service) async {
+      final container = _container(service);
+      await container.read(authControllerProvider.future);
+      await container
+          .read(authControllerProvider.notifier)
+          .loginWithTwoFactor('challenge-1', code: '123456');
+      return container;
+    }
+
+    test('the provider’s page opens once the app has signed out', () async {
+      final service = _FakeAuthService()
+        ..providerSignOut = const ProviderSignOut('id-1');
+      final container = await signedIn(service);
+      final page = _SignOutPage(
+        () => container.read(authControllerProvider).value != null,
+      );
+      FlutterAppAuthPlatform.instance = page;
+
+      await container.read(authControllerProvider.notifier).logout();
+      expect(page.opened, isEmpty);
+      await pumpEventQueue();
+
+      expect(page.opened, [(idTokenHint: 'id-1', wasSignedIn: false)]);
+      expect(container.read(activeUserIdProvider), isNull);
+    });
+
+    test('no page opens while sign-out sync is off', () async {
+      final container = await signedIn(_FakeAuthService());
+      final page = _SignOutPage(() => true);
+      FlutterAppAuthPlatform.instance = page;
+
+      await container.read(authControllerProvider.notifier).logout();
+
+      expect(page.opened, isEmpty);
+      expect(container.read(authControllerProvider).value, isNull);
     });
   });
 

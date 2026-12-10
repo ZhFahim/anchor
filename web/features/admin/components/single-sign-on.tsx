@@ -32,6 +32,7 @@ type OidcForm = Required<
     | "issuerUrl"
     | "clientId"
     | "disableInternalAuth"
+    | "syncSignOut"
   >
 > & {
   clientSecret: string;
@@ -39,6 +40,15 @@ type OidcForm = Required<
 };
 
 const code = (chunks: React.ReactNode) => <code>{chunks}</code>;
+
+const urlCode = (chunks: React.ReactNode) => (
+  <code className="rounded-[5px] bg-foreground/7 px-1.25 py-px font-mono text-foreground text-small">
+    {chunks}
+  </code>
+);
+
+/** The phone app's redirect URI. */
+const PHONE_REDIRECT_URL = "anchor://oidc/callback";
 
 export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
   const t = useTranslations();
@@ -58,6 +68,7 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
             issuerUrl: settings.issuerUrl ?? "",
             clientId: settings.clientId ?? "",
             disableInternalAuth: settings.disableInternalAuth,
+            syncSignOut: settings.syncSignOut,
             clientSecret: "",
             clearSecret: false,
           }
@@ -69,13 +80,7 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
     issuer?: string;
     client?: string;
   }>({});
-  const [copied, setCopied] = React.useState(false);
   React.useEffect(() => setForm(saved), [saved]);
-  React.useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
 
   const dirty =
     !!form &&
@@ -146,6 +151,7 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
       issuerUrl: form.issuerUrl.trim(),
       clientId: form.clientId.trim(),
       disableInternalAuth: form.disableInternalAuth,
+      syncSignOut: form.syncSignOut,
     };
     if (form.clientSecret.trim()) dto.clientSecret = form.clientSecret.trim();
     else if (form.clearSecret) dto.clearClientSecret = true;
@@ -307,47 +313,52 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
                 }
               />
             </Row>
-            <Row className="block">
-              <div className="grid gap-1.5 rounded-lg bg-muted px-3.5 py-3">
-                <b className="font-semibold text-meta">
-                  {t("adminSsoCallbackUrl")}
-                </b>
-                <Input
-                  readOnly
-                  mono
-                  aria-label={t("adminSsoCallbackUrl")}
-                  value={settings.callbackUrl}
-                  boxClassName="bg-card"
-                  end={
-                    <InputButton
-                      onClick={() =>
-                        copyText(settings.callbackUrl).then(
-                          () => setCopied(true),
-                          () => toast.error(t("adminSsoCopyFailed")),
-                        )
-                      }
-                    >
-                      {copied ? t("commonCopied") : t("commonCopy")}
-                    </InputButton>
-                  }
-                />
-                <FieldDescription>
+            <Row>
+              <div className="grid min-w-50 flex-1 gap-0.5">
+                <label
+                  htmlFor="oidc-sign-out"
+                  className="font-semibold text-ui"
+                >
+                  {provider
+                    ? t("adminSsoSignOut", { provider })
+                    : t("adminSsoSignOutUnnamed")}
+                </label>
+                <span className="text-meta text-muted-foreground">
+                  {t("adminSsoSignOutHelp")}
+                </span>
+              </div>
+              <Switch
+                id="oidc-sign-out"
+                checked={form.syncSignOut}
+                disabled={locked}
+                onCheckedChange={(syncSignOut) => updateForm({ syncSignOut })}
+              />
+            </Row>
+            <Row className="grid gap-2.5">
+              <CopyableUrl
+                label={t("adminSsoCallbackUrl")}
+                value={settings.callbackUrl}
+              >
+                {t.rich(
+                  provider
+                    ? "adminSsoCallbackHelp"
+                    : "adminSsoCallbackHelpUnnamed",
+                  { provider, variable: "APP_URL", code: urlCode },
+                )}
+              </CopyableUrl>
+              {form.syncSignOut && (
+                <CopyableUrl
+                  label={t("adminSsoLogoutUrl")}
+                  value={settings.backChannelLogoutUrl}
+                >
                   {t.rich(
                     provider
-                      ? "adminSsoCallbackHelp"
-                      : "adminSsoCallbackHelpUnnamed",
-                    {
-                      provider,
-                      variable: "APP_URL",
-                      code: (chunks) => (
-                        <code className="rounded-[5px] bg-foreground/7 px-1.25 py-px font-mono text-foreground text-small">
-                          {chunks}
-                        </code>
-                      ),
-                    },
+                      ? "adminSsoLogoutHelp"
+                      : "adminSsoLogoutHelpUnnamed",
+                    { provider, phoneUrl: PHONE_REDIRECT_URL, code: urlCode },
                   )}
-                </FieldDescription>
-              </div>
+                </CopyableUrl>
+              )}
             </Row>
           </>
         )}
@@ -390,5 +401,49 @@ export function SingleSignOn({ isHidden = false }: { isHidden?: boolean }) {
         </div>
       )}
     </section>
+  );
+}
+
+function CopyableUrl({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: string;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations();
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <div className="grid gap-1.5 rounded-lg bg-muted px-3.5 py-3">
+      <b className="font-semibold text-meta">{label}</b>
+      <Input
+        readOnly
+        mono
+        aria-label={label}
+        value={value}
+        boxClassName="bg-card"
+        end={
+          <InputButton
+            onClick={() =>
+              copyText(value).then(
+                () => setCopied(true),
+                () => toast.error(t("adminSsoCopyFailed")),
+              )
+            }
+          >
+            {copied ? t("commonCopied") : t("commonCopy")}
+          </InputButton>
+        }
+      />
+      <FieldDescription>{children}</FieldDescription>
+    </div>
   );
 }

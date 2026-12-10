@@ -14,6 +14,7 @@ import { OidcClientService } from './oidc-client.service';
 import { OidcStateService } from './oidc-state.service';
 import { OidcUserService } from './oidc-user.service';
 import { TwoFactorService } from '../two-factor/two-factor.service';
+import { SyncEventsService } from '../../sync/sync-events.service';
 import { UserStatus } from '../../generated/prisma/enums';
 
 describe('OidcService redirects', () => {
@@ -21,6 +22,9 @@ describe('OidcService redirects', () => {
 
   const oidcConfigService = {
     getAppUrl: vi.fn(() => APP_URL),
+    getConfig: vi.fn(() =>
+      Promise.resolve({ enabled: true, syncSignOut: true }),
+    ),
   };
   const oidcClientService = {
     generateState: vi.fn(() => 'state-1'),
@@ -40,12 +44,19 @@ describe('OidcService redirects', () => {
       Promise.resolve({
         access_token: 'idp-token',
         id_token: 'id-token',
-        claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
+        claims: () => ({
+          sub: 'sub-1',
+          sid: 'idp-session',
+          email: 'pat@example.com',
+        }),
       }),
     ),
     fetchUserInfo: vi.fn(() =>
       Promise.resolve({ sub: 'sub-1', email: 'pat@example.com', name: 'Pat' }),
     ),
+    signOutUrl: vi.fn<(idToken: string) => Promise<string | undefined>>(),
+    verifyLogoutToken:
+      vi.fn<(token: string) => Promise<{ sub?: string; sid?: string }>>(),
   };
   const oidcStateService = {
     storeState: vi.fn<OidcStateService['storeState']>(),
@@ -55,6 +66,7 @@ describe('OidcService redirects', () => {
     consumeExchangeCode: vi.fn(),
   };
   const oidcUserService = {
+    findIdBySubject: vi.fn<(subject: string) => Promise<string | undefined>>(),
     findOrCreateUser: vi.fn<() => Promise<unknown>>(() =>
       Promise.resolve({
         id: 'user-1',
@@ -76,10 +88,12 @@ describe('OidcService redirects', () => {
         user: { id: 'user-1' },
       }),
     ),
+    endProviderSessions: vi.fn<SessionService['endProviderSessions']>(),
   };
   const twoFactor = {
     gateSignIn: vi.fn<TwoFactorService['gateSignIn']>(),
   };
+  const syncEvents = { disconnect: vi.fn() };
 
   let service: OidcService;
 
@@ -87,6 +101,7 @@ describe('OidcService redirects', () => {
     vi.clearAllMocks();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     service = new OidcService(
       sessions as unknown as SessionService,
       oidcConfigService as unknown as OidcConfigService,
@@ -94,6 +109,7 @@ describe('OidcService redirects', () => {
       oidcStateService as unknown as OidcStateService,
       oidcUserService as unknown as OidcUserService,
       twoFactor as unknown as TwoFactorService,
+      syncEvents as unknown as SyncEventsService,
     );
   });
 
@@ -183,6 +199,29 @@ describe('OidcService redirects', () => {
       expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
+    it('keeps the provider sign-in from the callback', async () => {
+      oidcStateService.getState.mockReturnValue({
+        state: 'state-1',
+        codeVerifier: 'verifier',
+        expiresAt: Date.now() + 60_000,
+      });
+      oidcClientService.exchangeCodeForTokens.mockResolvedValueOnce({
+        access_token: 'idp-token',
+        id_token: 'id-token',
+        claims: () => ({ sub: 'sub-1', sid: 'idp-session' }),
+      });
+
+      const signIn = await service.handleCallback(
+        `${APP_URL}/api/auth/oidc/callback?code=c&state=state-1`,
+        'state-1',
+      );
+
+      expect(signIn.provider).toEqual({
+        idToken: 'id-token',
+        sid: 'idp-session',
+      });
+    });
+
     it('checks two-factor before the web app gets a session', async () => {
       oidcStateService.consumeExchangeCode.mockReturnValue({
         userId: 'user-1',
@@ -193,7 +232,7 @@ describe('OidcService redirects', () => {
       await expect(service.exchangeCode('code-1')).rejects.toThrow(
         UnauthorizedException,
       );
-      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1', undefined);
       expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
@@ -203,21 +242,24 @@ describe('OidcService redirects', () => {
       await expect(service.exchangeMobileToken('idp-token')).rejects.toThrow(
         UnauthorizedException,
       );
-      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1');
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1', undefined);
       expect(sessions.signIn).not.toHaveBeenCalled();
     });
 
     it('signs in once nothing more is asked', async () => {
+      const provider = { idToken: 'id-token', sid: 'idp-session' };
       oidcStateService.consumeExchangeCode.mockReturnValue({
         userId: 'user-1',
         redirectUrl: '/notes',
+        provider,
       });
 
       await expect(service.exchangeCode('code-1')).resolves.toMatchObject({
         access_token: 'access',
         redirectUrl: '/notes',
       });
-      expect(sessions.signIn).toHaveBeenCalledWith('user-1');
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1', provider);
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1', provider);
     });
   });
 
@@ -225,7 +267,7 @@ describe('OidcService redirects', () => {
     const codeOf = (error: unknown) =>
       ((error as HttpException).getResponse() as { code?: string }).code;
 
-    it('redeems the phone code on the server', async () => {
+    it('redeems the phone code on the server and keeps the provider sign-in', async () => {
       const result = await service.handleMobileCodeExchange(
         'app-code',
         'verifier',
@@ -244,7 +286,21 @@ describe('OidcService redirects', () => {
         refresh_token: 'refresh',
         user: { id: 'user-1' },
       });
-      expect(sessions.signIn).toHaveBeenCalledWith('user-1');
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1', {
+        idToken: 'id-token',
+        sid: 'idp-session',
+      });
+    });
+
+    it('signs in without a provider sign-in when there is no ID token', async () => {
+      oidcClientService.exchangeMobileCode.mockResolvedValueOnce({
+        access_token: 'idp-token',
+        claims: () => ({ sub: 'sub-1', email: 'pat@example.com' }),
+      });
+
+      await service.handleMobileCodeExchange('app-code', 'verifier');
+
+      expect(sessions.signIn).toHaveBeenCalledWith('user-1', undefined);
     });
 
     it('rejects a missing code or verifier', async () => {
@@ -327,6 +383,127 @@ describe('OidcService redirects', () => {
         .catch((e: unknown) => e);
 
       expect(codeOf(error)).toBe('ACCOUNT_PENDING');
+    });
+  });
+
+  describe('signing out of the provider', () => {
+    it('gives the browser URL and the ID token', async () => {
+      oidcClientService.signOutUrl.mockResolvedValueOnce(
+        'https://idp.example.com/logout?id_token_hint=id-token',
+      );
+
+      await expect(
+        service.providerSignOut({ idToken: 'id-token' }),
+      ).resolves.toEqual({
+        url: 'https://idp.example.com/logout?id_token_hint=id-token',
+        idTokenHint: 'id-token',
+      });
+    });
+
+    it('gives nothing for a session without a provider sign-in', async () => {
+      await expect(service.providerSignOut(undefined)).resolves.toBeUndefined();
+      expect(oidcClientService.signOutUrl).not.toHaveBeenCalled();
+    });
+
+    it('gives nothing when the provider has no sign-out page', async () => {
+      oidcClientService.signOutUrl.mockResolvedValueOnce(undefined);
+
+      await expect(
+        service.providerSignOut({ idToken: 'id-token' }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('gives nothing while sign-out sync is off', async () => {
+      oidcConfigService.getConfig.mockResolvedValueOnce({
+        enabled: true,
+        syncSignOut: false,
+      });
+
+      await expect(
+        service.providerSignOut({ idToken: 'id-token' }),
+      ).resolves.toBeUndefined();
+      expect(oidcClientService.signOutUrl).not.toHaveBeenCalled();
+    });
+
+    it('gives nothing when the provider cannot be reached', async () => {
+      oidcClientService.signOutUrl.mockRejectedValueOnce(new Error('down'));
+
+      await expect(
+        service.providerSignOut({ idToken: 'id-token' }),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('back-channel sign-out', () => {
+    it('ends the sessions of the named provider sign-in', async () => {
+      oidcClientService.verifyLogoutToken.mockResolvedValueOnce({
+        sub: 'sub-1',
+        sid: 'idp-session',
+      });
+      oidcUserService.findIdBySubject.mockResolvedValueOnce('user-1');
+      sessions.endProviderSessions.mockResolvedValueOnce(['user-1']);
+
+      await service.handleBackChannelLogout('logout-token');
+
+      expect(sessions.endProviderSessions).toHaveBeenCalledWith({
+        sid: 'idp-session',
+        userId: 'user-1',
+      });
+      expect(syncEvents.disconnect).toHaveBeenCalledWith('user-1');
+    });
+
+    it('ends every provider session of the person when there is no sid', async () => {
+      oidcClientService.verifyLogoutToken.mockResolvedValueOnce({
+        sub: 'sub-1',
+      });
+      oidcUserService.findIdBySubject.mockResolvedValueOnce('user-1');
+      sessions.endProviderSessions.mockResolvedValueOnce(['user-1']);
+
+      await service.handleBackChannelLogout('logout-token');
+
+      expect(sessions.endProviderSessions).toHaveBeenCalledWith({
+        sid: undefined,
+        userId: 'user-1',
+      });
+    });
+
+    it('does nothing for a person Anchor does not know', async () => {
+      oidcClientService.verifyLogoutToken.mockResolvedValueOnce({
+        sub: 'someone-else',
+      });
+      oidcUserService.findIdBySubject.mockResolvedValueOnce(undefined);
+
+      await service.handleBackChannelLogout('logout-token');
+
+      expect(sessions.endProviderSessions).not.toHaveBeenCalled();
+      expect(syncEvents.disconnect).not.toHaveBeenCalled();
+    });
+
+    it('ends nothing while sign-out sync is off', async () => {
+      oidcConfigService.getConfig.mockResolvedValueOnce({
+        enabled: true,
+        syncSignOut: false,
+      });
+
+      const error = await service
+        .handleBackChannelLogout('logout-token')
+        .catch((e: unknown) => e);
+
+      expect(
+        ((error as HttpException).getResponse() as { code?: string }).code,
+      ).toBe('OIDC_SIGN_OUT_SYNC_OFF');
+      expect(oidcClientService.verifyLogoutToken).not.toHaveBeenCalled();
+      expect(sessions.endProviderSessions).not.toHaveBeenCalled();
+    });
+
+    it('turns down a token that fails the check', async () => {
+      const refusal = new BadRequestException('bad token');
+      oidcClientService.verifyLogoutToken.mockRejectedValueOnce(refusal);
+
+      await expect(service.handleBackChannelLogout('forged')).rejects.toBe(
+        refusal,
+      );
+      expect(sessions.endProviderSessions).not.toHaveBeenCalled();
     });
   });
 });

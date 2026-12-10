@@ -17,6 +17,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
 import { SessionService } from './sessions/session.service';
+import { OidcService } from './oidc/oidc.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -34,6 +35,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
+    private readonly oidcService: OidcService,
   ) {}
 
   @Get('registration-mode')
@@ -58,10 +60,13 @@ export class AuthController {
     return this.sessions.refresh(refreshTokenDto.refresh_token);
   }
 
+  /** Ends this session, and says how to sign out of the provider too. */
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(@Body() logoutDto: LogoutDto): Promise<void> {
-    return this.sessions.revoke(logoutDto.refreshToken);
+  async logout(@Body() logoutDto: LogoutDto) {
+    const provider = await this.sessions.revoke(logoutDto.refreshToken);
+    const providerSignOut = await this.oidcService.providerSignOut(provider);
+    return providerSignOut ? { providerSignOut } : {};
   }
 
   @UseGuards(JwtAuthGuard)
@@ -94,9 +99,14 @@ export class AuthController {
   @Post('change-password')
   changePassword(
     @CurrentUser() user: User,
+    @CurrentUser('sessionId') sessionId: string | undefined,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
-    return this.authService.changePassword(user.id, changePasswordDto);
+    return this.authService.changePassword(
+      user.id,
+      changePasswordDto,
+      sessionId,
+    );
   }
 
   @UseGuards(JwtAuthGuard)

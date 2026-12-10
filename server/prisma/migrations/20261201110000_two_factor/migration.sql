@@ -30,9 +30,24 @@ CREATE TABLE "LoginChallenge" (
     "userId" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "providerSid" TEXT,
+    "providerIdToken" TEXT,
 
     CONSTRAINT "LoginChallenge_pkey" PRIMARY KEY ("id")
 );
+
+-- AlterTable
+ALTER TABLE "RefreshToken" ADD COLUMN     "sessionId" TEXT,
+ADD COLUMN     "providerIdToken" TEXT,
+ADD COLUMN     "providerSid" TEXT;
+
+-- Each existing token becomes its own session.
+UPDATE "RefreshToken" SET "sessionId" = "id";
+
+ALTER TABLE "RefreshToken" ALTER COLUMN "sessionId" SET NOT NULL;
+
+-- CreateIndex
+CREATE INDEX "RefreshToken_sessionId_idx" ON "RefreshToken"("sessionId");
 
 -- CreateIndex
 CREATE INDEX "RecoveryCode_userId_idx" ON "RecoveryCode"("userId");

@@ -1,11 +1,19 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
 import {
+  createRemoteJWKSet,
+  decodeProtectedHeader,
+  jwtVerify,
+  type JWTPayload,
+} from 'jose';
+import {
   discovery,
   buildAuthorizationUrl,
+  buildEndSessionUrl,
   authorizationCodeGrant,
   fetchUserInfo,
   randomState,
@@ -23,6 +31,12 @@ import {
 import { OidcConfigService } from './oidc-config.service';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
+import {
+  BACKCHANNEL_LOGOUT_EVENT,
+  LOGOUT_TOKEN_CLOCK_TOLERANCE_SECONDS,
+  LOGOUT_TOKEN_MAX_AGE,
+  SIGNED_OUT_STATE,
+} from './oidc.constants';
 
 /** The mobile app's OAuth redirect URI (see the README's mobile setup). */
 const MOBILE_REDIRECT_URI = 'anchor://oidc/callback';
@@ -45,11 +59,28 @@ const PublicClientAuth = (
 export interface ProviderEndpoints {
   authorizationEndpoint: string;
   tokenEndpoint: string;
+  endSessionEndpoint?: string;
 }
+
+export interface LogoutClaims {
+  sub?: string;
+  sid?: string;
+}
+
+const invalidLogoutToken = (reason: string) =>
+  coded(
+    new BadRequestException(`Invalid logout token: ${reason}`),
+    ErrorCode.OIDC_LOGOUT_TOKEN_INVALID,
+  );
 
 @Injectable()
 export class OidcClientService {
   private readonly logger = new Logger(OidcClientService.name);
+  // jose caches the provider's keys per set.
+  private readonly keySets = new Map<
+    string,
+    ReturnType<typeof createRemoteJWKSet>
+  >();
 
   constructor(private readonly oidcConfigService: OidcConfigService) {}
 
@@ -144,22 +175,6 @@ export class OidcClientService {
     return authorizationCodeGrant(config, callbackUrl, checks);
   }
 
-  async endpoints(): Promise<ProviderEndpoints> {
-    const metadata = (await this.getConfiguration()).serverMetadata();
-    if (!metadata.authorization_endpoint || !metadata.token_endpoint) {
-      throw coded(
-        new InternalServerErrorException(
-          'The OIDC provider does not list its authorization and token endpoints.',
-        ),
-        ErrorCode.OIDC_MISCONFIGURED,
-      );
-    }
-    return {
-      authorizationEndpoint: metadata.authorization_endpoint,
-      tokenEndpoint: metadata.token_endpoint,
-    };
-  }
-
   /**
    * Exchange an authorization code delivered to the mobile app's redirect URI
    * (`anchor://oidc/callback`). The mobile app ran the authorize + PKCE step
@@ -190,6 +205,117 @@ export class OidcClientService {
     };
     if (nonce) checks.expectedNonce = nonce;
     return authorizationCodeGrant(config, callbackUrl, checks);
+  }
+
+  async endpoints(): Promise<ProviderEndpoints> {
+    const metadata = (await this.getConfiguration()).serverMetadata();
+    if (!metadata.authorization_endpoint || !metadata.token_endpoint) {
+      throw coded(
+        new InternalServerErrorException(
+          'The OIDC provider does not list its authorization and token endpoints.',
+        ),
+        ErrorCode.OIDC_MISCONFIGURED,
+      );
+    }
+    return {
+      authorizationEndpoint: metadata.authorization_endpoint,
+      tokenEndpoint: metadata.token_endpoint,
+      ...(metadata.end_session_endpoint
+        ? { endSessionEndpoint: metadata.end_session_endpoint }
+        : {}),
+    };
+  }
+
+  /**
+   * Where the browser goes to sign out of the provider too, then back to the
+   * callback URL. Undefined when the provider has no end_session_endpoint.
+   */
+  async signOutUrl(idToken: string): Promise<string | undefined> {
+    const config = await this.getConfiguration();
+    if (!config.serverMetadata().end_session_endpoint) return undefined;
+    return buildEndSessionUrl(config, {
+      id_token_hint: idToken,
+      post_logout_redirect_uri: this.getCallbackUrl(),
+      state: SIGNED_OUT_STATE,
+    }).toString();
+  }
+
+  /**
+   * Checks a back-channel logout token as OpenID Connect Back-Channel Logout
+   * 1.0 asks, and returns who it signs out.
+   */
+  async verifyLogoutToken(logoutToken: string): Promise<LogoutClaims> {
+    const config = await this.getConfiguration();
+    const metadata = config.serverMetadata();
+    const { clientId, clientSecret } = await this.oidcConfigService.getConfig();
+
+    let alg: string | undefined;
+    try {
+      ({ alg } = decodeProtectedHeader(logoutToken));
+    } catch {
+      throw invalidLogoutToken('not a JWT');
+    }
+    // A provider without a signing key signs with the client secret.
+    const isSecretSigned = alg?.startsWith('HS') ?? false;
+    if (isSecretSigned && !clientSecret) {
+      throw invalidLogoutToken(
+        'signed with a client secret Anchor does not have',
+      );
+    }
+    if (!isSecretSigned && !metadata.jwks_uri) {
+      throw invalidLogoutToken('the provider lists no signing keys');
+    }
+
+    let payload: JWTPayload;
+    try {
+      const options = {
+        issuer: metadata.issuer,
+        audience: clientId,
+        maxTokenAge: LOGOUT_TOKEN_MAX_AGE,
+        clockTolerance: LOGOUT_TOKEN_CLOCK_TOLERANCE_SECONDS,
+        requiredClaims: ['iat', 'jti'],
+      };
+      ({ payload } = isSecretSigned
+        ? await jwtVerify(logoutToken, new TextEncoder().encode(clientSecret), {
+            ...options,
+            algorithms: ['HS256', 'HS384', 'HS512'],
+          })
+        : await jwtVerify(
+            logoutToken,
+            this.keySet(metadata.jwks_uri as string),
+            options,
+          ));
+    } catch (error) {
+      throw invalidLogoutToken(
+        error instanceof Error ? error.message : 'signature check failed',
+      );
+    }
+
+    const events = payload.events as Record<string, unknown> | undefined;
+    if (
+      typeof events?.[BACKCHANNEL_LOGOUT_EVENT] !== 'object' ||
+      events[BACKCHANNEL_LOGOUT_EVENT] === null
+    ) {
+      throw invalidLogoutToken('no back-channel logout event');
+    }
+    if (payload.nonce !== undefined) {
+      throw invalidLogoutToken('it carries a nonce');
+    }
+    const sub = typeof payload.sub === 'string' ? payload.sub : undefined;
+    const sid = typeof payload.sid === 'string' ? payload.sid : undefined;
+    if (!sub && !sid) {
+      throw invalidLogoutToken('it names neither a person nor a session');
+    }
+    return { ...(sub ? { sub } : {}), ...(sid ? { sid } : {}) };
+  }
+
+  private keySet(jwksUri: string) {
+    let keySet = this.keySets.get(jwksUri);
+    if (!keySet) {
+      keySet = createRemoteJWKSet(new URL(jwksUri));
+      this.keySets.set(jwksUri, keySet);
+    }
+    return keySet;
   }
 
   /**

@@ -74,4 +74,42 @@ describe('OidcConfigService issuer normalization (#250)', () => {
 
     expect(config.enabled).toBe(false);
   });
+
+  describe('sign-out sync', () => {
+    const configured = {
+      OIDC_ENABLED: 'true',
+      OIDC_ISSUER_URL: 'https://auth.example.com',
+      OIDC_CLIENT_ID: 'anchor-client',
+    };
+    const rows = [
+      { key: 'oidc_enabled', value: 'true' },
+      { key: 'oidc_issuer_url', value: 'https://auth.example.com' },
+      { key: 'oidc_client_id', value: 'anchor-client' },
+    ];
+
+    it('is off unless the admin turns it on', async () => {
+      expect((await fromEnv(configured).getConfig()).syncSignOut).toBe(false);
+      expect((await fromDb(rows).getConfig()).syncSignOut).toBe(false);
+    });
+
+    it('turns on from the environment', async () => {
+      service = fromEnv({ ...configured, OIDC_SYNC_SIGN_OUT: 'true' });
+
+      expect((await service.getConfig()).syncSignOut).toBe(true);
+    });
+
+    it('turns on from the admin settings', async () => {
+      service = fromDb([...rows, { key: 'oidc_sync_sign_out', value: 'true' }]);
+
+      expect((await service.getConfig()).syncSignOut).toBe(true);
+    });
+
+    it('shows the admin the back-channel logout URL', async () => {
+      const settings = await fromDb(rows).getOidcSettings();
+
+      expect(settings.backChannelLogoutUrl).toBe(
+        'https://notes.example.com/api/auth/oidc/backchannel-logout',
+      );
+    });
+  });
 });

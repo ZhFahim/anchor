@@ -6,6 +6,7 @@ import 'package:anchor/features/auth/data/repository/auth_repository.dart';
 import 'package:anchor/features/auth/domain/auth_failure.dart';
 import 'package:anchor/features/auth/domain/oidc_config.dart';
 import 'package:anchor/features/auth/domain/oidc_endpoints.dart';
+import 'package:anchor/features/auth/domain/provider_sign_out.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_appauth_platform_interface/flutter_appauth_platform_interface.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -21,6 +22,7 @@ const _session = {
 const _endpoints = OidcEndpoints(
   authorizationEndpoint: 'https://auth.example.test/authorize',
   tokenEndpoint: 'https://auth.example.test/token',
+  endSessionEndpoint: 'https://auth.example.test/logout',
 );
 
 OidcConfig _configWith(String issuerUrl) => OidcConfig(
@@ -40,6 +42,7 @@ class _FakeAuthService extends AuthService {
     this.endpointsError,
     this.mobileCodeResponse = _session,
     this.mobileCodeError,
+    this.providerSignOut,
   }) : config = config ?? const OidcConfig(),
        super(Dio());
 
@@ -52,10 +55,12 @@ class _FakeAuthService extends AuthService {
   /// Null stands for a server from before the code exchange.
   final Map<String, dynamic>? mobileCodeResponse;
   final Object? mobileCodeError;
+  final ProviderSignOut? providerSignOut;
 
   final exchangedTokens = <String>[];
   final exchangedCodes =
       <({String code, String verifier, String? nonce, String? iss})>[];
+  final revokedTokens = <String?>[];
 
   @override
   Future<OidcConfig> getOidcConfig() async => config;
@@ -92,24 +97,38 @@ class _FakeAuthService extends AuthService {
     exchangedTokens.add(accessToken);
     return _session;
   }
+
+  @override
+  Future<ProviderSignOut?> revokeRefreshToken(String? refreshToken) async {
+    revokedTokens.add(refreshToken);
+    return providerSignOut;
+  }
 }
 
 typedef _AuthorizeHandler =
     FutureOr<AuthorizationResponse> Function(AuthorizationRequest);
 typedef _TokenHandler = FutureOr<TokenResponse> Function(TokenRequest);
+typedef _EndSessionHandler =
+    FutureOr<EndSessionResponse> Function(EndSessionRequest);
 
 /// An AppAuth platform that answers as each test scripts.
 class _FakeAppAuthPlatform extends FlutterAppAuthPlatform
     with MockPlatformInterfaceMixin {
-  _FakeAppAuthPlatform({_AuthorizeHandler? onAuthorize, _TokenHandler? onToken})
-    : _onAuthorize = onAuthorize ?? ((_) => _authResponse()),
-      _onToken = onToken ?? ((_) => _tokenResponse());
+  _FakeAppAuthPlatform({
+    _AuthorizeHandler? onAuthorize,
+    _TokenHandler? onToken,
+    _EndSessionHandler? onEndSession,
+  }) : _onAuthorize = onAuthorize ?? ((_) => _authResponse()),
+       _onToken = onToken ?? ((_) => _tokenResponse()),
+       _onEndSession = onEndSession ?? ((_) => EndSessionResponse(null));
 
   final _AuthorizeHandler _onAuthorize;
   final _TokenHandler _onToken;
+  final _EndSessionHandler _onEndSession;
 
   final authorizeRequests = <AuthorizationRequest>[];
   final tokenRequests = <TokenRequest>[];
+  final endSessionRequests = <EndSessionRequest>[];
 
   @override
   Future<AuthorizationResponse> authorize(AuthorizationRequest request) async {
@@ -121,6 +140,12 @@ class _FakeAppAuthPlatform extends FlutterAppAuthPlatform
   Future<TokenResponse> token(TokenRequest request) async {
     tokenRequests.add(request);
     return _onToken(request);
+  }
+
+  @override
+  Future<EndSessionResponse> endSession(EndSessionRequest request) async {
+    endSessionRequests.add(request);
+    return _onEndSession(request);
   }
 }
 
@@ -364,6 +389,92 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('signing out', () {
+    Future<void> signedIn() async {
+      await storage.write(key: StorageKeys.accessToken, value: 'anchor-access');
+      await storage.write(
+        key: StorageKeys.refreshToken,
+        value: 'anchor-refresh',
+      );
+    }
+
+    test('returns the provider sign-out the server asks for', () async {
+      await signedIn();
+      final service = _FakeAuthService(
+        providerSignOut: const ProviderSignOut('id-1'),
+      );
+
+      final providerSignOut = await repo(service).logout();
+
+      expect(service.revokedTokens, ['anchor-refresh']);
+      expect(providerSignOut?.idTokenHint, 'id-1');
+      expect(await storage.read(key: StorageKeys.accessToken), isNull);
+      expect(await storage.read(key: StorageKeys.refreshToken), isNull);
+    });
+
+    test('returns nothing when sign-out sync is off', () async {
+      await signedIn();
+
+      expect(await repo(_FakeAuthService()).logout(), isNull);
+      expect(await storage.read(key: StorageKeys.accessToken), isNull);
+    });
+
+    test('opens the provider’s sign-out page', () async {
+      await repo(
+        _FakeAuthService(),
+      ).endProviderSession(const ProviderSignOut('id-1'));
+
+      final request = appAuth.endSessionRequests.single;
+      expect(request.idTokenHint, 'id-1');
+      expect(request.postLogoutRedirectUrl, 'anchor://oidc/callback');
+      expect(
+        request.serviceConfiguration?.endSessionEndpoint,
+        'https://auth.example.test/logout',
+      );
+    });
+
+    test('skips a provider without a sign-out page', () async {
+      final service = _FakeAuthService(
+        endpoints: const OidcEndpoints(
+          authorizationEndpoint: 'https://auth.example.test/authorize',
+          tokenEndpoint: 'https://auth.example.test/token',
+        ),
+      );
+
+      await repo(service).endProviderSession(const ProviderSignOut('id-1'));
+
+      expect(appAuth.endSessionRequests, isEmpty);
+    });
+
+    test('never fails: closing the page early is fine', () async {
+      useAppAuth(_FakeAppAuthPlatform(onEndSession: (_) => throw _cancelled()));
+
+      await repo(
+        _FakeAuthService(),
+      ).endProviderSession(const ProviderSignOut('id-1'));
+    });
+
+    test('never fails: a provider error is fine', () async {
+      useAppAuth(
+        _FakeAppAuthPlatform(onEndSession: (_) => throw _platformError()),
+      );
+
+      await repo(
+        _FakeAuthService(),
+      ).endProviderSession(const ProviderSignOut('id-1'));
+    });
+
+    test('never fails: a server that can’t be reached is fine', () async {
+      final service = _FakeAuthService(
+        endpointsError: const UnreachableFailure(),
+      );
+
+      await repo(service).endProviderSession(const ProviderSignOut('id-1'));
+
+      expect(appAuth.endSessionRequests, isEmpty);
     });
   });
 }

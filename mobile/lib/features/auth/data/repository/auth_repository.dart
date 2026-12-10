@@ -8,6 +8,7 @@ import '../../../../core/logging/log_tags.dart';
 import '../../../../core/storage/secure_storage_provider.dart';
 import '../../../../core/storage/storage_keys.dart';
 import '../../domain/auth_failure.dart';
+import '../../domain/provider_sign_out.dart';
 import '../../domain/user.dart';
 import '../remote/auth_service.dart';
 
@@ -96,12 +97,11 @@ class AuthRepository {
     return saveSession(data);
   }
 
-  Future<void> logout() async {
+  Future<ProviderSignOut?> logout() async {
     final refreshToken = await _storage.read(key: StorageKeys.refreshToken);
-    if (refreshToken != null) {
-      await _authService.revokeRefreshToken(refreshToken);
-    }
+    final providerSignOut = await _authService.revokeRefreshToken(refreshToken);
     await _clearSession();
+    return providerSignOut;
   }
 
   Future<void> deleteAccount(String? password) async {
@@ -242,6 +242,34 @@ class AuthRepository {
     return saveSession(
       await _authService.exchangeOidcMobileToken(idpAccessToken),
     );
+  }
+
+  /// Signs out of the provider in its browser page. Never throws.
+  Future<void> endProviderSession(ProviderSignOut signOut) async {
+    try {
+      final endpoints = await _authService.getOidcEndpoints();
+      final endSessionEndpoint = endpoints?.endSessionEndpoint;
+      if (endpoints == null || endSessionEndpoint == null) return;
+      await FlutterAppAuth().endSession(
+        EndSessionRequest(
+          idTokenHint: signOut.idTokenHint,
+          postLogoutRedirectUrl: _oidcRedirectUri,
+          serviceConfiguration: AuthorizationServiceConfiguration(
+            authorizationEndpoint: endpoints.authorizationEndpoint,
+            tokenEndpoint: endpoints.tokenEndpoint,
+            endSessionEndpoint: endSessionEndpoint,
+          ),
+        ),
+      );
+    } on FlutterAppAuthUserCancelledException {
+      // Closing the provider's page early leaves only the provider signed in.
+    } catch (error) {
+      AppLogger.instance.warn(
+        LogTags.auth,
+        'Provider sign-out failed',
+        error: error,
+      );
+    }
   }
 
   /// The server's endpoints when it has them; otherwise AppAuth finds them

@@ -10,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { UserInfoResponse, TokenEndpointResponse } from 'openid-client';
-import { SessionService } from '../sessions/session.service';
+import {
+  SessionService,
+  type ProviderSession,
+} from '../sessions/session.service';
+import { SyncEventsService } from '../../sync/sync-events.service';
 import { OidcConfigService } from './oidc-config.service';
 import {
   OidcClientService,
@@ -38,6 +42,7 @@ export class OidcService {
     private readonly oidcStateService: OidcStateService,
     private readonly oidcUserService: OidcUserService,
     private readonly twoFactor: TwoFactorService,
+    private readonly syncEvents: SyncEventsService,
   ) {}
 
   /**
@@ -91,10 +96,12 @@ export class OidcService {
         storedState.state,
         storedState.codeVerifier,
       );
+      const { userId, provider } = await this.userFromTokens(tokenResponse);
       return {
-        userId: await this.userFromTokens(tokenResponse),
+        userId,
         redirectUrl:
           this.validateRedirectUrl(storedState.redirectUrl, '/') ?? '/',
+        ...(provider ? { provider } : {}),
       };
     } catch (error) {
       this.logger.error('OIDC callback error:', error);
@@ -129,7 +136,11 @@ export class OidcService {
         ErrorCode.OIDC_LOGIN_CODE_INVALID,
       );
     }
-    return this.completeSignIn(signIn.userId, signIn.redirectUrl);
+    return this.completeSignIn(
+      signIn.userId,
+      signIn.redirectUrl,
+      signIn.provider,
+    );
   }
 
   /**
@@ -139,9 +150,10 @@ export class OidcService {
   private async completeSignIn(
     userId: string,
     redirectUrl: string,
+    provider?: ProviderSession,
   ): Promise<OidcAuthResult> {
-    await this.twoFactor.gateSignIn(userId);
-    const session = await this.sessions.signIn(userId);
+    await this.twoFactor.gateSignIn(userId, provider);
+    const session = await this.sessions.signIn(userId, provider);
     return { ...session, redirectUrl };
   }
 
@@ -189,7 +201,7 @@ export class OidcService {
         ErrorCode.OIDC_CALLBACK_INVALID,
       );
     }
-    let userId: string;
+    let signIn: { userId: string; provider?: ProviderSession };
     try {
       const tokenResponse = await this.oidcClientService.exchangeMobileCode(
         code,
@@ -197,7 +209,7 @@ export class OidcService {
         nonce,
         iss,
       );
-      userId = await this.userFromTokens(tokenResponse);
+      signIn = await this.userFromTokens(tokenResponse);
     } catch (error) {
       this.logger.error('OIDC mobile code exchange failed:', error);
       throw this.signInFailure(
@@ -205,7 +217,7 @@ export class OidcService {
         'Failed to complete the provider sign-in.',
       );
     }
-    return this.completeSignIn(userId, '/');
+    return this.completeSignIn(signIn.userId, '/', signIn.provider);
   }
 
   /** The provider's endpoints, for the phone's authorization step. */
@@ -213,13 +225,66 @@ export class OidcService {
     return this.oidcClientService.endpoints();
   }
 
-  /** Signs in or links the person and returns their id. */
+  /**
+   * How a client signs out of the provider too: a URL for the browser, the
+   * ID token for the phone. Undefined when sync is off or the provider can't.
+   */
+  async providerSignOut(
+    provider?: ProviderSession,
+  ): Promise<{ url: string; idTokenHint: string } | undefined> {
+    if (!provider?.idToken) return undefined;
+    try {
+      if (!(await this.isSignOutSynced())) return undefined;
+      const url = await this.oidcClientService.signOutUrl(provider.idToken);
+      return url ? { url, idTokenHint: provider.idToken } : undefined;
+    } catch (error) {
+      this.logger.warn('Could not prepare the provider sign-out:', error);
+      return undefined;
+    }
+  }
+
+  /**
+   * Ends the sessions a provider's back-channel logout token names, and
+   * closes those people's event streams so their apps notice right away.
+   */
+  async handleBackChannelLogout(logoutToken: string): Promise<void> {
+    if (!(await this.isSignOutSynced())) {
+      throw coded(
+        new BadRequestException('Signing out with the provider is turned off'),
+        ErrorCode.OIDC_SIGN_OUT_SYNC_OFF,
+      );
+    }
+    const { sub, sid } =
+      await this.oidcClientService.verifyLogoutToken(logoutToken);
+    const userId = sub
+      ? await this.oidcUserService.findIdBySubject(sub)
+      : undefined;
+    if (!userId && !sid) return;
+
+    const ended = await this.sessions.endProviderSessions({ sid, userId });
+    for (const id of ended) {
+      this.syncEvents.disconnect(id);
+    }
+    if (ended.length > 0) {
+      this.logger.log(
+        `Provider sign-out ended sessions of ${ended.length} account(s)`,
+      );
+    }
+  }
+
+  private async isSignOutSynced(): Promise<boolean> {
+    const config = await this.oidcConfigService.getConfig();
+    return config.enabled && config.syncSignOut;
+  }
+
   private async userFromTokens(
     tokenResponse: TokenEndpointResponse,
-  ): Promise<string> {
-    const expectedSubject = (
-      tokenResponse as { claims?: () => { sub?: string } | undefined }
-    ).claims?.()?.sub;
+  ): Promise<{ userId: string; provider?: ProviderSession }> {
+    const idTokenClaims = (
+      tokenResponse as { claims?: () => Record<string, unknown> | undefined }
+    ).claims?.();
+    const expectedSubject =
+      typeof idTokenClaims?.sub === 'string' ? idTokenClaims.sub : undefined;
     // Pass the ID token's subject so userinfo is checked against it.
     const userinfo = tokenResponse.access_token
       ? await this.oidcClientService.fetchUserInfo(
@@ -232,7 +297,20 @@ export class OidcService {
     // Links to an existing account by email when the email is verified.
     const user = await this.oidcUserService.findOrCreateUser(claims);
     this.refusePending(user.status);
-    return user.id;
+
+    const idToken = tokenResponse.id_token;
+    const sid = idTokenClaims?.sid;
+    return {
+      userId: user.id,
+      ...(idToken
+        ? {
+            provider: {
+              idToken,
+              ...(typeof sid === 'string' && sid ? { sid } : {}),
+            },
+          }
+        : {}),
+    };
   }
 
   private refusePending(status: string): void {

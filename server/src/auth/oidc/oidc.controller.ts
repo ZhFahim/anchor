@@ -6,6 +6,8 @@ import {
   Query,
   Req,
   Res,
+  Header,
+  HttpCode,
   BadRequestException,
   HttpException,
   InternalServerErrorException,
@@ -14,6 +16,7 @@ import type { Request, Response } from 'express';
 import { OidcService } from './oidc.service';
 import { OidcConfigService } from './oidc-config.service';
 import { getErrorMessage } from './oidc.utils';
+import { SIGNED_OUT_STATE } from './oidc.constants';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
 
@@ -75,6 +78,11 @@ export class OidcController {
     @Res() res: Response,
   ) {
     const frontendUrl = this.oidcConfigService.getAppUrl();
+
+    // The provider sends people back here after signing them out.
+    if (!code && !error && (!state || state === SIGNED_OUT_STATE)) {
+      return res.redirect(`${frontendUrl}/login`);
+    }
 
     if (error) {
       const errorMsg = errorDescription || error;
@@ -187,6 +195,23 @@ export class OidcController {
   @Get('endpoints')
   async endpoints() {
     return this.oidcService.providerEndpoints();
+  }
+
+  /**
+   * OpenID Connect Back-Channel Logout: the provider calls this when someone
+   * signs out there, and their Anchor sessions from that sign-in end too.
+   */
+  @Post('backchannel-logout')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async backChannelLogout(@Body('logout_token') logoutToken: unknown) {
+    if (typeof logoutToken !== 'string' || !logoutToken.trim()) {
+      throw coded(
+        new BadRequestException('Missing logout_token'),
+        ErrorCode.OIDC_LOGOUT_TOKEN_INVALID,
+      );
+    }
+    await this.oidcService.handleBackChannelLogout(logoutToken);
   }
 }
 

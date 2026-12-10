@@ -6,7 +6,10 @@ import {
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SessionService } from '../sessions/session.service';
+import {
+  SessionService,
+  type ProviderSession,
+} from '../sessions/session.service';
 import { ChallengeService, type OpenChallenge } from './challenge.service';
 import {
   TwoFactorCodeService,
@@ -31,7 +34,7 @@ export class TwoFactorService {
    * Returns when the sign-in may finish; otherwise throws 401
    * TWO_FACTOR_REQUIRED or 403 TWO_FACTOR_SETUP_REQUIRED with a challenge.
    */
-  async gateSignIn(userId: string): Promise<void> {
+  async gateSignIn(userId: string, provider?: ProviderSession): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -50,7 +53,11 @@ export class TwoFactorService {
       ) {
         throw keyUnusable();
       }
-      const challenge = await this.challenges.create('login_2fa', userId);
+      const challenge = await this.challenges.create(
+        'login_2fa',
+        userId,
+        provider,
+      );
       throw coded(
         new UnauthorizedException({
           statusCode: 401,
@@ -73,16 +80,16 @@ export class TwoFactorService {
           statusCode: 403,
           message: 'Two-factor setup required',
           error: 'Forbidden',
-          ...(await this.enrollment(userId)),
+          ...(await this.enrollment(userId, provider)),
         }),
         ErrorCode.TWO_FACTOR_SETUP_REQUIRED,
       );
     }
   }
 
-  async enrollment(userId: string) {
+  async enrollment(userId: string, provider?: ProviderSession) {
     const [challenge, methods] = await Promise.all([
-      this.challenges.create('enroll', userId),
+      this.challenges.create('enroll', userId, provider),
       this.policy.capabilities(),
     ]);
     return { challenge, methods };
@@ -93,15 +100,18 @@ export class TwoFactorService {
   }
 
   /**
-   * Returns the id of who signed in.
+   * Returns who signed in, and the provider sign-in that started it.
    */
-  async completeSignIn(token: string, input: CodeInput): Promise<string> {
+  async completeSignIn(
+    token: string,
+    input: CodeInput,
+  ): Promise<OpenChallenge> {
     const challenge = await this.challenges.find(token, 'login_2fa');
     await this.codes.verify(challenge.userId, input);
     if (!(await this.challenges.consume(challenge.id))) {
       throw challengeExpired();
     }
-    return challenge.userId;
+    return challenge;
   }
 
   /**
