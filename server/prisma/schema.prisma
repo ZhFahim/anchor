@@ -55,6 +55,11 @@ enum ChallengeKind {
   enroll
 }
 
+enum TokenAccess {
+  readOnly
+  readWrite
+}
+
 enum RevisionCause {
   edit
   conflict
@@ -68,6 +73,7 @@ model User {
   name                 String
   profileImage         String?
   apiToken             String?          @unique
+  apiTokenAccess       TokenAccess      @default(readWrite)
   isAdmin              Boolean          @default(false)
   status               UserStatus       @default(active)
   oidcSubject          String?          @unique
@@ -87,6 +93,8 @@ model User {
   noteReminders        NoteReminder[]
   recoveryCodes        RecoveryCode[]
   loginChallenges      LoginChallenge[]
+  oauthGrants          OAuthGrant[]
+  oauthCodes           OAuthCode[]
 
   // Raised by every sign-out everywhere.
   sessionVersion          Int       @default(0)
@@ -126,6 +134,63 @@ model LoginChallenge {
 
   @@index([expiresAt])
   @@index([userId])
+}
+
+// An app that registered itself to ask people for access (RFC 7591).
+model OAuthClient {
+  id           String       @id @default(uuid())
+  name         String
+  redirectUris String[]
+  // Null for a public client, which proves itself with PKCE alone.
+  secretHash   String?
+  createdAt    DateTime     @default(now())
+  // Set the first time someone allows the app.
+  authorizedAt DateTime?
+  grants       OAuthGrant[]
+  codes        OAuthCode[]
+
+  @@index([authorizedAt, createdAt])
+}
+
+// One-time code that an app trades for its tokens.
+model OAuthCode {
+  id            String      @id @default(uuid())
+  codeHash      String      @unique
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  redirectUri   String
+  codeChallenge String
+  access        TokenAccess
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+// One person's permission for one app, with the app's current tokens.
+model OAuthGrant {
+  id                       String      @id @default(uuid())
+  userId                   String
+  user                     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId                 String
+  client                   OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  access                   TokenAccess
+  accessTokenHash          String      @unique
+  accessExpiresAt          DateTime
+  refreshTokenHash         String      @unique
+  refreshExpiresAt         DateTime
+  // The refresh token before this one, honored briefly in case the app never
+  // received its replacement.
+  previousRefreshTokenHash String?     @unique
+  previousRefreshUntil     DateTime?
+  createdAt                DateTime    @default(now())
+  lastUsedAt               DateTime?
+
+  @@index([userId])
+  @@index([refreshExpiresAt])
 }
 
 model Settings {

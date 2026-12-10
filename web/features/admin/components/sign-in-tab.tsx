@@ -18,6 +18,7 @@ import { getRegistrationSettings, updateRegistrationMode } from "../api";
 import { adminKeys } from "../queries";
 import type { RegistrationMode } from "../types";
 import { LockNote } from "./admin-parts";
+import { AiAppsSetting } from "./ai-apps-setting";
 import { SingleSignOn } from "./single-sign-on";
 import { TwoFactorSection } from "./two-factor-section";
 
@@ -114,6 +115,7 @@ export function SignInTab({ hidden }: { hidden?: boolean }) {
       </section>
       <TwoFactorSection />
       <SingleSignOn isHidden={hidden} />
+      <AiAppsSetting isHidden={hidden} />
     </div>
   );
 }

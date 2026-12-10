@@ -235,6 +235,9 @@ export class SessionService {
     });
     await tx.refreshToken.deleteMany({ where: { userId } });
     await tx.loginChallenge.deleteMany({ where: { userId } });
+    // Connected AI apps go too.
+    await tx.oAuthGrant.deleteMany({ where: { userId } });
+    await tx.oAuthCode.deleteMany({ where: { userId } });
   }
 
   private async lock(

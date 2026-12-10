@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { McpSettingsService } from '../mcp/mcp-settings.service';
 import { SessionService } from '../auth/sessions/session.service';
 import { TwoFactorPolicyService } from '../auth/two-factor/two-factor-policy.service';
 import { TwoFactorService } from '../auth/two-factor/two-factor.service';
@@ -30,6 +31,7 @@ export class AdminService {
     private settingsService: SettingsService,
     private oidcConfigService: OidcConfigService,
     private userDeletionService: UserDeletionService,
+    private mcpSettings: McpSettingsService,
     private twoFactorService: TwoFactorService,
     private twoFactorPolicy: TwoFactorPolicyService,
     private sessions: SessionService,
@@ -64,6 +66,14 @@ export class AdminService {
   async updateRegistrationMode(mode: 'disabled' | 'enabled' | 'review') {
     await this.settingsService.setRegistrationMode(mode);
     return this.settingsService.getRegistrationSettings();
+  }
+
+  getMcpSettings() {
+    return this.mcpSettings.getSettings();
+  }
+
+  updateMcpSettings(enabled: boolean) {
+    return this.mcpSettings.setEnabled(enabled);
   }
 
   async findUsers(

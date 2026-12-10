@@ -204,6 +204,12 @@ describe('AuthService', () => {
     loginChallenge: {
       deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
     },
+    oAuthGrant: {
+      deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
+    oAuthCode: {
+      deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
   } as unknown as PrismaService;
 
   const sign = vi.fn<(payload: object) => string>(() => 'signed-access-token');

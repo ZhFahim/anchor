@@ -35,9 +35,18 @@ export const StorageConfig = registerAs('storage', () => {
   };
 });
 
+/** `enabled` is undefined when MCP_ENABLED is unset, which leaves the choice to the admin. */
+export const McpConfig = registerAs('mcp', () => {
+  const enabled = process.env.MCP_ENABLED?.trim().toLowerCase();
+  return {
+    enabled: enabled ? enabled === 'true' : undefined,
+  };
+});
+
 export const configurations = [
   AppConfig,
   DatabaseConfig,
   AuthConfig,
   StorageConfig,
+  McpConfig,
 ];

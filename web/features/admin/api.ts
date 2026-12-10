@@ -2,12 +2,14 @@ import { api } from "@/lib/api/client";
 import type {
   AdminStats,
   AdminUser,
+  AiAppsSettings,
   CreateUserDto,
   OidcSettings,
   RegistrationSettings,
   ResetPasswordResponse,
   TwoFactorPolicy,
   TwoFactorSettings,
+  UpdateAiAppsSettingsDto,
   UpdateOidcSettingsDto,
   UpdateRegistrationModeDto,
   UpdateUserDto,
@@ -97,6 +99,18 @@ export async function updateOidcSettings(
   return api
     .patch("api/admin/settings/oidc", { json: data })
     .json<OidcSettings>();
+}
+
+export async function getAiAppsSettings(): Promise<AiAppsSettings> {
+  return api.get("api/admin/settings/mcp").json<AiAppsSettings>();
+}
+
+export async function updateAiAppsSettings(
+  data: UpdateAiAppsSettingsDto,
+): Promise<AiAppsSettings> {
+  return api
+    .patch("api/admin/settings/mcp", { json: data })
+    .json<AiAppsSettings>();
 }
 
 export async function getTwoFactorSettings(): Promise<TwoFactorSettings> {

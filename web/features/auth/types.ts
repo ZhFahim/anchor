@@ -99,6 +99,8 @@ export interface RefreshTokenResponse {
 
 export interface ApiTokenResponse {
   apiToken: string | null;
+  /** What the token may do. Older servers leave it out. */
+  access?: "readOnly" | "readWrite";
 }
 
 export interface LoginCredentials {

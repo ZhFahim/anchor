@@ -25,6 +25,7 @@ import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
+import { SetApiTokenAccessDto } from './dto/set-api-token-access.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { PROFILE_IMAGE_MAX_BYTES } from './constants/auth.constants';
@@ -92,6 +93,15 @@ export class AuthController {
   @Post('api-token/regenerate')
   regenerateApiToken(@CurrentUser() user: User) {
     return this.authService.regenerateApiToken(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('api-token/access')
+  setApiTokenAccess(
+    @CurrentUser() user: User,
+    @Body() dto: SetApiTokenAccessDto,
+  ) {
+    return this.authService.setApiTokenAccess(user.id, dto.access);
   }
 
   @UseGuards(JwtAuthGuard)

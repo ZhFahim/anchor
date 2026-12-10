@@ -542,6 +542,24 @@ export class NotesService {
     return notes.map((note) => transformNote(note, userId));
   }
 
+  /** The person's reminders with their notes' titles, soonest first. */
+  async listReminders(userId: string) {
+    const rows = await this.prisma.noteReminder.findMany({
+      where: { userId, note: { state: NoteState.active } },
+      select: {
+        noteId: true,
+        remindAt: true,
+        recurrence: true,
+        note: { select: { title: true } },
+      },
+      orderBy: { remindAt: 'asc' },
+    });
+    return rows.map(({ note, ...reminder }) => ({
+      ...reminder,
+      title: note.title,
+    }));
+  }
+
   // Auto-delete notes that have been in trash for longer than retention period
   // Transitions trashed → deleted (tombstone) so sync clients can learn about the deletion
   async autoDeleteExpiredTrash(retentionDays = TRASH_RETENTION_DAYS) {

@@ -70,7 +70,7 @@ export class E2EApp {
 
   async resetDb(): Promise<void> {
     await this.prisma
-      .$executeRaw`TRUNCATE TABLE "User", "Settings" RESTART IDENTITY CASCADE`;
+      .$executeRaw`TRUNCATE TABLE "User", "Settings", "OAuthClient" RESTART IDENTITY CASCADE`;
   }
 
   // Backdates a note's clocks past Prisma, which would otherwise restamp

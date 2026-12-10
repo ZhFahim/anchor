@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { TokenAccess } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   hasSessionEnded,
@@ -29,6 +30,8 @@ export type AuthUser = {
   updatedAt: Date;
   /** The sign-in session, for a session token. */
   sessionId?: string;
+  /** What the API token may do, for an API token. */
+  apiTokenAccess?: TokenAccess;
 };
 
 @Injectable()
@@ -76,10 +79,10 @@ export class TokenResolverService {
   private async resolveUserFromApiToken(
     token: string,
   ): Promise<AuthUser | null> {
-    const user = await this.prisma.user.findUnique({
+    const row = await this.prisma.user.findUnique({
       where: { apiToken: token },
-      select: AUTH_USER_SELECT,
+      select: { ...AUTH_USER_SELECT, apiTokenAccess: true },
     });
-    return user;
+    return row;
   }
 }

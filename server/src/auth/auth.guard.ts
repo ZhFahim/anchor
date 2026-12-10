@@ -1,17 +1,21 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ExtractJwt } from 'passport-jwt';
-import { UserStatus } from '../generated/prisma/enums';
+import { TokenAccess, UserStatus } from '../generated/prisma/enums';
 import { TokenResolverService } from './token-resolver.service';
 import { AuthenticatedRequest } from './authenticated-request';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
 
 const extractBearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
+
+/** Refused for a read-only API token. */
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -41,6 +45,16 @@ export class AuthGuard implements CanActivate {
       throw coded(
         new UnauthorizedException('Account pending approval'),
         ErrorCode.ACCOUNT_PENDING,
+      );
+    }
+
+    if (
+      user.apiTokenAccess === TokenAccess.readOnly &&
+      WRITE_METHODS.has(request.method)
+    ) {
+      throw coded(
+        new ForbiddenException('This API token can only read'),
+        ErrorCode.TOKEN_READ_ONLY,
       );
     }
 

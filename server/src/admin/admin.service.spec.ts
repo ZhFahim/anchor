@@ -7,6 +7,7 @@ import { TwoFactorPolicyService } from '../auth/two-factor/two-factor-policy.ser
 import { TwoFactorService } from '../auth/two-factor/two-factor.service';
 import { OidcConfigService } from '../auth/oidc/oidc-config.service';
 import { UserDeletionService } from '../users/user-deletion.service';
+import { McpSettingsService } from '../mcp/mcp-settings.service';
 
 describe('AdminService.findUsers', () => {
   let findMany: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ describe('AdminService.findUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as McpSettingsService,
       {} as TwoFactorService,
       {} as TwoFactorPolicyService,
       {} as SessionService,
@@ -150,6 +152,7 @@ describe('AdminService.getPendingUsers', () => {
       {} as SettingsService,
       {} as OidcConfigService,
       {} as UserDeletionService,
+      {} as McpSettingsService,
       {} as TwoFactorService,
       {} as TwoFactorPolicyService,
       {} as SessionService,

@@ -7,12 +7,14 @@ import {
   Lock,
   PencilLine,
   ShieldCheck,
+  Sparkles,
   SunMoon,
   Trash2,
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { useAiApps } from "@/features/ai-apps/hooks/use-ai-apps";
 import { glidePill, prefersReducedMotion } from "@/lib/motion";
 import { onUserScroll } from "@/lib/user-scroll";
 import { useTwoFactor } from "../hooks/use-two-factor";
@@ -22,6 +24,7 @@ const SECTIONS = [
   { id: "appearance", labelKey: "settingsAppearance", icon: SunMoon },
   { id: "editor", labelKey: "settingsEditor", icon: PencilLine },
   { id: "token", labelKey: "settingsApiToken", icon: KeyRound },
+  { id: "ai-apps", labelKey: "settingsAiApps", icon: Sparkles },
   { id: "data", labelKey: "settingsImportExport", icon: HardDriveDownload },
   { id: "password", labelKey: "settingsPassword", icon: Lock },
   { id: "two-factor", labelKey: "settingsTwoFactorShort", icon: ShieldCheck },
@@ -31,11 +34,16 @@ const SECTIONS = [
 
 export function SettingsNav() {
   const t = useTranslations();
-  const { isHidden } = useTwoFactor();
+  const { isHidden: isTwoFactorHidden } = useTwoFactor();
+  const { isEnabled: hasAiApps } = useAiApps();
   const sections = React.useMemo(
     () =>
-      SECTIONS.filter((section) => section.id !== "two-factor" || !isHidden),
-    [isHidden],
+      SECTIONS.filter(
+        (section) =>
+          (section.id !== "two-factor" || !isTwoFactorHidden) &&
+          (section.id !== "ai-apps" || hasAiApps),
+      ),
+    [isTwoFactorHidden, hasAiApps],
   );
   const [activeSection, setActiveSection] = React.useState<string>(
     SECTIONS[0].id,

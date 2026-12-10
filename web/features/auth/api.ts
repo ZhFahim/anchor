@@ -154,6 +154,14 @@ export async function revokeApiToken(): Promise<ApiTokenResponse> {
   return api.delete("api/auth/api-token").json<ApiTokenResponse>();
 }
 
+export async function setApiTokenAccess(
+  access: ApiTokenResponse["access"],
+): Promise<ApiTokenResponse> {
+  return api
+    .patch("api/auth/api-token/access", { json: { access } })
+    .json<ApiTokenResponse>();
+}
+
 export async function getOidcConfig(): Promise<OidcConfig> {
   return api.get("api/auth/oidc/config").json<OidcConfig>();
 }
