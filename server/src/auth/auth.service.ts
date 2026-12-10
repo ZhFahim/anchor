@@ -328,7 +328,12 @@ export class AuthService {
     return { apiToken, scope: user.apiTokenScope };
   }
 
-  async changePassword(userId: string, changePasswordDto: ChangePasswordDto) {
+  /** Signs out everywhere; this session carries on with new tokens. */
+  async changePassword(
+    userId: string,
+    changePasswordDto: ChangePasswordDto,
+    sessionId?: string,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, password: true },
@@ -385,6 +390,7 @@ export class AuthService {
       BCRYPT_SALT_ROUNDS,
     );
 
+    const provider = await this.sessions.providerOf(sessionId);
     await this.prisma.$transaction(async (tx) => {
       await this.sessions.endAll(tx, userId);
       await tx.user.update({
@@ -392,7 +398,7 @@ export class AuthService {
         data: { password: hashedPassword },
       });
     });
-    const tokens = await this.sessions.createTokens(userId);
+    const tokens = await this.sessions.createTokens(userId, provider);
     return { message: 'Password changed successfully', ...tokens };
   }
 

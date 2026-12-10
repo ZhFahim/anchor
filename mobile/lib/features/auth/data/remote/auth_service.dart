@@ -5,6 +5,8 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../domain/auth_failure.dart';
 import '../../domain/oidc_config.dart';
+import '../../domain/oidc_endpoints.dart';
+import '../../domain/provider_sign_out.dart';
 
 part 'auth_service.g.dart';
 
@@ -115,12 +117,38 @@ class AuthService {
     }
   }
 
-  Future<void> revokeRefreshToken(String? refreshToken) async {
-    if (refreshToken == null || refreshToken.isEmpty) return;
+  /// Null unless the server asks the app to sign out of the provider too.
+  Future<ProviderSignOut?> revokeRefreshToken(String? refreshToken) async {
+    if (refreshToken == null || refreshToken.isEmpty) return null;
     try {
-      await _dio.post('/api/auth/logout', data: {'refreshToken': refreshToken});
+      final response = await _dio.post(
+        '/api/auth/logout',
+        data: {'refreshToken': refreshToken},
+      );
+      final data = response.data;
+      final providerSignOut = data is Map ? data['providerSignOut'] : null;
+      final idTokenHint = providerSignOut is Map
+          ? providerSignOut['idTokenHint']
+          : null;
+      return idTokenHint is String && idTokenHint.isNotEmpty
+          ? ProviderSignOut(idTokenHint)
+          : null;
     } on Exception {
       // Local sign-out goes ahead anyway.
+      return null;
+    }
+  }
+
+  /// Null when the server predates the endpoint.
+  Future<OidcEndpoints?> getOidcEndpoints() async {
+    try {
+      final response = await _dio.get('/api/auth/oidc/endpoints');
+      final endpoints = OidcEndpoints.fromJson(response.data);
+      if (endpoints == null) throw const ProviderSignInFailure();
+      return endpoints;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      throw authFailureOf(error);
     }
   }
 
@@ -131,6 +159,44 @@ class AuthService {
           data: {'access_token': accessToken},
         ),
       );
+
+  /// The server redeems the code with its own credentials (#118), so
+  /// providers that need a client secret work too. [nonce] is the one AppAuth
+  /// sent and [iss] the provider's RFC 9207 issuer, when it sends one; the
+  /// server checks the ID token against both. Null when the server predates
+  /// the endpoint.
+  Future<Map<String, dynamic>?> exchangeOidcMobileCode(
+    String code,
+    String codeVerifier, {
+    String? nonce,
+    String? iss,
+  }) async {
+    final trimmedNonce = nonce?.trim();
+    final trimmedIss = iss?.trim();
+    try {
+      final response = await _dio.post(
+        '/api/auth/oidc/exchange/mobile-code',
+        data: {
+          'code': code,
+          'code_verifier': codeVerifier,
+          // Blank strings are treated like absent values, matching the
+          // server's validation.
+          if (trimmedNonce != null && trimmedNonce.isNotEmpty)
+            'nonce': trimmedNonce,
+          if (trimmedIss != null && trimmedIss.isNotEmpty) 'iss': trimmedIss,
+        },
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        // Not an Anchor server answering: a proxy or a captive portal.
+        throw const ProviderSignInFailure();
+      }
+      return data;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      throw authFailureOf(error);
+    }
+  }
 
   Future<T> _send<T>(Future<Response<dynamic>> Function() request) async {
     try {

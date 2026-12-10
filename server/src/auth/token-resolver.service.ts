@@ -3,7 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { OAuthKeysService } from './oauth/oauth-keys.service';
 import type { ApiTokenScope } from '../generated/prisma/enums';
-import { isSessionRevoked } from './sessions/session-version';
+import {
+  hasSessionEnded,
+  sessionCheckSelect,
+  type SessionClaims,
+} from './sessions/session-version';
 
 const AUTH_USER_SELECT = {
   id: true,
@@ -30,6 +34,8 @@ export type AuthUser = {
   authMethod: AuthMethod;
   createdAt: Date;
   updatedAt: Date;
+  /** The sign-in session, for a session token. */
+  sessionId?: string;
 };
 
 /** How this request was authenticated. `authMethod` is set by TokenResolverService. */
@@ -64,11 +70,9 @@ export class TokenResolverService {
 
   private async resolveUserFromJwt(token: string): Promise<AuthUser | null> {
     try {
-      const payload = this.jwtService.verify<{
-        sub?: string;
-        kind?: string;
-        sv?: unknown;
-      }>(token);
+      const payload = this.jwtService.verify<
+        { sub?: string; kind?: string } & SessionClaims
+      >(token);
 
       // Session cookies are browser credentials, not bearer access tokens.
       if (payload?.kind === 'session') return null;
@@ -78,12 +82,18 @@ export class TokenResolverService {
 
       const row = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { ...AUTH_USER_SELECT, sessionVersion: true },
+        select: { ...AUTH_USER_SELECT, ...sessionCheckSelect(payload) },
       });
       if (!row) return null;
-      const { sessionVersion, ...user } = row;
-      if (isSessionRevoked(payload.sv, sessionVersion)) return null;
-      return { ...user, authMethod: 'jwt' as const };
+      const { sessionVersion, refreshTokens, ...user } = row;
+      if (hasSessionEnded(payload, { sessionVersion, refreshTokens })) {
+        return null;
+      }
+      return {
+        ...user,
+        authMethod: 'jwt' as const,
+        sessionId: typeof payload.sid === 'string' ? payload.sid : undefined,
+      };
     } catch {
       return null;
     }

@@ -75,7 +75,9 @@ export interface OidcSettings {
   clientId?: string;
   hasClientSecret: boolean;
   callbackUrl: string;
+  backChannelLogoutUrl: string;
   disableInternalAuth: boolean;
+  syncSignOut: boolean;
   isLocked: boolean;
   source: "env" | "database" | "default";
 }
@@ -88,6 +90,7 @@ export interface UpdateOidcSettingsDto {
   clientSecret?: string;
   clearClientSecret?: boolean;
   disableInternalAuth?: boolean;
+  syncSignOut?: boolean;
 }
 
 export interface McpSettings {

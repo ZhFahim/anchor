@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UserStatus } from '../../generated/prisma/enums';
 import { REFRESH_TOKEN_VALIDITY_DAYS } from '../constants/auth.constants';
@@ -142,6 +142,7 @@ export class OAuthTokenService {
       stored.userId,
       req.clientId,
       stored.scope ?? 'read-only',
+      stored.sessionId,
     );
   }
 
@@ -149,6 +150,8 @@ export class OAuthTokenService {
     userId: string,
     clientId: string,
     scope: string,
+    // A refresh keeps the session its first token started.
+    sessionId: string = randomUUID(),
   ): Promise<Extract<OAuthTokenResult, { access_token: string }>> {
     const access_token = await this.keys.signAccessToken({
       sub: userId,
@@ -160,7 +163,14 @@ export class OAuthTokenService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_VALIDITY_DAYS);
     await this.prisma.refreshToken.create({
-      data: { token: refresh_token, userId, expiresAt, scope, clientId },
+      data: {
+        token: refresh_token,
+        userId,
+        expiresAt,
+        sessionId,
+        scope,
+        clientId,
+      },
     });
 
     return {

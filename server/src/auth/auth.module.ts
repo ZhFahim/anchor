@@ -12,6 +12,7 @@ import { AuthGuard } from './auth.guard';
 import { SettingsModule } from '../settings/settings.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UserDeletionModule } from '../users/user-deletion.module';
+import { SyncModule } from '../sync/sync.module';
 import { OidcService } from './oidc/oidc.service';
 import { OidcController } from './oidc/oidc.controller';
 import { OidcConfigService } from './oidc/oidc-config.service';
@@ -54,6 +55,7 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     PrismaModule,
     UserDeletionModule,
     McpEnableModule,
+    SyncModule,
   ],
   controllers: [
     AuthController,

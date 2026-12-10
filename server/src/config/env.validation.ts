@@ -101,6 +101,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   MCP_PUBLIC_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_SYNC_SIGN_OUT?: string;
 }
 
 export function validate(

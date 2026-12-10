@@ -6,6 +6,8 @@ import {
   Query,
   Req,
   Res,
+  Header,
+  HttpCode,
   BadRequestException,
   HttpException,
   InternalServerErrorException,
@@ -15,6 +17,7 @@ import { OidcService } from './oidc.service';
 import { OidcConfigService } from './oidc-config.service';
 import { SessionCookieService } from '../session-cookie.service';
 import { getErrorMessage } from './oidc.utils';
+import { SIGNED_OUT_STATE } from './oidc.constants';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
 
@@ -78,6 +81,11 @@ export class OidcController {
   ) {
     const frontendUrl = this.oidcConfigService.getAppUrl();
 
+    // The provider sends people back here after signing them out.
+    if (!code && !error && (!state || state === SIGNED_OUT_STATE)) {
+      return res.redirect(`${frontendUrl}/login`);
+    }
+
     if (error) {
       const errorMsg = errorDescription || error;
       return res.redirect(
@@ -102,6 +110,12 @@ export class OidcController {
         `${frontendUrl}/login?code=${encodeURIComponent(exchangeCode)}&redirect=${encodeURIComponent(redirectUrl)}`,
       );
     } catch (error) {
+      const detail = providerDetailOf(error);
+      if (detail) {
+        return res.redirect(
+          `${frontendUrl}/login?error=${encodeURIComponent(detail)}&reason=${ErrorCode.OIDC_PROVIDER_ERROR}`,
+        );
+      }
       const errorMsg = getErrorMessage(
         error,
         'Failed to process OIDC callback',
@@ -146,6 +160,75 @@ export class OidcController {
     }
     return this.oidcService.exchangeMobileToken(accessToken);
   }
+
+  /**
+   * Redeems the phone's authorization code and PKCE verifier with the
+   * server's client secret (#118), so providers that require a secret work
+   * and the secret stays on the server.
+   */
+  @Post('exchange/mobile-code')
+  async exchangeMobileCode(
+    @Body('code') code: unknown,
+    @Body('code_verifier') codeVerifier: unknown,
+    @Body('nonce') nonce: unknown,
+    @Body('iss') iss: unknown,
+  ) {
+    const isNonEmptyString = (value: unknown): value is string =>
+      typeof value === 'string' && value.trim().length > 0;
+    const isOptionalString = (value: unknown): value is string | undefined =>
+      value === undefined || isNonEmptyString(value);
+
+    if (!isNonEmptyString(code) || !isNonEmptyString(codeVerifier)) {
+      throw coded(
+        new BadRequestException('Missing authorization code or PKCE verifier'),
+        ErrorCode.OIDC_CALLBACK_INVALID,
+      );
+    }
+    if (!isOptionalString(nonce) || !isOptionalString(iss)) {
+      throw coded(
+        new BadRequestException('Invalid nonce or issuer parameter'),
+        ErrorCode.OIDC_CALLBACK_INVALID,
+      );
+    }
+    return this.oidcService.handleMobileCodeExchange(
+      code,
+      codeVerifier,
+      nonce,
+      iss,
+    );
+  }
+
+  /** The provider's endpoints, so the phone can skip discovery. */
+  @Get('endpoints')
+  async endpoints() {
+    return this.oidcService.providerEndpoints();
+  }
+
+  /**
+   * OpenID Connect Back-Channel Logout: the provider calls this when someone
+   * signs out there, and their Anchor sessions from that sign-in end too.
+   */
+  @Post('backchannel-logout')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async backChannelLogout(@Body('logout_token') logoutToken: unknown) {
+    if (typeof logoutToken !== 'string' || !logoutToken.trim()) {
+      throw coded(
+        new BadRequestException('Missing logout_token'),
+        ErrorCode.OIDC_LOGOUT_TOKEN_INVALID,
+      );
+    }
+    await this.oidcService.handleBackChannelLogout(logoutToken);
+  }
+}
+
+/** The provider's own error text, when the provider refused the sign-in. */
+function providerDetailOf(error: unknown): string | undefined {
+  if (codeOf(error) !== ErrorCode.OIDC_PROVIDER_ERROR) return undefined;
+  const { params } = (error as HttpException).getResponse() as {
+    params?: { detail?: unknown };
+  };
+  return typeof params?.detail === 'string' ? params.detail : undefined;
 }
 
 function codeOf(error: unknown): string | undefined {

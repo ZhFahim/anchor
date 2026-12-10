@@ -451,6 +451,7 @@ export class AdminService {
     clientSecret?: string;
     clearClientSecret?: boolean;
     disableInternalAuth?: boolean;
+    syncSignOut?: boolean;
   }) {
     const { clearClientSecret, ...rest } = settings;
     const toSet = { ...rest };

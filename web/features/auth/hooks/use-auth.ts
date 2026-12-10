@@ -14,7 +14,13 @@ import {
   register as registerApi,
   revokeRefreshToken,
 } from "../api";
-import { getRefreshToken, hasAccessToken, useAuthStore } from "../store";
+import {
+  clearAccessToken,
+  clearRefreshToken,
+  getRefreshToken,
+  hasAccessToken,
+  useAuthStore,
+} from "../store";
 import type {
   LoginCredentials,
   RegisterCredentials,
@@ -57,10 +63,20 @@ export function useAuth() {
   } = useAuthStore();
 
   const logout = useCallback(async () => {
+    let providerSignOutUrl: string | undefined;
     try {
-      await revokeRefreshToken(getRefreshToken());
+      const result = await revokeRefreshToken(getRefreshToken());
+      providerSignOutUrl = result.providerSignOut?.url;
     } catch {
       // Sign out locally anyway.
+    }
+    if (providerSignOutUrl) {
+      // The store stays as it is until the provider's page replaces this one.
+      clearAccessToken();
+      clearRefreshToken();
+      useAuthStore.persist.clearStorage();
+      window.location.assign(providerSignOutUrl);
+      return;
     }
     clearAuth({ hasSignedOut: true });
   }, [clearAuth]);

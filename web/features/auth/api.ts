@@ -5,6 +5,7 @@ import type {
   AuthResponse,
   ChangePasswordCredentials,
   LoginCredentials,
+  LogoutResponse,
   OidcConfig,
   RegisterCredentials,
   RegisterOutcome,
@@ -173,7 +174,9 @@ export async function exchangeOidcCode(code: string): Promise<SignInOutcome> {
 
 export async function revokeRefreshToken(
   refreshToken?: string | null,
-): Promise<void> {
-  if (!refreshToken) return;
-  return api.post("api/auth/logout", { json: { refreshToken } }).json<void>();
+): Promise<LogoutResponse> {
+  if (!refreshToken) return {};
+  return api
+    .post("api/auth/logout", { json: { refreshToken } })
+    .json<LogoutResponse>();
 }

@@ -2,6 +2,8 @@
  * Shared OIDC types.
  */
 
+import type { ProviderSession } from '../sessions/session.service';
+
 export interface OidcUserClaims {
   email: string;
   /** The provider's `email_verified`; anything but true counts as no. */
@@ -18,6 +20,8 @@ export interface OidcConfig {
   clientId?: string;
   clientSecret?: string;
   disableInternalAuth: boolean;
+  /** Signing out of Anchor or of the provider signs out of both. */
+  syncSignOut: boolean;
 }
 
 interface OidcUserPayload {
@@ -41,4 +45,5 @@ export interface OidcAuthResult {
 export interface OidcSignIn {
   userId: string;
   redirectUrl: string;
+  provider?: ProviderSession;
 }

@@ -4808,12 +4808,12 @@
   "@adminSsoSecretClear": {
     "description": "Small button inside the Client secret field that removes the saved secret. Verb. Short."
   },
-  "adminSsoSecretPhoneHelp": "The Anchor phone app needs a public client, so leave this empty if people sign in from their phones.",
-  "@adminSsoSecretPhoneHelp": {
+  "adminSsoSecretHelp": "Leave this empty for a public client.",
+  "@adminSsoSecretHelp": {
     "description": "Help under the empty Client secret field. A public client is an OIDC term for a sign-in setup without a secret."
   },
-  "adminSsoSecretPhonePlaceholder": "Leave empty for the phone app",
-  "@adminSsoSecretPhonePlaceholder": {
+  "adminSsoSecretPlaceholder": "Leave empty for a public client",
+  "@adminSsoSecretPlaceholder": {
     "description": "Placeholder of the empty Client secret field. Short."
   },
   "adminSsoOnly": "Only sign in with {provider}",
@@ -4828,6 +4828,18 @@
   "@adminSsoOnlyHelp": {
     "description": "Text under the Only sign in with switch."
   },
+  "adminSsoSignOut": "Sign out with {provider}",
+  "@adminSsoSignOut": {
+    "description": "Title of the switch that makes signing out of Anchor also sign out of the sign-in service, and signing out there also sign out of Anchor. {provider} is the sign-in service's name, as the admin typed it."
+  },
+  "adminSsoSignOutUnnamed": "Sign out with your provider",
+  "@adminSsoSignOutUnnamed": {
+    "description": "Title of the same switch while no provider name is typed."
+  },
+  "adminSsoSignOutHelp": "Signing out of one also signs out of the other, on the web and on phones.",
+  "@adminSsoSignOutHelp": {
+    "description": "Text under the Sign out with switch. One and the other are Anchor and the sign-in service."
+  },
   "adminSsoCallbackUrl": "Callback URL",
   "@adminSsoCallbackUrl": {
     "description": "Label, and screen reader name, of the read-only field with the address the sign-in service sends people back to. Technical term from the OIDC standard. Short."
@@ -4839,6 +4851,18 @@
   "adminSsoCallbackHelpUnnamed": "Add this as the redirect URL in your provider. It’s based on <code>{variable}</code>.",
   "@adminSsoCallbackHelpUnnamed": {
     "description": "Help under the Callback URL field while no provider name is typed. {variable} is the server setting's name, APP_URL. Keep the <code> tags around it."
+  },
+  "adminSsoLogoutUrl": "Back-channel logout URL",
+  "@adminSsoLogoutUrl": {
+    "description": "Label, and screen reader name, of the read-only field with the address the sign-in service calls when someone signs out there. Technical term from the OIDC standard. Short."
+  },
+  "adminSsoLogoutHelp": "Add this as the back-channel logout URL in {provider}. Add the callback URL and <code>{phoneUrl}</code> as post-logout redirect URLs too.",
+  "@adminSsoLogoutHelp": {
+    "description": "Help under the Back-channel logout URL field. {provider} is the sign-in service's name, as the admin typed it. {phoneUrl} is the phone app's address, anchor://oidc/callback. Back-channel logout URL and post-logout redirect URL are technical terms from the OIDC standard. Keep the <code> tags around it."
+  },
+  "adminSsoLogoutHelpUnnamed": "Add this as the back-channel logout URL in your provider. Add the callback URL and <code>{phoneUrl}</code> as post-logout redirect URLs too.",
+  "@adminSsoLogoutHelpUnnamed": {
+    "description": "Help under the Back-channel logout URL field while no provider name is typed. {phoneUrl} is the phone app's address, anchor://oidc/callback. Keep the <code> tags around it."
   },
   "adminSsoCopyFailed": "Couldn’t copy the address",
   "@adminSsoCopyFailed": {

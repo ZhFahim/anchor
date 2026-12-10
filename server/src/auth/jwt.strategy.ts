@@ -6,7 +6,11 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { AuthConfig } from '../config/configuration';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
-import { isSessionRevoked } from './sessions/session-version';
+import {
+  hasSessionEnded,
+  sessionCheckSelect,
+  type SessionClaims,
+} from './sessions/session-version';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -22,7 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; kind?: string; sv?: unknown }) {
+  async validate(payload: { sub: string; kind?: string } & SessionClaims) {
     // Session cookies are browser credentials, not bearer access tokens.
     if (payload.kind === 'session') {
       throw coded(
@@ -41,7 +45,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         status: true,
         createdAt: true,
         updatedAt: true,
-        sessionVersion: true,
+        ...sessionCheckSelect(payload),
       },
     });
 
@@ -51,9 +55,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         ErrorCode.USER_NOT_FOUND,
       );
     }
-    const { sessionVersion, ...user } = row;
+    const { sessionVersion, refreshTokens, ...user } = row;
 
-    if (isSessionRevoked(payload.sv, sessionVersion)) {
+    if (hasSessionEnded(payload, { sessionVersion, refreshTokens })) {
       throw coded(
         new UnauthorizedException('Session ended'),
         ErrorCode.TOKEN_INVALID,
@@ -68,6 +72,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    return user;
+    return {
+      ...user,
+      sessionId: typeof payload.sid === 'string' ? payload.sid : undefined,
+    };
   }
 }
