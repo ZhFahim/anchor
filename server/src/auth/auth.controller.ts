@@ -7,7 +7,6 @@ import {
   Body,
   HttpCode,
   HttpStatus,
-  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -15,10 +14,8 @@ import {
   MaxFileSizeValidator,
   FileTypeValidator,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
-import { SessionCookieService } from './session-cookie.service';
 import { SessionService } from './sessions/session.service';
 import { OidcService } from './oidc/oidc.service';
 import { RegisterDto } from './dto/register.dto';
@@ -28,7 +25,7 @@ import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
-import { SetApiTokenScopeDto } from './dto/set-api-token-scope.dto';
+import { SetApiTokenAccessDto } from './dto/set-api-token-access.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { PROFILE_IMAGE_MAX_BYTES } from './constants/auth.constants';
@@ -39,7 +36,6 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
-    private readonly sessionCookie: SessionCookieService,
     private readonly oidcService: OidcService,
   ) {}
 
@@ -49,52 +45,26 @@ export class AuthController {
   }
 
   @Post('register')
-  async register(
-    @Body() registerDto: RegisterDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.authService.register(registerDto);
-    // Only set a session when the account is active (not pending approval).
-    if ('access_token' in result) {
-      this.sessionCookie.set(res, result.user.id);
-    }
-    return result;
+  register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  async login(
-    @Body() loginDto: LoginDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.authService.login(loginDto);
-    this.sessionCookie.set(res, result.user.id);
-    return result;
+  login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
-  async refresh(
-    @Body() refreshTokenDto: RefreshTokenDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const tokens = await this.sessions.refresh(refreshTokenDto.refresh_token);
-    // Re-issue the session cookie so browser sessions stay signed in.
-    const userId = this.sessionCookie.ownerOf(tokens.access_token);
-    if (userId) {
-      this.sessionCookie.set(res, userId);
-    }
-    return tokens;
+  refresh(@Body() refreshTokenDto: RefreshTokenDto) {
+    return this.sessions.refresh(refreshTokenDto.refresh_token);
   }
 
   /** Ends this session, and says how to sign out of the provider too. */
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(
-    @Body() logoutDto: LogoutDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    this.sessionCookie.clear(res);
+  async logout(@Body() logoutDto: LogoutDto) {
     const provider = await this.sessions.revoke(logoutDto.refreshToken);
     const providerSignOut = await this.oidcService.providerSignOut(provider);
     return providerSignOut ? { providerSignOut } : {};
@@ -126,16 +96,12 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.OK)
-  @Patch('api-token/scope')
-  setApiTokenScope(
+  @Patch('api-token/access')
+  setApiTokenAccess(
     @CurrentUser() user: User,
-    @Body() setApiTokenScopeDto: SetApiTokenScopeDto,
+    @Body() dto: SetApiTokenAccessDto,
   ) {
-    return this.authService.setApiTokenScope(
-      user.id,
-      setApiTokenScopeDto.scope,
-    );
+    return this.authService.setApiTokenAccess(user.id, dto.access);
   }
 
   @UseGuards(JwtAuthGuard)

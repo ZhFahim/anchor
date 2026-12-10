@@ -5,7 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AuthModule } from '../auth/auth.module';
 import { UserDeletionModule } from '../users/user-deletion.module';
-import { McpEnableModule } from '../mcp/mcp-enable.module';
+import { McpSettingsModule } from '../mcp/mcp-settings.module';
 
 @Module({
   imports: [
@@ -13,7 +13,7 @@ import { McpEnableModule } from '../mcp/mcp-enable.module';
     SettingsModule,
     AuthModule,
     UserDeletionModule,
-    McpEnableModule,
+    McpSettingsModule,
   ],
   controllers: [AdminController],
   providers: [AdminService],

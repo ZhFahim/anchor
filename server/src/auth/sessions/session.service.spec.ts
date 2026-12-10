@@ -40,6 +40,8 @@ describe('SessionService', () => {
   let sessions: SessionService;
 
   const deleteChallenges = vi.fn(() => Promise.resolve({ count: 0 }));
+  const deleteGrants = vi.fn(() => Promise.resolve({ count: 0 }));
+  const deleteCodes = vi.fn(() => Promise.resolve({ count: 0 }));
   const prisma = {
     $transaction: vi.fn((run: (tx: unknown) => unknown) => run(prisma)),
     // The row lock: SELECT ... FROM "User" WHERE id = ${id} FOR UPDATE.
@@ -118,6 +120,8 @@ describe('SessionService', () => {
       ),
     },
     loginChallenge: { deleteMany: deleteChallenges },
+    oAuthGrant: { deleteMany: deleteGrants },
+    oAuthCode: { deleteMany: deleteCodes },
   } as unknown as PrismaService;
 
   const sign = vi.fn<(payload: object) => string>(() => 'signed-access-token');
@@ -217,7 +221,7 @@ describe('SessionService', () => {
   });
 
   describe('endAll', () => {
-    it('ends open access tokens, refresh tokens and sign-ins in progress', async () => {
+    it('ends open access tokens, refresh tokens, sign-ins in progress and connected AI apps', async () => {
       const first = await signedIn();
       const second = await sessions.createTokens('u1');
 
@@ -229,6 +233,8 @@ describe('SessionService', () => {
       expect(deleteChallenges).toHaveBeenCalledWith({
         where: { userId: 'u1' },
       });
+      expect(deleteGrants).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+      expect(deleteCodes).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       await expect(sessions.refresh(first)).rejects.toThrow(
         UnauthorizedException,
       );

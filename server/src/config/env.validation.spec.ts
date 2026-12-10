@@ -75,4 +75,12 @@ describe('validate (environment)', () => {
       /USER_SIGNUP/,
     );
   });
+
+  it('treats an empty MCP_ENABLED as not set, but rejects anything except true or false', () => {
+    expect(validate({ ...base, MCP_ENABLED: '' }).MCP_ENABLED).toBeUndefined();
+    expect(validate({ ...base, MCP_ENABLED: 'true' }).MCP_ENABLED).toBe('true');
+    expect(() => validate({ ...base, MCP_ENABLED: 'yes' })).toThrow(
+      /MCP_ENABLED/,
+    );
+  });
 });

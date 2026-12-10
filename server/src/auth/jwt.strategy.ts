@@ -26,14 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; kind?: string } & SessionClaims) {
-    // Session cookies are browser credentials, not bearer access tokens.
-    if (payload.kind === 'session') {
-      throw coded(
-        new UnauthorizedException('Invalid token'),
-        ErrorCode.TOKEN_INVALID,
-      );
-    }
+  async validate(payload: { sub: string } & SessionClaims) {
     const row = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {

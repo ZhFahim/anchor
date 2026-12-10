@@ -9,20 +9,29 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { LoadFailedRow } from "@/components/ui/empty-state";
 import { FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { Tip } from "@/components/ui/tooltip";
 import {
   getApiToken,
   regenerateApiToken,
   revokeApiToken,
-  setApiTokenScope,
+  setApiTokenAccess,
 } from "@/features/auth/api";
+import type { ApiTokenResponse } from "@/features/auth/types";
 import { copyText } from "@/lib/clipboard";
 import { useRetry } from "@/lib/hooks/use-retry";
 import { popIconIn, revealText } from "@/lib/motion";
-import { Row, RowText, Section } from "./settings-blocks";
+import {
+  Row,
+  RowText,
+  SaveStatus,
+  Section,
+  useSaveStatus,
+} from "./settings-blocks";
+
+type Access = NonNullable<ApiTokenResponse["access"]>;
 
 const maskToken = (token: string) =>
   token.length <= 12
@@ -44,8 +53,8 @@ export function ApiTokenSection() {
   });
   const tokenRetry = useRetry(tokenQuery.refetch);
   const token = tokenQuery.data?.apiToken ?? null;
-  const scope = tokenQuery.data?.scope ?? "readWrite";
-  const readOnly = scope === "readOnly";
+  const access = tokenQuery.data?.access;
+  const [accessSaveState, setAccessSaveState] = useSaveStatus();
   const value = token && (shown ? token : maskToken(token));
   const tokenField = React.useRef<HTMLInputElement>(null);
   const eyeButton = React.useRef<HTMLButtonElement>(null);
@@ -97,18 +106,22 @@ export function ApiTokenSection() {
       }),
   });
 
-  const setScope = useMutation({
-    mutationFn: (next: "readOnly" | "readWrite") => setApiTokenScope(next),
-    onSuccess: (res) => {
-      queryClient.setQueryData(["api-token"], (prev) =>
-        prev ? { ...(prev as object), scope: res.scope } : prev,
+  const saveAccess = useMutation({
+    mutationFn: setApiTokenAccess,
+    onMutate: (next: Access) => {
+      const before = queryClient.getQueryData<ApiTokenResponse>(["api-token"]);
+      queryClient.setQueryData<ApiTokenResponse>(["api-token"], (prev) =>
+        prev ? { ...prev, access: next } : prev,
       );
-      toast.success(t("settingsTokenScopeChanged"));
+      return { before };
     },
-    onError: (_, next) =>
-      toast.error(t("settingsTokenScopeChangeFailed"), {
-        retry: () => setScope.mutate(next),
-      }),
+    onSuccess: () => setAccessSaveState("saved"),
+    onError: (_, next, context) => {
+      queryClient.setQueryData(["api-token"], context?.before);
+      toast.error(t("settingsTokenAccessChangeFailed"), {
+        retry: () => saveAccess.mutate(next),
+      });
+    },
   });
 
   const copy = () => {
@@ -180,7 +193,13 @@ export function ApiTokenSection() {
               </span>
             }
           />
-          <FieldDescription>{t("settingsTokenWarning")}</FieldDescription>
+          <FieldDescription>
+            {t(
+              access === "readOnly"
+                ? "settingsTokenWarning"
+                : "settingsTokenWarningEdit",
+            )}
+          </FieldDescription>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
@@ -211,23 +230,25 @@ export function ApiTokenSection() {
           </Button>
         </Row>
       )}
-      {tokenQuery.data && (
+      {access && (
         <Row>
           <RowText
-            title={t("settingsTokenScope")}
+            title={t("settingsTokenAccess")}
+            saved={<SaveStatus state={accessSaveState} />}
             text={t(
-              readOnly
-                ? "settingsTokenScopeHelpReadOnly"
-                : "settingsTokenScopeHelpReadWrite",
+              access === "readOnly"
+                ? "settingsTokenAccessReadHelp"
+                : "settingsTokenAccessEditHelp",
             )}
           />
-          <Switch
-            checked={!readOnly}
-            aria-label={t("settingsTokenScope")}
-            disabled={setScope.isPending}
-            onCheckedChange={(on) =>
-              setScope.mutate(on ? "readWrite" : "readOnly")
-            }
+          <SegmentedControl
+            aria-label={t("settingsTokenAccess")}
+            value={access}
+            onValueChange={(next) => saveAccess.mutate(next)}
+            options={[
+              { value: "readWrite", label: t("settingsTokenAccessEdit") },
+              { value: "readOnly", label: t("settingsTokenAccessRead") },
+            ]}
           />
         </Row>
       )}

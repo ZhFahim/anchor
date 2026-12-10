@@ -18,7 +18,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserDeletionService } from '../users/user-deletion.service';
-import { ApiTokenScope, UserStatus } from '../generated/prisma/enums';
+import { TokenAccess, UserStatus } from '../generated/prisma/enums';
 import * as bcrypt from 'bcrypt';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -223,7 +223,7 @@ export class AuthService {
   async getApiToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true, apiToken: true, apiTokenScope: true },
+      select: { id: true, status: true, apiToken: true, apiTokenAccess: true },
     });
 
     if (!user) {
@@ -240,10 +240,10 @@ export class AuthService {
       );
     }
 
-    return { apiToken: user.apiToken, scope: user.apiTokenScope };
+    return { apiToken: user.apiToken, access: user.apiTokenAccess };
   }
 
-  async setApiTokenScope(userId: string, scope: ApiTokenScope) {
+  async setApiTokenAccess(userId: string, access: TokenAccess) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, status: true },
@@ -265,16 +265,16 @@ export class AuthService {
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: { apiTokenScope: scope },
+      data: { apiTokenAccess: access },
     });
 
-    return { scope };
+    return { access };
   }
 
   async revokeApiToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true, apiTokenScope: true },
+      select: { id: true, status: true, apiTokenAccess: true },
     });
 
     if (!user) {
@@ -296,13 +296,13 @@ export class AuthService {
       data: { apiToken: null },
     });
 
-    return { apiToken: null, scope: user.apiTokenScope };
+    return { apiToken: null, access: user.apiTokenAccess };
   }
 
   async regenerateApiToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, status: true, apiTokenScope: true },
+      select: { id: true, status: true, apiTokenAccess: true },
     });
 
     if (!user) {
@@ -325,7 +325,7 @@ export class AuthService {
       data: { apiToken },
     });
 
-    return { apiToken, scope: user.apiTokenScope };
+    return { apiToken, access: user.apiTokenAccess };
   }
 
   /** Signs out everywhere; this session carries on with new tokens. */

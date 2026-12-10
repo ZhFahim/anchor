@@ -9,12 +9,6 @@ import { NoteAttachmentsService } from './services/note-attachments.service';
 import { NoteAttachmentsController } from './controllers/note-attachments.controller';
 import { NoteHistoryService } from './services/note-history.service';
 import { NoteRevisionsController } from './controllers/note-revisions.controller';
-import {
-  SEARCH_RATE_MAX,
-  SEARCH_RATE_WINDOW_MS,
-  SearchRateLimitGuard,
-} from './controllers/search-rate-limit.guard';
-import { SlidingWindowRateLimiter } from '../common/rate-limit/sliding-window.util';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { SyncModule } from '../sync/sync.module';
@@ -38,15 +32,6 @@ import { SyncModule } from '../sync/sync.module';
     NoteAccessService,
     NoteAttachmentsService,
     NoteHistoryService,
-    SearchRateLimitGuard,
-    {
-      provide: SlidingWindowRateLimiter,
-      useFactory: () =>
-        new SlidingWindowRateLimiter({
-          windowMs: SEARCH_RATE_WINDOW_MS,
-          max: SEARCH_RATE_MAX,
-        }),
-    },
   ],
   exports: [
     NotesService,

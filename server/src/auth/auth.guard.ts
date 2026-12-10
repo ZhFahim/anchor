@@ -6,18 +6,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ExtractJwt } from 'passport-jwt';
-import { ApiTokenScope, UserStatus } from '../generated/prisma/enums';
-import {
-  TokenResolverService,
-  isScopeBoundAuth,
-} from './token-resolver.service';
+import { TokenAccess, UserStatus } from '../generated/prisma/enums';
+import { TokenResolverService } from './token-resolver.service';
 import { AuthenticatedRequest } from './authenticated-request';
 import { coded } from '../common/errors/coded';
 import { ErrorCode } from '../common/errors/error-code';
 
 const extractBearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
 
-/** HTTP methods that mutate state; rejected for read-only API tokens. */
+/** Refused for a read-only API token. */
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 @Injectable()
@@ -51,24 +48,17 @@ export class AuthGuard implements CanActivate {
       );
     }
 
-    request.user = user;
-    this.enforceScope(request, user.apiTokenScope);
-    return true;
-  }
-
-  private enforceScope(
-    request: AuthenticatedRequest,
-    scope: ApiTokenScope,
-  ): void {
-    if (!request.user || !isScopeBoundAuth(request.user)) return;
-
-    if (scope === 'readOnly' && WRITE_METHODS.has(request.method)) {
+    if (
+      user.apiTokenAccess === TokenAccess.readOnly &&
+      WRITE_METHODS.has(request.method)
+    ) {
       throw coded(
-        new ForbiddenException(
-          'API token is read-only; use a read-write token to modify data',
-        ),
+        new ForbiddenException('This API token can only read'),
         ErrorCode.TOKEN_READ_ONLY,
       );
     }
+
+    request.user = user;
+    return true;
   }
 }

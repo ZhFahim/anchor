@@ -11,3 +11,21 @@ export {
   passwordLogin,
   type Tokens,
 } from './two-factor';
+export {
+  allowMcp,
+  apiTokenOf,
+  approve,
+  authorizationParams,
+  connectApp,
+  idIn,
+  McpApp,
+  MCP_REDIRECT_URI,
+  newPkce,
+  redeem,
+  refresh,
+  registerApp,
+  tokenRequest,
+  versionIn,
+  type OAuthTokensOnWire,
+  type RegisteredApp,
+} from './mcp';

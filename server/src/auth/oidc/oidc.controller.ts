@@ -15,7 +15,6 @@ import {
 import type { Request, Response } from 'express';
 import { OidcService } from './oidc.service';
 import { OidcConfigService } from './oidc-config.service';
-import { SessionCookieService } from '../session-cookie.service';
 import { getErrorMessage } from './oidc.utils';
 import { SIGNED_OUT_STATE } from './oidc.constants';
 import { coded } from '../../common/errors/coded';
@@ -26,7 +25,6 @@ export class OidcController {
   constructor(
     private readonly oidcService: OidcService,
     private readonly oidcConfigService: OidcConfigService,
-    private readonly sessionCookie: SessionCookieService,
   ) {}
 
   /**
@@ -132,19 +130,14 @@ export class OidcController {
    * Exchange a one-time code for access token and user
    */
   @Post('exchange')
-  async exchange(
-    @Body('code') code: string | undefined,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async exchange(@Body('code') code: string | undefined) {
     if (!code || typeof code !== 'string') {
       throw coded(
         new BadRequestException('Missing or invalid code'),
         ErrorCode.OIDC_LOGIN_CODE_INVALID,
       );
     }
-    const result = await this.oidcService.exchangeCode(code);
-    this.sessionCookie.set(res, result.user.id);
-    return result;
+    return await this.oidcService.exchangeCode(code);
   }
 
   /**

@@ -93,12 +93,13 @@ export interface UpdateOidcSettingsDto {
   syncSignOut?: boolean;
 }
 
-export interface McpSettings {
+/** Whether AI apps may connect to this server (MCP). */
+export interface AiAppsSettings {
   enabled: boolean;
   isLocked: boolean;
 }
 
-export interface UpdateMcpSettingsDto {
+export interface UpdateAiAppsSettingsDto {
   enabled: boolean;
 }
 

@@ -19,18 +19,6 @@ import { OidcConfigService } from './oidc/oidc-config.service';
 import { OidcClientService } from './oidc/oidc-client.service';
 import { OidcStateService } from './oidc/oidc-state.service';
 import { OidcUserService } from './oidc/oidc-user.service';
-import { OAuthController } from './oauth/oauth.controller';
-import { OAuthWellKnownController } from './oauth/oauth-well-known.controller';
-import { OAuthMetadataService } from './oauth/oauth-metadata.service';
-import { OAuthKeysService } from './oauth/oauth-keys.service';
-import { OAuthCodeStore } from './oauth/oauth-code.store';
-import { OAuthClientService } from './oauth/oauth-client.service';
-import { OAuthAuthorizeService } from './oauth/oauth-authorize.service';
-import { OAuthTokenService } from './oauth/oauth-token.service';
-import { OAuthSessionGuard } from './oauth/oauth-session.guard';
-import { SessionCookieService } from './session-cookie.service';
-import { McpEnableModule } from '../mcp/mcp-enable.module';
-import { McpEnabledGuard } from '../mcp/mcp-enabled.guard';
 import { SessionService } from './sessions/session.service';
 import { ChallengeService } from './two-factor/challenge.service';
 import { TotpService } from './two-factor/totp.service';
@@ -54,16 +42,9 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     SettingsModule,
     PrismaModule,
     UserDeletionModule,
-    McpEnableModule,
     SyncModule,
   ],
-  controllers: [
-    AuthController,
-    OidcController,
-    TwoFactorController,
-    OAuthController,
-    OAuthWellKnownController,
-  ],
+  controllers: [AuthController, OidcController, TwoFactorController],
   providers: [
     AuthService,
     JwtStrategy,
@@ -74,15 +55,6 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     OidcClientService,
     OidcStateService,
     OidcUserService,
-    OAuthMetadataService,
-    OAuthKeysService,
-    OAuthCodeStore,
-    OAuthClientService,
-    OAuthAuthorizeService,
-    OAuthTokenService,
-    OAuthSessionGuard,
-    SessionCookieService,
-    McpEnabledGuard,
     SessionService,
     ChallengeService,
     TwoFactorCryptoService,
@@ -97,8 +69,6 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     JwtModule,
     TokenResolverService,
     AuthGuard,
-    OAuthKeysService,
-    OAuthMetadataService,
     SessionService,
     TwoFactorPolicyService,
     TwoFactorService,

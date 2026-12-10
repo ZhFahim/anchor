@@ -19,6 +19,12 @@ export enum NodeEnv {
   Test = 'test',
 }
 
+/** Docker passes an unset variable on as an empty string. */
+const EmptyAsUnset = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : value,
+  );
+
 export class EnvironmentVariables {
   @IsOptional()
   @IsEnum(NodeEnv)
@@ -46,10 +52,7 @@ export class EnvironmentVariables {
   @IsString()
   APP_URL?: string;
 
-  // Docker passes an unset variable on as an empty string.
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' && value.trim() === '' ? undefined : value,
-  )
+  @EmptyAsUnset()
   @IsOptional()
   @IsString()
   @Matches(/^[A-Za-z0-9+/_-]{43}={0,1}$/, {
@@ -96,15 +99,12 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
-  MCP_ENABLED?: string;
-
-  @IsOptional()
-  @IsString()
-  MCP_PUBLIC_URL?: string;
-
-  @IsOptional()
-  @IsString()
   OIDC_SYNC_SIGN_OUT?: string;
+
+  @EmptyAsUnset()
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  MCP_ENABLED?: string;
 }
 
 export function validate(

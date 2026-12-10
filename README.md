@@ -42,6 +42,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
 - **Admin Panel** - User management, registration control, and system statistics
 - **OIDC Authentication** - Sign in with OpenID Connect providers (Pocket ID, Authelia, Keycloak, etc.)
 - **Two-Factor Authentication** - Protect accounts with an authenticator app, and let admins require it
+- **AI Apps (MCP)** - Let an AI app such as Claude read and edit your notes, with read-only access if you prefer
 
 ## Screenshots
 
@@ -86,7 +87,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    Available options:
    | Variable | Required | Default | Description |
    |----------|----------|---------|-------------|
-   | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served |
+   | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served. OIDC and [AI apps](#ai-apps-mcp) need the address people really open |
    | `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
    | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
    | `DATA_DIR` | No | `/data` | Root directory for persisted uploads |
@@ -97,6 +98,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    | `PG_PASSWORD` | No | `password` | Postgres password |
    | `PG_DATABASE` | No | `anchor` | Database name |
    | `USER_SIGNUP` | No | (not set) | Sign up mode: `disabled`, `enabled`, or `review`. If not set, admins can control it via the admin panel |
+   | `MCP_ENABLED` | No | (not set) | Let AI apps connect: `true` or `false`. If not set, admins can control it via the admin panel. See [AI apps (MCP)](#ai-apps-mcp) |
    | `OIDC_ENABLED` | No | (not set) | Enable OIDC authentication |
    | `OIDC_PROVIDER_NAME` | No | `"OIDC Provider"` | Display name for the login button |
    | `OIDC_ISSUER_URL` | When OIDC enabled | (not set) | Base URL of your OIDC provider |
@@ -312,6 +314,29 @@ UPDATE "User" SET "totpSecretEnc" = NULL, "totpPendingSecretEnc" = NULL, "totpEn
   WHERE email = 'admin@example.com';
 DELETE FROM "RecoveryCode" WHERE "userId" = (SELECT id FROM "User" WHERE email = 'admin@example.com');
 ```
+
+## AI apps (MCP)
+
+Anchor has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI app such as Claude can search, read and edit your notes when you ask it to. It is off until an admin turns it on (Admin → Sign-in → AI apps) or `MCP_ENABLED=true` is set.
+
+1. Set `APP_URL` to the address people open Anchor at, for example `https://notes.example.com`. Apps on the internet, such as claude.ai, can only connect when that address is reachable over HTTPS.
+2. Copy the address from Settings → AI apps. It is `APP_URL` followed by `/api/mcp`.
+3. Add it to the AI app as a custom connector or remote MCP server. The app opens Anchor in your browser, where you sign in and choose what it may do: read and edit, or read only.
+
+For example, in Claude Code:
+
+```bash
+claude mcp add --transport http anchor https://notes.example.com/api/mcp
+```
+
+Apps that can't open a browser can send your API token (Settings → API token) as a bearer token instead. The token's own access setting applies.
+
+Good to know:
+
+- An AI app sees your notes and the notes shared with you, like you do. It can move a note to the trash but never delete it for good, and every edit it makes keeps the earlier text in the note's history.
+- Settings → AI apps lists the apps you allowed. Disconnect one there at any time.
+- Changing your password, or anything else that signs you out everywhere, also disconnects your AI apps.
+- If Anchor sits behind a reverse proxy, pass `/api` and `/.well-known` through to it like the rest of the site.
 
 ## Backup and Restore
 

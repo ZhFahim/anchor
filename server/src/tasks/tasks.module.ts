@@ -5,6 +5,7 @@ import { NotesModule } from '../notes/notes.module';
 import { TagsModule } from 'src/tags/tags.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SyncModule } from '../sync/sync.module';
+import { OAuthModule } from '../auth/oauth/oauth.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { SyncModule } from '../sync/sync.module';
     TagsModule,
     PrismaModule,
     SyncModule,
+    OAuthModule,
   ],
   providers: [TasksService],
 })

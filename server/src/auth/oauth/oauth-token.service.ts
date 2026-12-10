@@ -1,211 +1,127 @@
 import { Injectable } from '@nestjs/common';
-import { randomBytes, randomUUID } from 'crypto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { UserStatus } from '../../generated/prisma/enums';
-import { REFRESH_TOKEN_VALIDITY_DAYS } from '../constants/auth.constants';
-import { OAuthCodeStore, PKCE } from './oauth-code.store';
+import { PrismaService } from '../../prisma/prisma.service';
 import { OAuthClientService } from './oauth-client.service';
-import { OAuthKeysService } from './oauth-keys.service';
+import { OAuthError } from './oauth.error';
+import { OAuthGrantService, type OAuthTokens } from './oauth-grant.service';
+import { hashSecret, pkceMatches } from './oauth-secrets.util';
 
-export interface OAuthTokenRequest {
-  grantType: 'authorization_code' | 'refresh_token';
+export interface TokenRequest {
+  grantType?: string;
+  clientId?: string;
+  clientSecret?: string;
   code?: string;
   redirectUri?: string;
-  refreshToken?: string;
-  clientId: string;
-  /** Confidential clients must present their secret (client_secret_post). */
-  clientSecret?: string;
-  /** PKCE code_verifier (RFC 7636) — required per OAuth 2.1 (require_pkce). */
   codeVerifier?: string;
-  scope?: string;
+  refreshToken?: string;
 }
 
-export type OAuthTokenError =
-  'invalid_grant' | 'invalid_client' | 'unsupported_grant_type';
-
-export type OAuthTokenResult =
-  | {
-      error: OAuthTokenError;
-      error_description: string;
-    }
-  | {
-      access_token: string;
-      token_type: 'Bearer';
-      expires_in: number;
-      refresh_token: string;
-      scope: string;
-    };
-
-const ACCESS_TOKEN_EXPIRES_IN = 900; // 15 minutes
-
-/**
- * The OAuth token endpoint: exchanges a single-use, PKCE-verified authorization
- * code (or a rotated refresh token) for an RS256 access token + refresh token.
- * Access tokens are issued by `OAuthKeysService` (standard `jose`); refresh
- * tokens are opaque, stored with their scope/client so refresh re-issues a
- * scope-bound token. Confidential clients authenticate with their secret.
- */
+/** The token endpoint: a one-time code or a refresh token in, tokens out. */
 @Injectable()
 export class OAuthTokenService {
   constructor(
-    private readonly codes: OAuthCodeStore,
-    private readonly clients: OAuthClientService,
-    private readonly keys: OAuthKeysService,
     private readonly prisma: PrismaService,
+    private readonly clients: OAuthClientService,
+    private readonly grants: OAuthGrantService,
   ) {}
 
-  async token(req: OAuthTokenRequest): Promise<OAuthTokenResult> {
-    if (!req.clientId) {
-      return this.error('invalid_client', 'client_id is required');
-    }
-    const client = await this.clients.validateCredentials(
-      req.clientId,
-      req.clientSecret,
-    );
-    if (!client) {
-      return this.error('invalid_client', 'Client authentication failed');
-    }
-
-    if (req.grantType === 'authorization_code') {
-      return this.codeGrant(req);
-    }
-    if (req.grantType === 'refresh_token') {
-      return this.refreshGrant(req);
-    }
-    return this.error(
-      'unsupported_grant_type',
-      'grant_type must be authorization_code or refresh_token',
-    );
-  }
-
-  private async codeGrant(req: OAuthTokenRequest): Promise<OAuthTokenResult> {
-    if (!req.code || !req.redirectUri) {
-      return this.error('invalid_grant', 'Missing required parameters');
-    }
-
-    const code = await this.codes.consume(req.code);
-    if (!code) {
-      return this.error(
-        'invalid_grant',
-        'Authorization code is invalid, expired, or already used',
-      );
-    }
+  async token(request: TokenRequest): Promise<OAuthTokens> {
     if (
-      code.clientId !== req.clientId ||
-      code.redirectUri !== req.redirectUri
+      request.grantType !== 'authorization_code' &&
+      request.grantType !== 'refresh_token'
     ) {
-      return this.error(
+      throw new OAuthError(
+        'unsupported_grant_type',
+        'grant_type must be authorization_code or refresh_token',
+      );
+    }
+    const client = await this.clients.authenticate(
+      request.clientId,
+      request.clientSecret,
+    );
+    return request.grantType === 'authorization_code'
+      ? this.redeemCode(client.id, request)
+      : this.refresh(client.id, request);
+  }
+
+  async revoke(request: {
+    clientId?: string;
+    clientSecret?: string;
+    token?: string;
+  }): Promise<void> {
+    const client = await this.clients.authenticate(
+      request.clientId,
+      request.clientSecret,
+    );
+    if (request.token) {
+      await this.grants.revokeByToken(client.id, request.token);
+    }
+  }
+
+  private async redeemCode(
+    clientId: string,
+    request: TokenRequest,
+  ): Promise<OAuthTokens> {
+    const invalid = () =>
+      new OAuthError(
         'invalid_grant',
-        'client_id or redirect_uri does not match the code',
+        'The code is wrong, expired or already used',
+      );
+    if (!request.code || !request.redirectUri || !request.codeVerifier) {
+      throw new OAuthError(
+        'invalid_request',
+        'code, redirect_uri and code_verifier are required',
       );
     }
 
-    // OAuth 2.1 mandates PKCE. If the code was issued with a challenge, the
-    // verifier must match; refuse otherwise.
-    if (code.codeChallenge) {
-      if (!req.codeVerifier) {
-        return this.error('invalid_grant', 'PKCE code_verifier required');
-      }
-      if (PKCE.challenge(req.codeVerifier) !== code.codeChallenge) {
-        return this.error('invalid_grant', 'PKCE verification failed');
-      }
-    }
-
-    return this.issueTokens(code.userId, req.clientId, code.scope);
-  }
-
-  private async refreshGrant(
-    req: OAuthTokenRequest,
-  ): Promise<OAuthTokenResult> {
-    if (!req.refreshToken) {
-      return this.error('invalid_grant', 'refresh_token is required');
-    }
-
-    const stored = await this.prisma.refreshToken.findUnique({
-      where: { token: req.refreshToken },
-      include: { user: true },
+    const code = await this.prisma.oAuthCode.findUnique({
+      where: { codeHash: hashSecret(request.code) },
+      include: { user: { select: { status: true } } },
     });
-    if (!stored || stored.clientId !== req.clientId) {
-      return this.error('invalid_grant', 'Invalid refresh token');
-    }
-    if (stored.expiresAt < new Date()) {
-      await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
-      return this.error('invalid_grant', 'Refresh token has expired');
-    }
-    if (stored.user.status !== UserStatus.active) {
-      return this.error('invalid_grant', 'Account pending approval');
-    }
-
-    // Rotate: revoke the old refresh token, issue a fresh pair.
-    await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
-    return this.issueTokens(
-      stored.userId,
-      req.clientId,
-      stored.scope ?? 'read-only',
-      stored.sessionId,
-    );
-  }
-
-  private async issueTokens(
-    userId: string,
-    clientId: string,
-    scope: string,
-    // A refresh keeps the session its first token started.
-    sessionId: string = randomUUID(),
-  ): Promise<Extract<OAuthTokenResult, { access_token: string }>> {
-    const access_token = await this.keys.signAccessToken({
-      sub: userId,
-      clientId,
-      scope: scope.includes('read-write') ? 'read-write' : 'read-only',
+    if (!code) throw invalid();
+    // The delete is what spends the code: only one of two racing requests
+    // gets a count of 1, and a failed try spends it too.
+    const { count } = await this.prisma.oAuthCode.deleteMany({
+      where: { id: code.id },
     });
+    if (
+      count !== 1 ||
+      code.expiresAt <= new Date() ||
+      code.clientId !== clientId ||
+      code.redirectUri !== request.redirectUri ||
+      code.user.status !== UserStatus.active ||
+      !pkceMatches(code.codeChallenge, request.codeVerifier)
+    ) {
+      throw invalid();
+    }
 
-    const refresh_token = randomBytes(32).toString('hex');
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_VALIDITY_DAYS);
-    await this.prisma.refreshToken.create({
-      data: {
-        token: refresh_token,
-        userId,
-        expiresAt,
-        sessionId,
-        scope,
-        clientId,
-      },
-    });
-
-    return {
-      access_token,
-      token_type: 'Bearer',
-      expires_in: ACCESS_TOKEN_EXPIRES_IN,
-      refresh_token,
-      scope: scope.includes('read-write') ? 'read-write' : 'read-only',
-    };
-  }
-
-  /**
-   * RFC 7009: revoke a refresh token (access tokens are short-lived JWTs).
-   * Only OAuth-issued refresh tokens (which carry a clientId) are revocable;
-   * app-session refresh tokens are left untouched.
-   */
-  async revoke(token: string, clientId?: string): Promise<void> {
-    if (!token) return;
-    try {
-      await this.prisma.refreshToken.deleteMany({
-        where: {
-          token,
-          clientId: { not: null },
-          ...(clientId ? { clientId } : {}),
-        },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.oAuthClient.updateMany({
+        where: { id: clientId, authorizedAt: null },
+        data: { authorizedAt: new Date() },
       });
-    } catch {
-      // Silently ignore — don't leak whether a token existed.
-    }
+      return this.grants.create(tx, {
+        userId: code.userId,
+        clientId,
+        access: code.access,
+      });
+    });
   }
 
-  private error(
-    error: OAuthTokenError,
-    error_description: string,
-  ): OAuthTokenResult {
-    return { error, error_description };
+  private async refresh(
+    clientId: string,
+    request: TokenRequest,
+  ): Promise<OAuthTokens> {
+    if (!request.refreshToken) {
+      throw new OAuthError('invalid_request', 'refresh_token is required');
+    }
+    const tokens = await this.grants.refresh(clientId, request.refreshToken);
+    if (!tokens) {
+      throw new OAuthError(
+        'invalid_grant',
+        'The refresh token is wrong or expired',
+      );
+    }
+    return tokens;
   }
 }

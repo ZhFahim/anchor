@@ -1352,10 +1352,6 @@
   "@noteLoading": {
     "description": "Screen reader name of the placeholder shown while a note loads."
   },
-  "noteViewerFailed": "Couldn’t load the note",
-  "@noteViewerFailed": {
-    "description": "Message shown in the embedded MCP note viewer when the note content couldn't be loaded."
-  },
   "noteLoadFailedTitle": "Couldn’t load this note",
   "@noteLoadFailedTitle": {
     "description": "Title of the page shown when a note couldn’t be loaded."
@@ -3956,7 +3952,7 @@
   "@settingsMoveCheckedHelp": {
     "description": "Text under the Move checked items to the bottom switch in Settings."
   },
-  "settingsApiTokenHelp": "Lets other apps read your notes.",
+  "settingsApiTokenHelp": "Lets other apps and scripts use your notes.",
   "@settingsApiTokenHelp": {
     "description": "Text under the API token heading in Settings."
   },
@@ -4044,25 +4040,155 @@
   "@settingsTokenRevokeFailed": {
     "description": "Error message when the API token couldn't be stopped, with a Try again button."
   },
-  "settingsTokenScope": "Token access",
-  "@settingsTokenScope": {
-    "description": "Label for the control that picks what an API token may do."
+  "settingsTokenWarningEdit": "Anyone with this token can read and change your notes. If it leaks, regenerate it.",
+  "@settingsTokenWarningEdit": {
+    "description": "Warning under the API token field in Settings when the token may also change notes."
   },
-  "settingsTokenScopeHelpReadOnly": "Read-only: apps can view notes but not change them.",
-  "@settingsTokenScopeHelpReadOnly": {
-    "description": "Help text shown when the API token is read-only."
+  "settingsTokenAccess": "Access",
+  "@settingsTokenAccess": {
+    "description": "Label of the choice of what the API token may do: read and edit, or read only. Short."
   },
-  "settingsTokenScopeHelpReadWrite": "Read and write: apps can view and edit notes.",
-  "@settingsTokenScopeHelpReadWrite": {
-    "description": "Help text shown when the API token has read and write access."
+  "settingsTokenAccessEdit": "Read and edit",
+  "@settingsTokenAccessEdit": {
+    "description": "Choice for the API token: apps that use it can read and change notes. Short."
   },
-  "settingsTokenScopeChanged": "Token access updated",
-  "@settingsTokenScopeChanged": {
-    "description": "Message after the API token access is changed."
+  "settingsTokenAccessRead": "Read only",
+  "@settingsTokenAccessRead": {
+    "description": "Choice for the API token: apps that use it can read notes but not change them. Short."
   },
-  "settingsTokenScopeChangeFailed": "Couldn’t update token access",
-  "@settingsTokenScopeChangeFailed": {
-    "description": "Error message when the API token access couldn't be changed, with a Try again button."
+  "settingsTokenAccessEditHelp": "Apps that use this token can read and change your notes.",
+  "@settingsTokenAccessEditHelp": {
+    "description": "Text under the Access label when the API token may read and edit."
+  },
+  "settingsTokenAccessReadHelp": "Apps that use this token can read your notes but not change them.",
+  "@settingsTokenAccessReadHelp": {
+    "description": "Text under the Access label when the API token may only read."
+  },
+  "settingsTokenAccessChangeFailed": "Couldn’t change the token’s access",
+  "@settingsTokenAccessChangeFailed": {
+    "description": "Error message when the API token's access couldn't be changed, with a Try again button."
+  },
+  "settingsAiApps": "AI apps",
+  "@settingsAiApps": {
+    "description": "Heading of the Settings part where an AI app such as Claude or ChatGPT is connected to the notes, and its link in the Settings menu. Short."
+  },
+  "settingsAiAppsHelp": "Lets AI apps work with your notes.",
+  "@settingsAiAppsHelp": {
+    "description": "Text under the AI apps heading in Settings."
+  },
+  "aiAppsAddress": "Address for AI apps",
+  "@aiAppsAddress": {
+    "description": "Screen reader name of the read-only field with the address an AI app connects to."
+  },
+  "aiAppsCopyAddress": "Copy address",
+  "@aiAppsCopyAddress": {
+    "description": "Tooltip and screen reader name of the button that copies the address for AI apps."
+  },
+  "aiAppsAddressCopied": "Address copied",
+  "@aiAppsAddressCopied": {
+    "description": "Message after the address for AI apps is copied."
+  },
+  "aiAppsAddressCopyFailed": "Couldn’t copy the address",
+  "@aiAppsAddressCopyFailed": {
+    "description": "Error message when the address for AI apps couldn't be copied."
+  },
+  "aiAppsAddressHelp": "Add this address to your AI app as a connector (MCP server). The app then asks you to sign in here.",
+  "@aiAppsAddressHelp": {
+    "description": "Text under the address for AI apps. \"Connector\" and \"MCP server\" are the words AI apps use for this in their own settings."
+  },
+  "aiAppsAddressElsewhere": "This server is set up for a different address than the one you’re using, so AI apps may not be able to sign in. Ask your admin to check the APP_URL setting.",
+  "@aiAppsAddressElsewhere": {
+    "description": "Text under the address for AI apps when it does not match the address of the page. APP_URL is the name of a server setting; keep it as it is."
+  },
+  "aiAppsLoadFailed": "Couldn’t load your connected apps.",
+  "@aiAppsLoadFailed": {
+    "description": "Shown in Settings, beside a Try again button, when the list of connected AI apps couldn't load."
+  },
+  "aiAppsNone": "No apps connected yet",
+  "@aiAppsNone": {
+    "description": "Shown in Settings when no AI app is connected."
+  },
+  "aiAppsNoneHelp": "Apps you connect will be listed here.",
+  "@aiAppsNoneHelp": {
+    "description": "Text under \"No apps connected yet\"."
+  },
+  "aiAppsUnnamed": "Unnamed app",
+  "@aiAppsUnnamed": {
+    "description": "Name shown in the list of connected AI apps for an app that gave no name."
+  },
+  "aiAppsCanEdit": "Read and edit",
+  "@aiAppsCanEdit": {
+    "description": "What a connected AI app may do, in the line under its name. Same words as the access choice. Short."
+  },
+  "aiAppsCanRead": "Read only",
+  "@aiAppsCanRead": {
+    "description": "What a connected AI app may do, in the line under its name. Same words as the access choice. Short."
+  },
+  "aiAppsConnectedOn": "Connected {date}",
+  "@aiAppsConnectedOn": {
+    "description": "When an AI app was connected, in the line under its name. {date} is a short date such as Sep 22.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Sep 22"
+      }
+    }
+  },
+  "aiAppsLastUsed": "Last used {date}",
+  "@aiAppsLastUsed": {
+    "description": "When a connected AI app last reached the notes, in the line under its name. {date} is a short date such as Sep 22.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Sep 22"
+      }
+    }
+  },
+  "aiAppsNeverUsed": "Not used yet",
+  "@aiAppsNeverUsed": {
+    "description": "Shown in the line under a connected AI app's name when it has not reached the notes yet."
+  },
+  "aiAppsDisconnect": "Disconnect",
+  "@aiAppsDisconnect": {
+    "description": "Button that ends an AI app's access to the notes, and the confirm button of its dialog."
+  },
+  "aiAppsDisconnecting": "Disconnecting…",
+  "@aiAppsDisconnecting": {
+    "description": "Shown on the Disconnect button while the app's access is being ended."
+  },
+  "aiAppsDisconnectTitle": "Disconnect {app}?",
+  "@aiAppsDisconnectTitle": {
+    "description": "Title of the dialog that asks before ending an AI app's access. {app} is the app's name.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Claude"
+      }
+    }
+  },
+  "aiAppsDisconnectText": "{app} will no longer have access to your notes.",
+  "@aiAppsDisconnectText": {
+    "description": "Text of the dialog that asks before ending an AI app's access. {app} is the app's name."
+  },
+  "aiAppsDisconnected": "{app} disconnected",
+  "@aiAppsDisconnected": {
+    "description": "Message after an AI app's access is ended. {app} is the app's name.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Claude"
+      }
+    }
+  },
+  "aiAppsDisconnectFailed": "Couldn’t disconnect {app}",
+  "@aiAppsDisconnectFailed": {
+    "description": "Error message when an AI app's access couldn't be ended, with a Try again button. {app} is the app's name.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Claude"
+      }
+    }
   },
   "settingsRegenerateTitle": "Regenerate the API token?",
   "@settingsRegenerateTitle": {
@@ -4884,97 +5010,167 @@
   "@adminSsoSaveFailed": {
     "description": "Error message when the single sign-on settings couldn't be saved, with a Try again button."
   },
-  "oauthConsentTitle": "Let {client} connect?",
-  "@oauthConsentTitle": {
-    "description": "Title of the page that asks whether to give an app access to the account. {client} is the app's name.",
+  "adminAiApps": "AI apps",
+  "@adminAiApps": {
+    "description": "Heading of the admin setting that lets people connect AI apps such as Claude or ChatGPT to their notes."
+  },
+  "adminAiAppsHelp": "Let people connect AI apps to their notes (MCP).",
+  "@adminAiAppsHelp": {
+    "description": "Text under the AI apps heading on the admin page. \"MCP\" (Model Context Protocol) is the name of a standard; keep it as it is."
+  },
+  "adminAiAppsAllow": "Allow AI apps",
+  "@adminAiAppsAllow": {
+    "description": "Label of the switch that lets AI apps connect to this server."
+  },
+  "adminAiAppsOn": "People can connect AI apps from their settings.",
+  "@adminAiAppsOn": {
+    "description": "Text under the Allow AI apps switch when it is on."
+  },
+  "adminAiAppsOff": "No AI app can connect.",
+  "@adminAiAppsOff": {
+    "description": "Text under the Allow AI apps switch when it is off."
+  },
+  "adminAiAppsLocked": "Set by <code>{variable}</code> on the server. Remove it there to change it here.",
+  "@adminAiAppsLocked": {
+    "description": "Note above the Allow AI apps switch when the server's settings file fixes it. {variable} is the setting's name, MCP_ENABLED. Keep the <code> tags around it."
+  },
+  "adminAiAppsLoadFailed": "Couldn’t load the AI apps setting.",
+  "@adminAiAppsLoadFailed": {
+    "description": "Shown on the admin page, beside a Try again button, when the AI apps setting couldn't load."
+  },
+  "adminAiAppsChangeFailed": "Couldn’t change the AI apps setting",
+  "@adminAiAppsChangeFailed": {
+    "description": "Error message when the AI apps setting couldn't be saved, with a Try again button."
+  },
+  "connectTitle": "{hasName, select, yes {Connect {app}?} other {Connect this app?}}",
+  "@connectTitle": {
+    "description": "Title of the page an AI app opens to ask for access to the person's notes. {hasName} is yes when the app gave a name, then {app} is that name.",
     "placeholders": {
-      "client": {
+      "hasName": {
+        "type": "String",
+        "example": "yes"
+      },
+      "app": {
         "type": "String",
         "example": "Claude"
       }
     }
   },
-  "oauthConsentSubtitle": "{client} is asking to connect to your account. Only continue if you started this from {client}.",
-  "@oauthConsentSubtitle": {
-    "description": "Text under the consent title, telling people to only continue when they started the sign-in themselves.",
+  "connectSubtitle": "{hasName, select, yes {{app} wants to work with your notes in {anchor}.} other {An app wants to work with your notes in {anchor}.}} Only allow this if you started it yourself.",
+  "@connectSubtitle": {
+    "description": "Text under the title of the page where an AI app asks for access. {anchor} is this app's name, Anchor. {hasName} is yes when the app gave a name, then {app} is that name.",
     "placeholders": {
-      "client": {
+      "hasName": {
+        "type": "String",
+        "example": "yes"
+      },
+      "app": {
+        "type": "String",
+        "example": "Claude"
+      },
+      "anchor": {
+        "type": "String",
+        "example": "Anchor"
+      }
+    }
+  },
+  "connectSignedInAs": "Signed in as",
+  "@connectSignedInAs": {
+    "description": "Label before the person's email address on the page where an AI app asks for access. Short."
+  },
+  "connectReturnsTo": "Sends you back to",
+  "@connectReturnsTo": {
+    "description": "Label before the site or app the person is sent to after answering, such as claude.ai, so they can check it is the app they expect. Short."
+  },
+  "connectAccess": "What the app may do",
+  "@connectAccess": {
+    "description": "Screen reader name of the choice between read and edit, and read only, on the page where an AI app asks for access."
+  },
+  "connectAccessEdit": "Read and edit",
+  "@connectAccessEdit": {
+    "description": "Choice on the page where an AI app asks for access. Short."
+  },
+  "connectAccessEditHelp": "It can search, read, create and change your notes.",
+  "@connectAccessEditHelp": {
+    "description": "Text under the Read and edit choice. \"It\" is the AI app."
+  },
+  "connectAccessRead": "Read only",
+  "@connectAccessRead": {
+    "description": "Choice on the page where an AI app asks for access. Short."
+  },
+  "connectAccessReadHelp": "It can search and read your notes. It can’t change anything.",
+  "@connectAccessReadHelp": {
+    "description": "Text under the Read only choice. \"It\" is the AI app."
+  },
+  "connectReadOnlyNote": "The app is asking to read your notes only. It can’t change anything.",
+  "@connectReadOnlyNote": {
+    "description": "Note shown in place of the choice when the AI app asked for read-only access."
+  },
+  "connectAllow": "Allow",
+  "@connectAllow": {
+    "description": "Button that gives the AI app access to the notes."
+  },
+  "connectAllowing": "Connecting…",
+  "@connectAllowing": {
+    "description": "Shown on the Allow button while the app is being connected."
+  },
+  "connectAnswerFailed": "Couldn’t send your answer. Check your connection, then try again.",
+  "@connectAnswerFailed": {
+    "description": "Error on the page where an AI app asks for access, when Allow or Cancel couldn't be sent."
+  },
+  "connectFootnote": "You can disconnect the app at any time in Settings.",
+  "@connectFootnote": {
+    "description": "Small text under the Allow and Cancel buttons."
+  },
+  "connectDoneTitle": "{hasName, select, yes {{app} is connected} other {The app is connected}}",
+  "@connectDoneTitle": {
+    "description": "Title shown after the person allowed an AI app that runs on their computer. {hasName} is yes when the app gave a name, then {app} is that name.",
+    "placeholders": {
+      "hasName": {
+        "type": "String",
+        "example": "yes"
+      },
+      "app": {
         "type": "String",
         "example": "Claude"
       }
     }
   },
-  "oauthConsentAccessLabel": "It will be able to:",
-  "@oauthConsentAccessLabel": {
-    "description": "Label above what the connecting app gets access to."
+  "connectDoneText": "Go back to the app to continue. You can close this tab.",
+  "@connectDoneText": {
+    "description": "Text under the title after the person allowed an AI app."
   },
-  "oauthConsentReadWrite": "Read and edit your notes",
-  "@oauthConsentReadWrite": {
-    "description": "Access an app gets when it was registered with write access."
+  "connectRefusedTitle": "Not connected",
+  "@connectRefusedTitle": {
+    "description": "Title shown after the person pressed Cancel on the page where an AI app asks for access."
   },
-  "oauthConsentReadOnly": "Read your notes",
-  "@oauthConsentReadOnly": {
-    "description": "Access an app gets when it was registered with read-only access."
+  "connectRefusedText": "The app wasn’t given access to your notes. You can close this tab.",
+  "@connectRefusedText": {
+    "description": "Text under \"Not connected\"."
   },
-  "oauthConsentAllow": "Allow",
-  "@oauthConsentAllow": {
-    "description": "Button that grants the app access."
+  "connectInvalidTitle": "This link isn’t valid",
+  "@connectInvalidTitle": {
+    "description": "Title shown when the link an AI app opened to ask for access is incomplete, wrong or expired."
   },
-  "oauthConsentDeny": "Deny",
-  "@oauthConsentDeny": {
-    "description": "Button that refuses the app access."
+  "connectInvalidText": "It’s incomplete or has expired. Start again from the app you want to connect.",
+  "@connectInvalidText": {
+    "description": "Text under \"This link isn’t valid\". \"It\" is the link."
   },
-  "oauthConsentChecking": "Checking the request …",
-  "@oauthConsentChecking": {
-    "description": "Status while the consent page checks whether the sign-in request is still pending."
+  "connectOffTitle": "AI apps are turned off",
+  "@connectOffTitle": {
+    "description": "Title shown when an AI app asks for access but the server's admin has not allowed AI apps."
   },
-  "oauthConsentExpiredTitle": "This request has expired",
-  "@oauthConsentExpiredTitle": {
-    "description": "Title on the consent page when the sign-in request is no longer pending."
+  "connectOffText": "This server doesn’t let AI apps connect. Ask an admin to turn them on.",
+  "@connectOffText": {
+    "description": "Text under \"AI apps are turned off\"."
   },
-  "oauthConsentExpiredText": "The request is no longer valid, or it was already answered. Start again from the app you were signing in from.",
-  "@oauthConsentExpiredText": {
-    "description": "Text on the consent page when the sign-in request is no longer pending."
+  "connectLoadFailedTitle": "Couldn’t load the request",
+  "@connectLoadFailedTitle": {
+    "description": "Title shown, above a Try again button, when the page where an AI app asks for access couldn't load."
   },
-  "oauthConsentGoToNotes": "Go to your notes",
-  "@oauthConsentGoToNotes": {
-    "description": "Button on that page that goes back to Anchor."
-  },
-  "adminMcpTitle": "Model Context Protocol (MCP)",
-  "@adminMcpTitle": {
-    "description": "Heading for the MCP server settings."
-  },
-  "adminMcpHelp": "Let AI clients read and edit notes over the MCP API. Disabled by default.",
-  "@adminMcpHelp": {
-    "description": "Help text under the MCP settings heading."
-  },
-  "adminMcpLabel": "Enable MCP server",
-  "@adminMcpLabel": {
-    "description": "Label for the MCP server on/off switch."
-  },
-  "adminMcpOn": "On — AI clients can connect.",
-  "@adminMcpOn": {
-    "description": "Status text shown when the MCP server is enabled."
-  },
-  "adminMcpOff": "Off — AI clients cannot connect.",
-  "@adminMcpOff": {
-    "description": "Status text shown when the MCP server is disabled."
-  },
-  "adminMcpSaved": "MCP settings updated",
-  "@adminMcpSaved": {
-    "description": "Message after the MCP settings are saved."
-  },
-  "adminMcpSaveFailed": "Couldn’t update MCP settings",
-  "@adminMcpSaveFailed": {
-    "description": "Error message when the MCP settings couldn't be saved, with a Try again button."
-  },
-  "adminMcpLoadFailed": "Couldn’t load MCP settings",
-  "@adminMcpLoadFailed": {
-    "description": "Error message when the MCP settings couldn't be loaded, with a Try again button."
-  },
-  "adminMcpLocked": "Set by <code>{variable}</code> on the server. Remove it there to change this here.",
-  "@adminMcpLocked": {
-    "description": "Note shown when the MCP server on/off switch is locked by an environment variable."
+  "connectGoToNotes": "Go to your notes",
+  "@connectGoToNotes": {
+    "description": "Button that leaves the page where an AI app asks for access and opens the notes."
   },
   "adminTwoFactorHelp": "Choose who has to use two-factor authentication when signing in with a password.",
   "@adminTwoFactorHelp": {

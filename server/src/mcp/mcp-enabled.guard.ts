@@ -1,18 +1,19 @@
 import { CanActivate, Injectable, NotFoundException } from '@nestjs/common';
-import { McpEnableService } from './mcp-enable.service';
+import { coded } from '../common/errors/coded';
+import { ErrorCode } from '../common/errors/error-code';
+import { McpSettingsService } from './mcp-settings.service';
 
-/**
- * Gates endpoints that exist only to serve the MCP feature. When MCP is
- * disabled they 404, so unauthenticated callers cannot, for example, register
- * OAuth clients against a feature that is switched off.
- */
+/** Answers 404 for everything that only exists while AI apps may connect. */
 @Injectable()
 export class McpEnabledGuard implements CanActivate {
-  constructor(private readonly mcpEnable: McpEnableService) {}
+  constructor(private readonly settings: McpSettingsService) {}
 
   async canActivate(): Promise<boolean> {
-    if (!(await this.mcpEnable.isEnabled())) {
-      throw new NotFoundException('MCP is not enabled');
+    if (!(await this.settings.isEnabled())) {
+      throw coded(
+        new NotFoundException('AI app connections are turned off'),
+        ErrorCode.MCP_DISABLED,
+      );
     }
     return true;
   }

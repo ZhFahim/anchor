@@ -4,7 +4,7 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AuthGuard } from './auth.guard';
 import { TokenResolverService } from './token-resolver.service';
-import { UserStatus, ApiTokenScope } from '../generated/prisma/enums';
+import { TokenAccess, UserStatus } from '../generated/prisma/enums';
 import type { AuthUser } from './token-resolver.service';
 
 const baseUser: AuthUser = {
@@ -14,8 +14,7 @@ const baseUser: AuthUser = {
   profileImage: null,
   isAdmin: false,
   status: UserStatus.active,
-  apiTokenScope: ApiTokenScope.readOnly,
-  authMethod: 'apiToken',
+  apiTokenAccess: TokenAccess.readOnly,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -61,15 +60,15 @@ describe('AuthGuard', () => {
   it('allows write requests for a read-write API token', async () => {
     tokenResolver.resolveUser.mockResolvedValue({
       ...baseUser,
-      apiTokenScope: ApiTokenScope.readWrite,
+      apiTokenAccess: TokenAccess.readWrite,
     });
     await expect(guard.canActivate(makeContext('PATCH'))).resolves.toBe(true);
   });
 
-  it('allows write requests for a session (JWT) auth regardless of scope', async () => {
+  it('allows write requests for a signed-in session', async () => {
     tokenResolver.resolveUser.mockResolvedValue({
       ...baseUser,
-      authMethod: 'jwt',
+      apiTokenAccess: undefined,
     });
     await expect(guard.canActivate(makeContext('DELETE'))).resolves.toBe(true);
   });

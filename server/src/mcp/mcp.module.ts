@@ -1,19 +1,25 @@
 import { Module } from '@nestjs/common';
-import { McpController } from './mcp.controller';
-import { McpAuthGuard } from './mcp.controller';
-import { McpAuditService } from './mcp-audit.service';
-import { McpEnableModule } from './mcp-enable.module';
-import { NotesModule } from '../notes/notes.module';
 import { AuthModule } from '../auth/auth.module';
-import { TagsModule } from '../tags/tags.module';
+import { OAuthModule } from '../auth/oauth/oauth.module';
+import { NotesModule } from '../notes/notes.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TagsModule } from '../tags/tags.module';
+import { McpAuthGuard } from './mcp-auth.guard';
+import { McpController } from './mcp.controller';
+import { McpSettingsModule } from './mcp-settings.module';
+import { NoteSearchService } from './note-search.service';
 
-/** Advertise the MCP transport as the io.modelcontextprotocol/ui app. */
-export const MCP_APPS_UI = 'io.modelcontextprotocol/ui';
-
+/** Lets AI apps work with a person's notes over the Model Context Protocol. */
 @Module({
-  imports: [NotesModule, AuthModule, TagsModule, PrismaModule, McpEnableModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    OAuthModule,
+    NotesModule,
+    TagsModule,
+    McpSettingsModule,
+  ],
   controllers: [McpController],
-  providers: [McpAuthGuard, McpAuditService],
+  providers: [McpAuthGuard, NoteSearchService],
 })
 export class McpModule {}

@@ -4,6 +4,8 @@ import { NotesService } from '../notes/services/notes.service';
 import { TagsService } from '../tags/tags.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncMaintenanceService } from '../sync/sync-maintenance.service';
+import { OAuthClientService } from '../auth/oauth/oauth-client.service';
+import { OAuthGrantService } from '../auth/oauth/oauth-grant.service';
 
 @Injectable()
 export class TasksService {
@@ -14,9 +16,11 @@ export class TasksService {
     private readonly tagsService: TagsService,
     private readonly prisma: PrismaService,
     private readonly syncMaintenance: SyncMaintenanceService,
+    private readonly oauthClients: OAuthClientService,
+    private readonly oauthGrants: OAuthGrantService,
   ) {}
 
-  // Run daily at 2:00 AM to clean up expired refresh tokens
+  // Run daily at 2:00 AM to clean up expired tokens and unused AI app registrations
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async handleExpiredTokenCleanup() {
     this.logger.log('Starting scheduled expired refresh token cleanup...');
@@ -30,8 +34,16 @@ export class TasksService {
         },
       });
 
+      const codes = await this.prisma.oAuthCode.deleteMany({
+        where: { expiresAt: { lt: new Date() } },
+      });
+      const grantCount = await this.oauthGrants.deleteExpired();
+      const clientCount = await this.oauthClients.deleteUnused();
+
       this.logger.log(
-        `Expired token cleanup completed. Deleted ${result.count} expired refresh tokens.`,
+        `Expired token cleanup completed. Deleted ${result.count} expired refresh tokens, ` +
+          `${codes.count} AI app sign-in codes, ${grantCount} expired AI app connections ` +
+          `and ${clientCount} unused AI app registrations.`,
       );
     } catch (error) {
       this.logger.error('Expired token cleanup failed:', error);

@@ -221,35 +221,48 @@ function blockPrefix(line: DeltaLine, counters: Map<number, number>): string {
   return '';
 }
 
-/** Renders a note's Delta ops as a markdown body (empty string when blank). */
-export function deltaToMarkdown(ops: QuillOp[]): string {
-  const lines = deltaToLines(ops);
-  const out: string[] = [];
+export type MarkdownLine = {
+  text: string;
+  /** Index of the Delta line this renders; null for a code fence. */
+  source: number | null;
+};
+
+/** One entry per markdown line, in order. */
+export function linesToMarkdown(lines: DeltaLine[]): MarkdownLine[] {
+  const out: MarkdownLine[] = [];
   const counters = new Map<number, number>();
+  const isCode = (line: DeltaLine) =>
+    Boolean((line.newlineOp.attributes ?? {})['code-block']);
 
   let i = 0;
   while (i < lines.length) {
-    const isCode = (line: DeltaLine) =>
-      Boolean((line.newlineOp.attributes ?? {})['code-block']);
-
     if (isCode(lines[i])) {
-      const block: string[] = [];
-      while (i < lines.length && isCode(lines[i])) {
-        block.push(getLineText(lines[i]));
-        i++;
-      }
+      const start = i;
+      while (i < lines.length && isCode(lines[i])) i++;
+      const block = lines.slice(start, i).map(getLineText);
       const fence = '`'.repeat(Math.max(3, longestBacktickRun(block) + 1));
-      out.push(fence, ...block, fence);
+      out.push({ text: fence, source: null });
+      block.forEach((text, offset) =>
+        out.push({ text, source: start + offset }),
+      );
+      out.push({ text: fence, source: null });
       counters.clear();
       continue;
     }
 
     const prefix = blockPrefix(lines[i], counters);
     const text = escapeLineStart(renderInline(lines[i].contentOps));
-    out.push(`${prefix}${text}`.trimEnd());
+    out.push({ text: `${prefix}${text}`.trimEnd(), source: i });
     i++;
   }
+  return out;
+}
 
-  const body = out.join('\n').replace(/\s+$/, '');
+/** Renders a note's Delta ops as a markdown body (empty string when blank). */
+export function deltaToMarkdown(ops: QuillOp[]): string {
+  const body = linesToMarkdown(deltaToLines(ops))
+    .map((line) => line.text)
+    .join('\n')
+    .replace(/\s+$/, '');
   return body ? `${body}\n` : '';
 }
