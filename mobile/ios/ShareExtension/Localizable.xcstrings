@@ -11,6 +11,12 @@
             "value": "New note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová poznámka"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +45,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Title"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název"
           }
         },
         "de": {
@@ -71,6 +83,12 @@
             "value": "Start writing"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začni psát"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -99,6 +117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušit"
           }
         },
         "de": {
@@ -131,6 +155,12 @@
             "value": "Save"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -159,6 +189,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavřít"
           }
         },
         "de": {
@@ -191,6 +227,12 @@
             "value": "Sign in to Anchor to save what you share."
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlaš se do Anchoru a ulož sdílený obsah."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -219,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s nothing here that Anchor can save."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není tu nic, co by Anchor mohl uložit."
           }
         },
         "de": {
@@ -258,6 +306,36 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%1$lld files couldn’t be added."
+                }
+              }
+            }
+          }
+        },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 soubor se nepodařilo přidat."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld soubory se nepodařily přidat."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souboru se nepodařilo přidat."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souborů se nepodařilo přidat."
                 }
               }
             }
@@ -329,6 +407,36 @@
             }
           }
         },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 soubor nelze přidat. Anchor podporuje obrázky a zvuk."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld soubory nelze přidat. Anchor podporuje obrázky a zvuk."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souboru nelze přidat. Anchor podporuje obrázky a zvuk."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souborů nelze přidat. Anchor podporuje obrázky a zvuk."
+                }
+              }
+            }
+          }
+        },
         "de": {
           "variations": {
             "plural": {
@@ -395,6 +503,36 @@
             }
           }
         },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 soubor přesahuje 50 MB, takže jej nelze přidat."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld soubory přesahují 50 MB, takže je nelze přidat."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souboru přesahuje 50 MB, takže je nelze přidat."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld souborů přesahuje 50 MB, takže je nelze přidat."
+                }
+              }
+            }
+          }
+        },
         "de": {
           "variations": {
             "plural": {
@@ -449,6 +587,12 @@
             "value": "Only the first 20 files are added."
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidá se jen prvních 20 souborů."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -479,6 +623,12 @@
             "value": "Remove %1$@"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat %1$@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -507,6 +657,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štítek %1$@"
           }
         },
         "de": {

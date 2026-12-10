@@ -405,6 +405,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				cs,
 				de,
 				zh,
 				"zh-Hant",
