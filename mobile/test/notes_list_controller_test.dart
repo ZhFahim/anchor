@@ -4,6 +4,7 @@ import 'package:anchor/features/notes/presentation/notes_controller.dart';
 import 'package:anchor/features/notes/presentation/notes_list_controller.dart';
 import 'package:anchor/features/notes/presentation/notes_view_options.dart';
 import 'package:anchor/features/reminders/data/notification_gateway.dart';
+import 'package:anchor/features/tags/domain/tag.dart';
 import 'package:anchor/features/tags/presentation/tags_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,15 @@ class _Tag extends SelectedTagFilter {
 
   @override
   String? build() => tagId;
+}
+
+class _Tags extends TagsController {
+  _Tags(this.tags);
+
+  final List<Tag> tags;
+
+  @override
+  Stream<List<Tag>> build() => Stream.value(tags);
 }
 
 class _OpenTags extends OpenArchivedTags {
@@ -66,10 +76,12 @@ void main() {
     FakeGateway? gateway,
     String? tagId,
     Set<String> openTags = const {},
+    List<Tag> tags = const [],
   }) {
     final container = ProviderContainer(
       overrides: [
         selectedTagFilterProvider.overrideWith(() => _Tag(tagId)),
+        tagsControllerProvider.overrideWith(() => _Tags(tags)),
         openArchivedTagsProvider.overrideWith(() => _OpenTags(openTags)),
         notesProvider.overrideWith((ref) => Stream.value(active ?? notes)),
         allActiveNotesProvider.overrideWith(
@@ -130,6 +142,34 @@ void main() {
     container.read(searchQueryProvider.notifier).set('ideas');
     shown = container.read(visibleNotesProvider);
     expect(shown.notes.map((n) => n.id), ['n3']);
+  });
+
+  test('a search finds notes by tag name, and # matches only tags', () async {
+    const tags = [
+      Tag(id: 'work', name: 'Work'),
+      Tag(id: 'trip', name: 'Lisbon trip'),
+    ];
+    final tagged = [
+      notes[0].copyWith(tagIds: const ['work']),
+      notes[1].copyWith(tagIds: const ['trip']),
+      notes[2].copyWith(content: delta('#work ideas')),
+    ];
+    final container = containerWith(active: tagged, tags: tags);
+    container.read(searchQueryProvider.notifier).set('work');
+    var shown = await visibleIn(container);
+    expect(shown.notes.map((n) => n.id), ['n1', 'n3']);
+
+    container.read(searchQueryProvider.notifier).set('#wo');
+    shown = await visibleIn(container);
+    expect(shown.notes.map((n) => n.id), ['n1', 'n3']);
+
+    container.read(searchQueryProvider.notifier).set('#lisbon t');
+    shown = await visibleIn(container);
+    expect(shown.notes.map((n) => n.id), ['n2']);
+
+    container.read(searchQueryProvider.notifier).set('#garden');
+    shown = await visibleIn(container);
+    expect(shown.notes, isEmpty);
   });
 
   test('Archive shows its notes in one group', () async {
