@@ -1276,6 +1276,18 @@
   "@noteVersionHistory": {
     "description": "Button and menu item that open the note’s earlier versions."
   },
+  "noteMakeCopy": "Make a copy",
+  "@noteMakeCopy": {
+    "description": "Menu item in the open note’s “…” menu that makes a copy of the note and opens the copy."
+  },
+  "noteCopyMade": "Copy created",
+  "@noteCopyMade": {
+    "description": "Message after a copy of the note was made and opened, with an Undo button."
+  },
+  "noteCopyFailed": "Couldn’t make a copy",
+  "@noteCopyFailed": {
+    "description": "Error message when making a copy of the note failed, with a Try again button."
+  },
   "noteBackground": "Background",
   "@noteBackground": {
     "description": "Button at the top of a note that picks its color or pattern. Noun."

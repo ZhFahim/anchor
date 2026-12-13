@@ -1867,6 +1867,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionHistory => 'Version history';
 
   @override
+  String get actionMakeCopy => 'Make a copy';
+
+  @override
+  String get noteCopyMade => 'Copy created';
+
+  @override
+  String get noteCopyFailed => 'Couldn’t make a copy';
+
+  @override
   String get actionUncheckAll => 'Uncheck all';
 
   @override

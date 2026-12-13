@@ -3,7 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CopyNoteDto } from '../dto/copy-note.dto';
 import { CreateNoteDto } from '../dto/create-note.dto';
 import { UpdateNoteDto } from '../dto/update-note.dto';
 import {
@@ -24,6 +26,7 @@ import {
 } from '../utils/note-versioning.util';
 import {
   SyncEmitterService,
+  attachmentsEmissions,
   noteEmissions,
   pinEmission,
   reminderEmission,
@@ -123,6 +126,79 @@ export class NotesService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Makes a note of the user's own from a note they can open: its title,
+   * text, background, their tags and its attachments.
+   */
+  async copy(userId: string, id: string, dto: CopyNoteDto) {
+    if (dto.id) {
+      const existing = await this.findCreatedNote(userId, dto.id);
+      if (existing) return existing;
+    }
+    await this.noteAccessService.ensureNoteAccess(userId, id);
+    await this.noteAccessService.ensureNoteIsActive(id);
+
+    const source = await this.prisma.note.findUniqueOrThrow({
+      where: { id },
+      include: {
+        tags: {
+          where: { userId, isDeleted: false },
+          select: { id: true },
+        },
+        attachments: { orderBy: { position: 'asc' } },
+      },
+    });
+    const copyId = dto.id ?? randomUUID();
+    const attachments = await this.noteAttachmentsService.copyFiles(
+      source.attachments,
+      copyId,
+    );
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.note.create({
+          data: {
+            id: copyId,
+            title: source.title,
+            content: source.content,
+            background: source.background,
+            state: NoteState.active,
+            userId,
+            tags: source.tags.length
+              ? { connect: source.tags.map((tag) => ({ id: tag.id })) }
+              : undefined,
+          },
+        });
+        if (attachments.length) {
+          await tx.noteAttachment.createMany({
+            data: attachments.map((attachment) => ({
+              ...attachment,
+              noteId: copyId,
+              uploadedByUserId: userId,
+            })),
+          });
+        }
+        await this.syncEmitter.emit(tx, [
+          ...noteEmissions([userId], copyId),
+          ...(attachments.length ? attachmentsEmissions([userId], copyId) : []),
+        ]);
+      });
+    } catch (error) {
+      await this.noteAttachmentsService.deleteCopiedFiles(copyId, attachments);
+      if (
+        dto.id &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const existing = await this.findCreatedNote(userId, dto.id);
+        if (existing) return existing;
+      }
+      throw error;
+    }
+
+    return this.findOne(userId, copyId);
   }
 
   private async findCreatedNote(userId: string, id: string) {

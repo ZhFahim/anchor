@@ -19,6 +19,7 @@ enum NoteAction {
   pin,
   share,
   history,
+  copy,
   uncheckAll,
   deleteChecked,
   archive,
@@ -45,6 +46,7 @@ enum NoteAction {
       icon: LucideIcons.history,
       label: l10n.actionHistory,
     ),
+    NoteAction.copy => (icon: LucideIcons.copyPlus, label: l10n.actionMakeCopy),
     NoteAction.uncheckAll => (
       icon: LucideIcons.listRestart,
       label: l10n.actionUncheckAll,
@@ -86,8 +88,8 @@ class NoteActions {
 
   NotesRepository get _repo => ref.read(notesRepositoryProvider);
 
-  /// Share, history and the checklist actions do nothing here; an open note
-  /// handles them itself.
+  /// Share, history, copy and the checklist actions do nothing here; an open
+  /// note handles them itself.
   Future<void> run(
     NoteAction action,
     List<Note> notes, {
@@ -113,6 +115,7 @@ class NoteActions {
         await deleteForever(notes, beforeChange: beforeChange);
       case NoteAction.share ||
           NoteAction.history ||
+          NoteAction.copy ||
           NoteAction.uncheckAll ||
           NoteAction.deleteChecked:
         break;

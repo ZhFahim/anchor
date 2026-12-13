@@ -16,6 +16,23 @@ export class AttachmentsApi {
     return bodyOf<AttachmentOnWire>(res);
   }
 
+  async copy(
+    noteId: string,
+    body: { attachmentId: string; id?: string },
+  ): Promise<AttachmentOnWire> {
+    const res = await this.http
+      .post(`/api/notes/${noteId}/attachments/copy`)
+      .send(body)
+      .expect(201);
+    return bodyOf<AttachmentOnWire>(res);
+  }
+
+  async remove(noteId: string, id: string): Promise<void> {
+    await this.http
+      .delete(`/api/notes/${noteId}/attachments/${id}`)
+      .expect(200);
+  }
+
   async list(noteId: string): Promise<AttachmentOnWire[]> {
     const res = await this.http
       .get(`/api/notes/${noteId}/attachments`)

@@ -48,6 +48,7 @@ class AttachmentTooBigException implements Exception {
 enum AttachmentSyncStatus {
   synced('synced'),
   pendingUpload('pending_upload'),
+  pendingCopy('pending_copy'),
   uploadFailed('upload_failed'),
   pendingDelete('pending_delete');
 
@@ -82,6 +83,11 @@ abstract class NoteAttachment with _$NoteAttachment {
     @JsonKey(includeFromJson: false, includeToJson: false)
     @Default(false)
     bool isUploadFailed,
+
+    /// Set until the server has made this copy; its file is the original's.
+    @JsonKey(includeFromJson: false, includeToJson: false) String? copiedFromId,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    String? copiedFromNoteId,
     String? createdAt,
   }) = _NoteAttachment;
 

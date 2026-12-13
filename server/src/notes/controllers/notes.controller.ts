@@ -10,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { NotesService } from '../services/notes.service';
+import { CopyNoteDto } from '../dto/copy-note.dto';
 import { CreateNoteDto } from '../dto/create-note.dto';
 import { UpdateNoteDto } from '../dto/update-note.dto';
 import { BulkActionDto } from '../dto/bulk-action.dto';
@@ -63,6 +64,15 @@ export class NotesController {
     @Body() updateNoteDto: UpdateNoteDto,
   ) {
     return this.notesService.update(userId, id, updateNoteDto);
+  }
+
+  @Post(':id/copy')
+  copy(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Body() copyNoteDto: CopyNoteDto,
+  ) {
+    return this.notesService.copy(userId, id, copyNoteDto);
   }
 
   @Patch(':id/restore')

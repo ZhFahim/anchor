@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:anchor/app/router/app_routes.dart';
 import 'package:anchor/core/network/connectivity_provider.dart';
 import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
@@ -110,6 +111,7 @@ void main() {
     String? noteId,
     bool addsChecklistItem = false,
     String? tagId,
+    GoRouter? router,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -132,34 +134,37 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
             FlutterQuillLocalizations.delegate,
           ],
-          routerConfig: GoRouter(
-            initialLocation: isOnlyPage
-                ? '/only'
-                : opensFromList
-                ? '/'
-                : '/note',
-            routes: [
-              GoRoute(
-                path: '/only',
-                builder: (_, _) => NoteEditScreen(note: note, noteId: note?.id),
-              ),
-              GoRoute(
-                path: '/',
-                builder: (_, _) => const Scaffold(body: Text('Notes')),
+          routerConfig:
+              router ??
+              GoRouter(
+                initialLocation: isOnlyPage
+                    ? '/only'
+                    : opensFromList
+                    ? '/'
+                    : '/note',
                 routes: [
                   GoRoute(
-                    path: 'note',
-                    builder: (_, _) => NoteEditScreen(
-                      note: note,
-                      noteId: noteId ?? note?.id,
-                      addsChecklistItem: addsChecklistItem,
-                      tagId: tagId,
-                    ),
+                    path: '/only',
+                    builder: (_, _) =>
+                        NoteEditScreen(note: note, noteId: note?.id),
+                  ),
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) => const Scaffold(body: Text('Notes')),
+                    routes: [
+                      GoRoute(
+                        path: 'note',
+                        builder: (_, _) => NoteEditScreen(
+                          note: note,
+                          noteId: noteId ?? note?.id,
+                          addsChecklistItem: addsChecklistItem,
+                          tagId: tagId,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
         ),
       ),
     );
@@ -2541,6 +2546,134 @@ void main() {
       expect(barButton('Edit'), findsNothing);
       expect(calls.launched, isEmpty);
       expect(calls.haptics, ['HapticFeedbackType.selectionClick']);
+    });
+  });
+  group('Make a copy', () {
+    const packing = Note(
+      id: 'n1',
+      title: 'Packing list',
+      content: '{"ops":[{"insert":"Sunscreen\\n"}]}',
+    );
+    const copy = Note(
+      id: 'c1',
+      title: 'Packing list',
+      content: '{"ops":[{"insert":"Sunscreen\\n"}]}',
+    );
+
+    GoRouter routerFor(Note note) => GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('Notes')),
+          routes: [
+            GoRoute(
+              path: 'note/:id',
+              pageBuilder: (_, state) {
+                final extra = state.extra;
+                final copied = extra is CopiedNote ? extra : null;
+                final id = state.pathParameters['id']!;
+                return MaterialPage(
+                  key: ValueKey('note/$id'),
+                  child: NoteEditScreen(
+                    noteId: id,
+                    note: copied?.copy ?? (id == note.id ? note : null),
+                    copiedFromId: copied?.originalId,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+
+    String location(GoRouter router) =>
+        router.routerDelegate.currentConfiguration.uri.toString();
+
+    Future<GoRouter> open(WidgetTester tester, Note note) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final router = routerFor(note);
+      when(() => notesRepo.getNote(any())).thenAnswer((_) async => null);
+      await pumpScreen(tester, router: router);
+      router.go(AppRoutes.note(note.id));
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    Future<void> makeCopy(WidgetTester tester) async {
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make a copy'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('More offers Make a copy, also on a note shared for viewing', (
+      tester,
+    ) async {
+      await open(tester, packing.copyWith(permission: NotePermission.viewer));
+
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Make a copy'), findsOneWidget);
+    });
+
+    testWidgets('opens the copy in place of the note and offers Undo', (
+      tester,
+    ) async {
+      when(() => notesRepo.copyNote('n1')).thenAnswer((_) async => copy);
+      final router = await open(tester, packing);
+
+      await makeCopy(tester);
+
+      verify(() => notesRepo.copyNote('n1')).called(1);
+      expect(location(router), AppRoutes.note('c1'));
+      expect(find.text('Copy created'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      await tester.tap(barButton('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notes'), findsOneWidget);
+      await drainSnackbar(tester);
+    });
+
+    testWidgets('Undo deletes the copy and opens the note again', (
+      tester,
+    ) async {
+      when(() => notesRepo.copyNote('n1')).thenAnswer((_) async => copy);
+      when(() => notesRepo.deleteForever(any())).thenAnswer((_) async {});
+      final router = await open(tester, packing);
+      await makeCopy(tester);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      verify(() => notesRepo.deleteForever(['c1'])).called(1);
+      expect(location(router), AppRoutes.note('n1'));
+      verifyNever(
+        () => notesRepo.updateNote(
+          any(that: isA<Note>().having((note) => note.id, 'id', 'c1')),
+        ),
+      );
+      await drainSnackbar(tester);
+    });
+
+    testWidgets('a copy that fails says so and stays on the note', (
+      tester,
+    ) async {
+      when(() => notesRepo.copyNote('n1')).thenThrow(Exception('disk full'));
+      final router = await open(tester, packing);
+
+      await makeCopy(tester);
+
+      expect(find.text('Couldn’t make a copy'), findsOneWidget);
+      expect(location(router), AppRoutes.note('n1'));
+      await drainSnackbar(tester);
     });
   });
 }

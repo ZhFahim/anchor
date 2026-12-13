@@ -1779,6 +1779,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionHistory => '版本历史';
 
   @override
+  String get actionMakeCopy => '创建副本';
+
+  @override
+  String get noteCopyMade => '已创建副本';
+
+  @override
+  String get noteCopyFailed => '无法创建副本';
+
+  @override
   String get actionUncheckAll => '取消全部勾选';
 
   @override
@@ -4791,6 +4800,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get actionHistory => '版本紀錄';
+
+  @override
+  String get actionMakeCopy => '建立副本';
+
+  @override
+  String get noteCopyMade => '已建立副本';
+
+  @override
+  String get noteCopyFailed => '無法建立副本';
 
   @override
   String get actionUncheckAll => '取消全部勾選';

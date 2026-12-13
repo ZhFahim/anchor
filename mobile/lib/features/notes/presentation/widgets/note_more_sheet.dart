@@ -40,6 +40,11 @@ Future<NoteAction?> showNoteMoreSheet(
           label: l10n.actionHistory,
           showChevron: true,
         ),
+      SheetChoice(
+        value: NoteAction.copy,
+        icon: LucideIcons.copyPlus,
+        label: l10n.actionMakeCopy,
+      ),
       null,
       if (hasChecklist) ...[
         SheetChoice(

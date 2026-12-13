@@ -108,12 +108,18 @@ GoRouter goRouter(Ref ref) {
             path: _notePath,
             pageBuilder: (context, state) {
               final id = state.pathParameters['id'];
-              final note = state.extra as Note?;
+              final extra = state.extra;
+              final copied = extra is CopiedNote ? extra : null;
+              final note = copied?.copy ?? extra as Note?;
               return NoteMorphPage(
                 key: ValueKey('note/$id'),
                 noteId: id,
                 backgroundId: note?.background,
-                child: NoteEditScreen(noteId: id, note: note),
+                child: NoteEditScreen(
+                  noteId: id,
+                  note: note,
+                  copiedFromId: copied?.originalId,
+                ),
               );
             },
             routes: [

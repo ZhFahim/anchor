@@ -1903,6 +1903,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionHistory => 'Versionsverlauf';
 
   @override
+  String get actionMakeCopy => 'Kopie erstellen';
+
+  @override
+  String get noteCopyMade => 'Kopie erstellt';
+
+  @override
+  String get noteCopyFailed => 'Kopie konnte nicht erstellt werden';
+
+  @override
   String get actionUncheckAll => 'Alle Haken entfernen';
 
   @override

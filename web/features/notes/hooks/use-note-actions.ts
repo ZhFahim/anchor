@@ -1,13 +1,15 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { canGoBackInApp } from "@/lib/app-history";
+import { newId } from "@/lib/id";
 import {
   archiveNote,
+  copyNote,
   deleteNote,
   permanentDeleteNote,
   restoreNote,
@@ -21,6 +23,7 @@ export function useNoteActions({
   note,
   isOwner,
   save,
+  flushEdits,
   refetchNote,
   setIsArchived,
 }: {
@@ -28,11 +31,13 @@ export function useNoteActions({
   note: Note | null;
   isOwner: boolean;
   save: () => void;
+  flushEdits: () => Promise<void>;
   refetchNote: () => Promise<unknown>;
   setIsArchived: (isArchived: boolean) => void;
 }) {
   const t = useTranslations();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const refreshLists = useRefreshNotes();
   const [confirmPermanentDelete, setConfirmPermanentDelete] = useState(false);
   const [confirmLeaveShare, setConfirmLeaveShare] = useState(false);
@@ -91,6 +96,31 @@ export function useNoteActions({
     onError: () =>
       toast.error(t("notesUnarchiveFailed", { count: 1 }), {
         retry: () => unarchiveMutation.mutate(),
+      }),
+  });
+
+  const copyMutation = useMutation({
+    mutationFn: async (copyId: string) => {
+      await flushEdits();
+      return copyNote(noteId, copyId);
+    },
+    onSuccess: (copy) => {
+      queryClient.setQueryData(["notes", copy.id], copy);
+      refreshLists();
+      router.replace(`/notes/${copy.id}`);
+      toast.success(t("noteCopyMade"), {
+        undo: async () => {
+          if (window.location.pathname === `/notes/${copy.id}`)
+            router.replace(`/notes/${noteId}`);
+          await permanentDeleteNote(copy.id).then(refreshLists, () =>
+            toast.error(t("notesUndoFailed")),
+          );
+        },
+      });
+    },
+    onError: (_error, copyId) =>
+      toast.error(t("noteCopyFailed"), {
+        retry: () => copyMutation.mutate(copyId),
       }),
   });
 
@@ -156,6 +186,9 @@ export function useNoteActions({
 
   return {
     goBack,
+    copy: () => {
+      if (!copyMutation.isPending) copyMutation.mutate(newId());
+    },
     archive: () => archiveMutation.mutate(),
     unarchive: () => unarchiveMutation.mutate(),
     trash: () =>

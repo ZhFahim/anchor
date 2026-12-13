@@ -2540,6 +2540,18 @@
   "@actionHistory": {
     "description": "Menu item and button that open a note’s earlier versions; also that page’s title."
   },
+  "actionMakeCopy": "Make a copy",
+  "@actionMakeCopy": {
+    "description": "Row in a note’s More sheet that makes a copy of the note and opens the copy."
+  },
+  "noteCopyMade": "Copy created",
+  "@noteCopyMade": {
+    "description": "Snackbar after a copy of the note was made and opened, with an Undo button."
+  },
+  "noteCopyFailed": "Couldn’t make a copy",
+  "@noteCopyFailed": {
+    "description": "Error snackbar when making a copy of the note failed."
+  },
   "actionUncheckAll": "Uncheck all",
   "@actionUncheckAll": {
     "description": "Item in a note's More menu that unchecks every checked item in the note's checklists. Shown for notes with a checklist, dimmed while no item is checked."

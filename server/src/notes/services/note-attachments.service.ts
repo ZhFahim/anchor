@@ -3,10 +3,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import type { Prisma } from 'src/generated/prisma/client';
+import type { NoteAttachment, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NoteAccessService } from './note-access.service';
 import {
@@ -20,11 +21,14 @@ import { deleteFileIfExists } from '../../common/utils/file-system.util';
 import {
   assertValidAttachmentFile,
   attachmentTypeForMime,
+  copyAttachmentFile,
+  isFileMissing,
   noteAttachmentDir,
   removeNoteAttachmentDir,
   writeAttachmentFile,
 } from '../utils/attachment-storage.util';
 import { toAttachmentResponse } from '../dto/attachment-response.dto';
+import { CopyAttachmentDto } from '../dto/copy-attachment.dto';
 import * as path from 'path';
 import { createReadStream, existsSync } from 'fs';
 import { coded } from '../../common/errors/coded';
@@ -119,6 +123,128 @@ export class NoteAttachmentsService {
       throw coded(
         new BadRequestException('Failed to upload attachment'),
         ErrorCode.ATTACHMENT_UPLOAD_FAILED,
+      );
+    }
+  }
+
+  /** Copies an attachment of any note the user can open into a note they can edit. */
+  async copy(userId: string, noteId: string, dto: CopyAttachmentDto) {
+    await this.noteAccessService.ensureNoteAccess(
+      userId,
+      noteId,
+      NoteSharePermission.editor,
+    );
+    await this.noteAccessService.ensureNoteIsActive(noteId);
+
+    if (dto.id) {
+      const existing = await this.prisma.noteAttachment.findUnique({
+        where: { id: dto.id },
+      });
+      if (existing?.noteId === noteId) return toAttachmentResponse(existing);
+      if (existing) {
+        throw coded(
+          new ConflictException('An attachment with this id already exists'),
+          ErrorCode.ATTACHMENT_ID_EXISTS,
+        );
+      }
+    }
+
+    const source = await this.prisma.noteAttachment.findUnique({
+      where: { id: dto.attachmentId },
+    });
+    const canOpenSource =
+      !!source &&
+      (await this.noteAccessService.hasNoteAccess(userId, source.noteId))
+        .hasAccess;
+    if (!source || !canOpenSource) {
+      throw attachmentNotFound();
+    }
+
+    let stored: { storedFilename: string; filePath: string };
+    try {
+      stored = await copyAttachmentFile(
+        this.attachmentDir(source.noteId),
+        source.storedFilename,
+        this.attachmentDir(noteId),
+      );
+    } catch (error) {
+      if (isFileMissing(error)) throw attachmentNotFound();
+      throw error;
+    }
+
+    try {
+      const attachment = await this.prisma.$transaction(async (tx) => {
+        const last = await tx.noteAttachment.aggregate({
+          where: { noteId },
+          _max: { position: true },
+        });
+        const created = await tx.noteAttachment.create({
+          data: {
+            ...copiedFields(source),
+            storedFilename: stored.storedFilename,
+            id: dto.id,
+            noteId,
+            uploadedByUserId: userId,
+            position: (last._max.position ?? -1) + 1,
+          },
+        });
+
+        await this.emitAttachmentChange(tx, noteId);
+
+        return created;
+      });
+
+      return toAttachmentResponse(attachment);
+    } catch (error) {
+      await deleteFileIfExists(stored.filePath, this.logger);
+      throw error;
+    }
+  }
+
+  /**
+   * Copies the files of a note's attachments into another note's folder and
+   * returns the rows to write. Missing files are left out.
+   */
+  async copyFiles(
+    attachments: NoteAttachment[],
+    toNoteId: string,
+  ): Promise<CopiedAttachment[]> {
+    const copies: CopiedAttachment[] = [];
+    try {
+      for (const attachment of attachments) {
+        try {
+          const { storedFilename } = await copyAttachmentFile(
+            this.attachmentDir(attachment.noteId),
+            attachment.storedFilename,
+            this.attachmentDir(toNoteId),
+          );
+          copies.push({
+            ...copiedFields(attachment),
+            storedFilename,
+            position: copies.length,
+          });
+        } catch (error) {
+          if (!isFileMissing(error)) throw error;
+          this.logger.warn(
+            `Left out attachment ${attachment.id} when copying note ${attachment.noteId}: its file is missing`,
+          );
+        }
+      }
+    } catch (error) {
+      await this.deleteCopiedFiles(toNoteId, copies);
+      throw error;
+    }
+    return copies;
+  }
+
+  async deleteCopiedFiles(
+    noteId: string,
+    copies: CopiedAttachment[],
+  ): Promise<void> {
+    for (const { storedFilename } of copies) {
+      await deleteFileIfExists(
+        this.attachmentPath(noteId, storedFilename),
+        this.logger,
       );
     }
   }
@@ -269,3 +395,26 @@ export class NoteAttachmentsService {
     );
   }
 }
+
+export type CopiedAttachment = Pick<
+  NoteAttachment,
+  | 'type'
+  | 'originalFilename'
+  | 'storedFilename'
+  | 'mimeType'
+  | 'fileSize'
+  | 'position'
+>;
+
+const copiedFields = ({
+  type,
+  originalFilename,
+  mimeType,
+  fileSize,
+}: NoteAttachment) => ({ type, originalFilename, mimeType, fileSize });
+
+const attachmentNotFound = () =>
+  coded(
+    new NotFoundException('Attachment not found'),
+    ErrorCode.ATTACHMENT_NOT_FOUND,
+  );

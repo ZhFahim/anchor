@@ -19,6 +19,7 @@ import type { Express } from 'express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 import { NoteAttachmentsService } from '../services/note-attachments.service';
+import { CopyAttachmentDto } from '../dto/copy-attachment.dto';
 import { ReorderAttachmentsDto } from '../dto/reorder-attachments.dto';
 import { ATTACHMENT_MAX_FILE_SIZE } from '../constants/notes.constants';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
@@ -44,6 +45,15 @@ export class NoteAttachmentsController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     return this.noteAttachmentsService.upload(userId, noteId, file);
+  }
+
+  @Post('copy')
+  copy(
+    @CurrentUser('id') userId: string,
+    @Param('noteId') noteId: string,
+    @Body() dto: CopyAttachmentDto,
+  ) {
+    return this.noteAttachmentsService.copy(userId, noteId, dto);
   }
 
   @Get()

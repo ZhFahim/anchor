@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/ids.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/logging/log_tags.dart';
 import '../../../../core/network/sync_requester.dart';
@@ -155,8 +156,8 @@ class NotesRepository {
       if (previews.length < maxImagePreviews) {
         previews.add(
           NoteImagePreview(
-            attachmentId: attachmentId,
-            noteId: file.noteId,
+            attachmentId: file.copiedFromId ?? attachmentId,
+            noteId: file.copiedFromNoteId ?? file.noteId,
             filename: file.originalFilename,
             localPath: file.localPath,
           ),
@@ -237,6 +238,49 @@ class NotesRepository {
     );
 
     scheduleAppSync(trigger: 'NotesRepo.createNote');
+  }
+
+  /// A note of this user's own with the title, text, background, tags and
+  /// attachments of [id].
+  Future<Note?> copyNote(String id) async {
+    final source = await getNote(id);
+    if (source == null) return null;
+    final copyId = newId();
+    final attachments = await _attachmentsRepo.copiesOf(id, copyId);
+    final now = DateTime.now().toUtc();
+    try {
+      await _db.transaction(() async {
+        await _db
+            .into(_db.notes)
+            .insert(
+              NotesCompanion.insert(
+                id: copyId,
+                title: source.title,
+                content: drift.Value(source.content),
+                background: drift.Value(source.background),
+                createdAt: drift.Value(now),
+                updatedAt: drift.Value(now),
+                localRev: const drift.Value(1),
+              ),
+            );
+        await _db.setNoteTags(copyId, source.tagIds);
+        await _db.batch(
+          (batch) => batch.insertAll(_db.noteAttachments, attachments),
+        );
+      });
+    } catch (_) {
+      await _attachmentsRepo.deleteFiles([
+        for (final attachment in attachments) ?attachment.localPath.value,
+      ]);
+      rethrow;
+    }
+
+    AppLogger.instance.info(
+      LogTags.notes,
+      'copyNote from=$id id=$copyId attachments=${attachments.length}',
+    );
+    scheduleAppSync(trigger: 'NotesRepo.copyNote');
+    return getNote(copyId);
   }
 
   Future<void> updateNote(Note note) async {

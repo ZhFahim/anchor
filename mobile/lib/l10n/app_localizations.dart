@@ -3012,6 +3012,24 @@ abstract class AppLocalizations {
   /// **'Version history'**
   String get actionHistory;
 
+  /// Row in a note’s More sheet that makes a copy of the note and opens the copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a copy'**
+  String get actionMakeCopy;
+
+  /// Snackbar after a copy of the note was made and opened, with an Undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy created'**
+  String get noteCopyMade;
+
+  /// Error snackbar when making a copy of the note failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t make a copy'**
+  String get noteCopyFailed;
+
   /// Item in a note's More menu that unchecks every checked item in the note's checklists. Shown for notes with a checklist, dimmed while no item is checked.
   ///
   /// In en, this message translates to:

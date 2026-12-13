@@ -12,8 +12,12 @@ class NoteAttachments extends Table {
   IntColumn get position => integer().withDefault(const Constant(0))();
   // Local file path (null if not cached)
   TextColumn get localPath => text().nullable()();
-  // AttachmentSyncStatus.dbValue: 'synced' | 'pending_upload' | 'pending_delete'
+  // AttachmentSyncStatus.dbValue: 'synced' | 'pending_upload' | 'pending_copy'
+  // | 'pending_delete'
   TextColumn get syncStatus => text().withDefault(const Constant('synced'))();
+  // A copy the server hasn't made yet: the attachment it copies and its note.
+  TextColumn get copiedFromId => text().nullable()();
+  TextColumn get copiedFromNoteId => text().nullable()();
   // Server assigned ID (null before first upload)
   TextColumn get serverAttachmentId => text().nullable()();
   // Null for local uploads not yet sent.
