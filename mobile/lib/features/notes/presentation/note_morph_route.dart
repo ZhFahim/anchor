@@ -60,8 +60,12 @@ class NoteMorphRoute extends PageRoute<void> {
 
   bool _wasNew = false;
 
-  /// Set by the note: whether a new note is still blank.
+  /// Set by the note: whether a note new on this visit holds nothing, so it
+  /// closes into the New note button.
   bool Function()? isBlank;
+
+  /// Decided as the note opens and as it closes.
+  bool _closesAsBlank = false;
 
   double _closeFrom = 1;
 
@@ -89,20 +93,17 @@ class NoteMorphRoute extends PageRoute<void> {
 
   void _aimAt(Rect? origin, {bool isCard = true}) {
     _origin = origin;
-    _isOriginRound = isCard && noteId.value == null;
+    _isOriginRound = isCard && _closesAsBlank;
     _isOriginCard = isCard;
   }
 
   double get _originRadius =>
       _isOriginRound ? _origin!.shortestSide / 2 : AnchorTokens.radiusCard;
 
-  bool get _isBlankNew =>
-      _wasNew && noteId.value == null && (isBlank?.call() ?? true);
-
   Rect? _target() {
+    if (_closesAsBlank) return CardRegistry.newNoteRect();
     final id = noteId.value;
-    if (id != null) return CardRegistry.rectOf(id);
-    return _isBlankNew ? CardRegistry.newNoteRect() : null;
+    return id == null ? null : CardRegistry.rectOf(id);
   }
 
   bool _isOnScreen(Rect? rect, Size screen) =>
@@ -212,6 +213,7 @@ class NoteMorphRoute extends PageRoute<void> {
   @override
   TickerFuture didPush() {
     _wasNew = noteId.value == null;
+    _closesAsBlank = _wasNew;
     _aimAt(_target());
     // Hide the card only once the note is drawn over it.
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -223,6 +225,7 @@ class NoteMorphRoute extends PageRoute<void> {
 
   @override
   bool didPop(void result) {
+    _closesAsBlank = _wasNew && (isBlank?.call() ?? noteId.value == null);
     _isCloseTargetSet = false;
     _closeFrom = 1;
     _setCardHidden(true);
@@ -518,11 +521,12 @@ class _NoteMorphState extends State<_NoteMorph>
         final scale = rect.width / size.width;
         final shown = ((progress - 0.25) / 0.55).clamp(0.0, 1.0);
         final contentOpacity = (1 - progress / 0.4).clamp(0.0, 1.0);
-        final cardContent = contentOpacity > 0 && _route._isOriginCard
+        final isRound = _route._isOriginRound;
+        final cardContent =
+            contentOpacity > 0 && _route._isOriginCard && !isRound
             ? CardRegistry.contentOf(_route.noteId.value)
             : null;
         final appearance = NoteAppearance.of(context, _route.backgroundId);
-        final isRound = _route._isOriginRound;
         final buttonLook = isRound
             ? Curves.easeOut.transform((1 - progress / 0.3).clamp(0.0, 1.0))
             : 0.0;

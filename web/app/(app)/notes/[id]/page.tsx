@@ -94,6 +94,7 @@ function NoteEditor({
     flushEdits: editor.flushEdits,
     refetchNote: editor.refetchNote,
     setIsArchived: editor.setIsArchived,
+    keepOnLeave: editor.keepOnLeave,
   });
   const contentEditorRef = useRef<RichTextEditorHandle | null>(null);
   const checklist = useChecklistActions(noteId, contentEditorRef);
@@ -223,11 +224,7 @@ function NoteEditor({
             ? editor.background
             : previewBackground) ?? ""
         }
-        data-blank={
-          isNew && !editor.hasUnsavedChanges && !editor.isCreating
-            ? ""
-            : undefined
-        }
+        data-blank={editor.isBlankNew ? "" : undefined}
         aria-label={t("noteLabel")}
       >
         {editor.historyOpen && !isNew && (
@@ -252,7 +249,7 @@ function NoteEditor({
             saveState={trashed || saveRefused ? "new" : saveState}
             onRetrySave={editor.retrySave}
             onBack={() => {
-              save();
+              if (!editor.isBlankNew) save();
               actions.goBack();
             }}
             trashed={trashed}

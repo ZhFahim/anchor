@@ -26,6 +26,7 @@ export function useNoteActions({
   flushEdits,
   refetchNote,
   setIsArchived,
+  keepOnLeave,
 }: {
   noteId: string;
   note: Note | null;
@@ -34,6 +35,8 @@ export function useNoteActions({
   flushEdits: () => Promise<void>;
   refetchNote: () => Promise<unknown>;
   setIsArchived: (isArchived: boolean) => void;
+  /** Keeps a blank new note that is archived or trashed. */
+  keepOnLeave: () => void;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -54,6 +57,7 @@ export function useNoteActions({
     } else router.back();
   };
   const leave = () => {
+    keepOnLeave();
     save();
     goBack();
   };

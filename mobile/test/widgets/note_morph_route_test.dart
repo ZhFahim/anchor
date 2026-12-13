@@ -301,6 +301,28 @@ void main() {
     expect(fill.b, closeTo(ink.b, 0.08));
   });
 
+  testWidgets('a new note saved and then emptied closes into New note, its '
+      'card hidden', (tester) async {
+    await pumpList(tester, ['made', 'a']);
+    final route = await openNew(tester);
+    route.noteId.value = 'made';
+    route.isBlank = () => true;
+
+    navigator.currentState!.pop();
+    final frames = <Rect>[];
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (morph().evaluate().isEmpty) continue;
+      frames.add(tester.getRect(morph().first));
+      expect(CardRegistry.hidden.value, contains('made'));
+      expect(find.byType(NoteCardContent), findsNWidgets(2));
+    }
+    final button = CardRegistry.newNoteRect()!;
+    expect(frames, isNotEmpty);
+    expect((frames.last.center - button.center).distance, lessThan(2));
+    expect((frames.last.width - button.width).abs(), lessThan(2));
+  });
+
   testWidgets('a new note saved as it closes waits for its card, then '
       'closes from rest', (tester) async {
     await pumpList(tester, ['a', 'b']);

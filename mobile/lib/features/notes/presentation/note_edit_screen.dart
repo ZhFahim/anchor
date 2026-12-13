@@ -167,7 +167,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    NoteMorphRoute.of(context)?.isBlank = () => _draft.isBlankNew;
+    NoteMorphRoute.of(context)?.isBlank = () => _draft.isDiscardedOnLeave;
     final animation = ModalRoute.of(context)?.animation;
     if (animation != _routeAnimation) {
       _routeAnimation?.removeStatusListener(_routeChanged);
@@ -269,7 +269,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     if (context.canPop()) {
       context.pop();
     } else {
-      _draft.flushOnLeave();
+      _draft.leave();
       if (context.isCupertino) {
         context.go(AppRoutes.home);
       } else {
@@ -557,6 +557,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     final attachments = ref.read(noteAttachmentsRepositoryProvider);
     try {
       await attachments.checkSize(file.path);
+      _draft.fileAdded();
       final id = _draft.noteId ?? await _draft.createNote();
       await attachments.addAttachment(id, file.path, file.mime, file.name);
       if (!mounted) return;
@@ -884,7 +885,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _draft.flushOnLeave();
+        if (didPop) _draft.leave();
       },
       child: Material(
         type: MaterialType.transparency,
