@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
+import { SessionService } from './sessions/session.service';
+import { OidcService } from './oidc/oidc.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -23,6 +25,7 @@ import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
+import { SetApiTokenAccessDto } from './dto/set-api-token-access.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { PROFILE_IMAGE_MAX_BYTES } from './constants/auth.constants';
@@ -30,7 +33,11 @@ import type { User } from 'src/generated/prisma/client';
 
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessions: SessionService,
+    private readonly oidcService: OidcService,
+  ) {}
 
   @Get('registration-mode')
   getRegistrationMode() {
@@ -51,13 +58,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
   refresh(@Body() refreshTokenDto: RefreshTokenDto) {
-    return this.authService.refreshTokens(refreshTokenDto.refresh_token);
+    return this.sessions.refresh(refreshTokenDto.refresh_token);
   }
 
+  /** Ends this session, and says how to sign out of the provider too. */
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(@Body() logoutDto: LogoutDto): Promise<void> {
-    return this.authService.revokeRefreshToken(logoutDto.refreshToken);
+  async logout(@Body() logoutDto: LogoutDto) {
+    const provider = await this.sessions.revoke(logoutDto.refreshToken);
+    const providerSignOut = await this.oidcService.providerSignOut(provider);
+    return providerSignOut ? { providerSignOut } : {};
   }
 
   @UseGuards(JwtAuthGuard)
@@ -86,13 +96,27 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Patch('api-token/access')
+  setApiTokenAccess(
+    @CurrentUser() user: User,
+    @Body() dto: SetApiTokenAccessDto,
+  ) {
+    return this.authService.setApiTokenAccess(user.id, dto.access);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('change-password')
   changePassword(
     @CurrentUser() user: User,
+    @CurrentUser('sessionId') sessionId: string | undefined,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
-    return this.authService.changePassword(user.id, changePasswordDto);
+    return this.authService.changePassword(
+      user.id,
+      changePasswordDto,
+      sessionId,
+    );
   }
 
   @UseGuards(JwtAuthGuard)

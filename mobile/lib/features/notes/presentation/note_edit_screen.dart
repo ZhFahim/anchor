@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../../core/logging/log_tags.dart';
 import '../../../core/motion/haptics.dart';
 import '../../../core/motion/springs.dart';
 import '../../../core/network/connectivity_provider.dart';
@@ -54,6 +56,14 @@ import 'widgets/read_only_bottom_bar.dart';
 import 'widgets/share_sheet.dart';
 import 'widgets/title_input_formatter.dart';
 
+/// Opens [copy] in place of the note it was copied from.
+class CopiedNote {
+  const CopiedNote(this.copy, {required this.originalId});
+
+  final Note copy;
+  final String originalId;
+}
+
 class NoteEditScreen extends ConsumerStatefulWidget {
   const NoteEditScreen({
     super.key,
@@ -62,6 +72,7 @@ class NoteEditScreen extends ConsumerStatefulWidget {
     this.start = NoteStart.text,
     this.addsChecklistItem = false,
     this.tagId,
+    this.copiedFromId,
   });
 
   final String? noteId;
@@ -75,6 +86,9 @@ class NoteEditScreen extends ConsumerStatefulWidget {
 
   /// The tag a new note starts with, from a widget showing that tag.
   final String? tagId;
+
+  /// The note this one was just copied from; the copy offers Undo.
+  final String? copiedFromId;
 
   @override
   ConsumerState<NoteEditScreen> createState() => _NoteEditScreenState();
@@ -143,6 +157,11 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     _titleFocus.addListener(_focusChanged);
     _editorFocus.addListener(_focusChanged);
     if (_openedAsNew) _draft.title.addListener(_updateEmptyNoteActions);
+    if (widget.copiedFromId case final originalId?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _offerUndoCopy(originalId);
+      });
+    }
   }
 
   @override
@@ -377,6 +396,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         await showShareSheet(context, noteId: note.id);
       case NoteAction.history:
         await _openHistory();
+      case NoteAction.copy:
+        await _makeCopy();
       case NoteAction.uncheckAll:
         _offerUndo(_editor?.uncheckAll(), l10n.itemsUnchecked);
       case NoteAction.deleteChecked:
@@ -414,6 +435,55 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
         final content = edit.undoneContent(note?.content);
         if (note == null || content == null) return;
         await repo.updateNote(note.copyWith(content: content, isSynced: false));
+      },
+    );
+  }
+
+  Future<void> _makeCopy() async {
+    final id = _draft.noteId;
+    if (id == null) return;
+    await _draft.saveNow();
+    final Note? copy;
+    try {
+      copy = await ref.read(notesRepositoryProvider).copyNote(id);
+    } catch (error, stack) {
+      AppLogger.instance.error(
+        LogTags.notes,
+        'Copying note $id failed',
+        error: error,
+        stackTrace: stack,
+      );
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          context.l10n.noteCopyFailed,
+          kind: SnackbarKind.error,
+        );
+      }
+      return;
+    }
+    if (copy == null || !mounted) return;
+    context.go(
+      AppRoutes.note(copy.id),
+      extra: CopiedNote(copy, originalId: id),
+    );
+  }
+
+  void _offerUndoCopy(String originalId) {
+    final copyId = widget.noteId;
+    if (copyId == null) return;
+    final repo = ref.read(notesRepositoryProvider);
+    final router = GoRouter.of(context);
+    AppSnackbar.show(
+      context,
+      context.l10n.noteCopyMade,
+      actionLabel: context.l10n.commonUndo,
+      onAction: () async {
+        if (mounted) {
+          _draft.markDeleted();
+          router.go(AppRoutes.note(originalId));
+        }
+        await repo.deleteForever([copyId]);
       },
     );
   }

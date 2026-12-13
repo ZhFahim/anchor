@@ -7,3 +7,4 @@ export { PasswordSection } from "./components/password-section";
 export { ProfileSection } from "./components/profile-section";
 export { Row, Section } from "./components/settings-blocks";
 export { SettingsNav } from "./components/settings-nav";
+export { TwoFactorSection } from "./components/two-factor-section";

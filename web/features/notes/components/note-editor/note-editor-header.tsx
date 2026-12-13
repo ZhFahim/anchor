@@ -9,6 +9,7 @@ import {
   Check,
   CircleAlert,
   CloudOff,
+  CopyPlus,
   Ellipsis,
   History,
   ListRestart,
@@ -71,6 +72,7 @@ interface NoteEditorHeaderProps {
   ) => void;
   onShare: () => void;
   onHistory: () => void;
+  onCopy: () => void;
   onArchive: () => void;
   onUnarchive: () => void;
   onTrash: () => void;
@@ -239,6 +241,10 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                     {t("noteVersionHistory")}
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onSelect={props.onCopy}>
+                  <CopyPlus />
+                  {t("noteMakeCopy")}
+                </DropdownMenuItem>
                 {props.isArchived ? (
                   <DropdownMenuItem onSelect={props.onUnarchive}>
                     <ArchiveRestore />

@@ -34,4 +34,8 @@ export class UpdateOidcSettingsDto {
   @IsOptional()
   @IsBoolean()
   disableInternalAuth?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  syncSignOut?: boolean;
 }

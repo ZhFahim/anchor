@@ -30,9 +30,10 @@ export class CreateNoteDto {
   @IsOptional()
   isArchived?: boolean;
 
+  // null clears it.
   @IsString()
   @IsOptional()
-  background?: string;
+  background?: string | null;
 
   @IsArray()
   @IsString({ each: true })

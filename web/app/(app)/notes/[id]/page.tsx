@@ -91,6 +91,7 @@ function NoteEditor({
     note,
     isOwner,
     save,
+    flushEdits: editor.flushEdits,
     refetchNote: editor.refetchNote,
     setIsArchived: editor.setIsArchived,
   });
@@ -271,6 +272,7 @@ function NoteEditor({
             onReminder={editor.changeReminder}
             onShare={() => setShareDialogOpen(true)}
             onHistory={openHistory}
+            onCopy={actions.copy}
             onArchive={actions.archive}
             onUnarchive={actions.unarchive}
             onTrash={actions.trash}

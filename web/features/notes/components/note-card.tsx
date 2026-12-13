@@ -11,6 +11,7 @@ import { MoreChip, TagChip } from "@/features/tags/components/tag-chip";
 import type { TagLabel } from "@/features/tags/types";
 import { sortTagsByName } from "@/features/tags/utils";
 import type { Translate } from "@/i18n/translate";
+import { daysAgo, formatShortDate } from "@/lib/dates";
 import { useHighlightPaint } from "@/lib/highlight-paint";
 import { useNearScreen } from "@/lib/hooks/use-near-screen";
 import { rememberCard } from "@/lib/morph";
@@ -38,27 +39,6 @@ interface NoteCardProps {
 
 const ROW_LIMIT: Record<CardLayout, number> = { list: 2, grid: 4, masonry: 6 };
 
-const dateFormatsByLocale = new Map<
-  string,
-  { day: Intl.DateTimeFormat; dayAndYear: Intl.DateTimeFormat }
->();
-
-function dateFormatsOf(locale: string) {
-  let formats = dateFormatsByLocale.get(locale);
-  if (!formats) {
-    formats = {
-      day: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
-      dayAndYear: new Intl.DateTimeFormat(locale, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-    };
-    dateFormatsByLocale.set(locale, formats);
-  }
-  return formats;
-}
-
 /** “Today”, “Yesterday”, “Sep 22”, or “Sep 22, 2025” in another year. */
 export function formatCardDate(
   iso: string,
@@ -67,15 +47,10 @@ export function formatCardDate(
   now = new Date(),
 ): string {
   const date = new Date(iso);
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
-  if (daysAgo === 0) return t("notesDateToday");
-  if (daysAgo === 1) return t("notesDateYesterday");
-  const formats = dateFormatsOf(locale);
-  return (
-    date.getFullYear() === now.getFullYear() ? formats.day : formats.dayAndYear
-  ).format(date);
+  const days = daysAgo(date, now);
+  if (days === 0) return t("notesDateToday");
+  if (days === 1) return t("notesDateYesterday");
+  return formatShortDate(date, locale, now);
 }
 
 const blocksByNote = new WeakMap<Note, NoteBlock[]>();

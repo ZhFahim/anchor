@@ -110,6 +110,8 @@ class NoteAttachmentsRepository {
                 syncStatus: drift.Value(AttachmentSyncStatus.synced.dbValue),
                 serverAttachmentId: drift.Value(attachment.id),
                 uploadedByUserId: drift.Value(attachment.uploadedByUserId),
+                copiedFromId: const drift.Value(null),
+                copiedFromNoteId: const drift.Value(null),
               ),
             );
       }
@@ -225,16 +227,27 @@ class NoteAttachmentsRepository {
   }
 
   Future<void> retryUpload(String id) async {
-    await (_db.update(_db.noteAttachments)..where(
-          (tbl) =>
-              tbl.id.equals(id) &
-              tbl.syncStatus.equals(AttachmentSyncStatus.uploadFailed.dbValue),
-        ))
-        .write(
-          NoteAttachmentsCompanion(
-            syncStatus: drift.Value(AttachmentSyncStatus.pendingUpload.dbValue),
-          ),
-        );
+    for (final isCopy in [false, true]) {
+      await (_db.update(_db.noteAttachments)..where(
+            (tbl) =>
+                tbl.id.equals(id) &
+                tbl.syncStatus.equals(
+                  AttachmentSyncStatus.uploadFailed.dbValue,
+                ) &
+                (isCopy
+                    ? tbl.copiedFromId.isNotNull()
+                    : tbl.copiedFromId.isNull()),
+          ))
+          .write(
+            NoteAttachmentsCompanion(
+              syncStatus: drift.Value(
+                isCopy
+                    ? AttachmentSyncStatus.pendingCopy.dbValue
+                    : AttachmentSyncStatus.pendingUpload.dbValue,
+              ),
+            ),
+          );
+    }
     scheduleAppSync(trigger: 'AttachmentsRepo.retryUpload');
   }
 
@@ -256,6 +269,7 @@ class NoteAttachmentsRepository {
 
     final row = rows.first;
     if (row.syncStatus == AttachmentSyncStatus.pendingUpload.dbValue ||
+        row.syncStatus == AttachmentSyncStatus.pendingCopy.dbValue ||
         row.syncStatus == AttachmentSyncStatus.uploadFailed.dbValue) {
       await deleteFiles([?row.localPath]);
       await (_db.delete(
@@ -348,19 +362,107 @@ class NoteAttachmentsRepository {
     return localId;
   }
 
+  /// Rows for a copy of a note's attachments, with copies of the files this
+  /// phone holds. The caller writes them, or deletes their files if it can't.
+  Future<List<NoteAttachmentsCompanion>> copiesOf(
+    String fromNoteId,
+    String toNoteId,
+  ) async {
+    final rows =
+        await (_db.select(_db.noteAttachments)
+              ..where(
+                (tbl) =>
+                    tbl.noteId.equals(fromNoteId) &
+                    tbl.syncStatus
+                        .equals(AttachmentSyncStatus.pendingDelete.dbValue)
+                        .not(),
+              )
+              ..orderBy([
+                (tbl) => drift.OrderingTerm(expression: tbl.position),
+                (tbl) => drift.OrderingTerm(expression: tbl.id),
+              ]))
+            .get();
+    final copies = <NoteAttachmentsCompanion>[];
+    try {
+      for (final row in rows) {
+        final status = AttachmentSyncStatus.fromString(row.syncStatus);
+        final isCopiedByServer =
+            row.copiedFromId != null || status == AttachmentSyncStatus.synced;
+        final id = newId();
+        final root = isCopiedByServer
+            ? await getApplicationCacheDirectory()
+            : await getApplicationDocumentsDirectory();
+        final file = await _copyFile(
+          row.localPath,
+          path.join(
+            _noteDir(root, toNoteId).path,
+            '$id-${path.basename(row.originalFilename)}',
+          ),
+        );
+        if (!isCopiedByServer && file == null) continue;
+        copies.add(
+          NoteAttachmentsCompanion.insert(
+            id: id,
+            noteId: toNoteId,
+            type: row.type,
+            originalFilename: row.originalFilename,
+            mimeType: row.mimeType,
+            fileSize: row.fileSize,
+            position: drift.Value(copies.length),
+            localPath: drift.Value(file),
+            syncStatus: drift.Value(
+              isCopiedByServer
+                  ? AttachmentSyncStatus.pendingCopy.dbValue
+                  : AttachmentSyncStatus.pendingUpload.dbValue,
+            ),
+            copiedFromId: drift.Value(
+              isCopiedByServer
+                  ? row.copiedFromId ?? row.serverAttachmentId ?? row.id
+                  : null,
+            ),
+            copiedFromNoteId: drift.Value(
+              isCopiedByServer ? row.copiedFromNoteId ?? row.noteId : null,
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      await deleteFiles([for (final copy in copies) ?copy.localPath.value]);
+      rethrow;
+    }
+    return copies;
+  }
+
+  Future<String?> _copyFile(String? from, String to) async {
+    if (from == null || !File(from).existsSync()) return null;
+    await Directory(path.dirname(to)).create(recursive: true);
+    await File(from).copy(to);
+    return to;
+  }
+
   Future<void> sync() async {
     final cycleStart = DateTime.now();
     final failedAttachmentIds = <String>[];
     int uploaded = 0;
+    int copied = 0;
     int deleted = 0;
     int skipped = 0;
 
+    // The server puts each upload first, so a note's bottom one goes first.
     final pendingUpload =
-        await (_db.select(_db.noteAttachments)..where(
-              (tbl) => tbl.syncStatus.equals(
-                AttachmentSyncStatus.pendingUpload.dbValue,
-              ),
-            ))
+        await (_db.select(_db.noteAttachments)
+              ..where(
+                (tbl) => tbl.syncStatus.equals(
+                  AttachmentSyncStatus.pendingUpload.dbValue,
+                ),
+              )
+              ..orderBy([
+                (tbl) => drift.OrderingTerm(expression: tbl.noteId),
+                (tbl) => drift.OrderingTerm(
+                  expression: tbl.position,
+                  mode: drift.OrderingMode.desc,
+                ),
+              ]))
             .get();
 
     final pendingDelete =
@@ -371,13 +473,27 @@ class NoteAttachmentsRepository {
             ))
             .get();
 
-    if (pendingUpload.isEmpty && pendingDelete.isEmpty) {
+    final pendingCopy =
+        await (_db.select(_db.noteAttachments)
+              ..where(
+                (tbl) => tbl.syncStatus.equals(
+                  AttachmentSyncStatus.pendingCopy.dbValue,
+                ),
+              )
+              ..orderBy([
+                (tbl) => drift.OrderingTerm(expression: tbl.noteId),
+                (tbl) => drift.OrderingTerm(expression: tbl.position),
+              ]))
+            .get();
+
+    if (pendingUpload.isEmpty && pendingCopy.isEmpty && pendingDelete.isEmpty) {
       return;
     }
 
     AppLogger.instance.info(
       LogTags.attachments,
       'Attachments sync start: pendingUploads=${pendingUpload.length} '
+      'pendingCopies=${pendingCopy.length} '
       'pendingDeletes=${pendingDelete.length}',
     );
 
@@ -492,6 +608,35 @@ class NoteAttachmentsRepository {
       }
     }
 
+    for (final row in pendingCopy) {
+      try {
+        await _copyOnServer(row);
+        copied++;
+      } catch (e, stack) {
+        AppLogger.instance.error(
+          LogTags.attachments,
+          'Attachment copy failed for ${row.id} (noteId=${row.noteId})',
+          error: e,
+          stackTrace: stack,
+        );
+        if (_isOriginalGone(e) || _isCopyUnsupported(e)) {
+          await _uploadInstead(row, isOriginalGone: _isOriginalGone(e));
+        } else if (_isRefused(e)) {
+          await (_db.update(
+            _db.noteAttachments,
+          )..where((tbl) => tbl.id.equals(row.id))).write(
+            NoteAttachmentsCompanion(
+              syncStatus: drift.Value(
+                AttachmentSyncStatus.uploadFailed.dbValue,
+              ),
+            ),
+          );
+        } else {
+          failedAttachmentIds.add(row.id);
+        }
+      }
+    }
+
     for (final row in pendingDelete) {
       final serverId = row.serverAttachmentId ?? row.id;
       try {
@@ -520,7 +665,7 @@ class NoteAttachmentsRepository {
       LogTags.attachments,
       'Attachments sync done in '
       '${DateTime.now().difference(cycleStart).inMilliseconds}ms: '
-      'uploaded=$uploaded deleted=$deleted skipped=$skipped '
+      'uploaded=$uploaded copied=$copied deleted=$deleted skipped=$skipped '
       'failed=${failedAttachmentIds.length}',
     );
 
@@ -529,6 +674,84 @@ class NoteAttachmentsRepository {
         'Attachment sync failed for ${failedAttachmentIds.length} attachment(s)',
       );
     }
+  }
+
+  Future<void> _copyOnServer(AttachmentRow row) async {
+    final response = await _dio.post(
+      '/api/notes/${row.noteId}/attachments/copy',
+      data: {'attachmentId': row.copiedFromId, 'id': row.id},
+    );
+    final attachment = NoteAttachment.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+    final isDeletedMeanwhile = await _db.transaction(() async {
+      final current = await (_db.select(
+        _db.noteAttachments,
+      )..where((tbl) => tbl.id.equals(row.id))).getSingleOrNull();
+      await _db
+          .into(_db.noteAttachments)
+          .insertOnConflictUpdate(
+            NoteAttachmentsCompanion.insert(
+              id: attachment.id,
+              noteId: attachment.noteId,
+              type: attachment.type.name,
+              originalFilename: attachment.originalFilename,
+              mimeType: attachment.mimeType,
+              fileSize: attachment.fileSize,
+              position: drift.Value(current?.position ?? attachment.position),
+              localPath: drift.Value(current?.localPath),
+              syncStatus: drift.Value(
+                current == null
+                    ? AttachmentSyncStatus.pendingDelete.dbValue
+                    : AttachmentSyncStatus.synced.dbValue,
+              ),
+              serverAttachmentId: drift.Value(attachment.id),
+              uploadedByUserId: drift.Value(attachment.uploadedByUserId),
+              copiedFromId: const drift.Value(null),
+              copiedFromNoteId: const drift.Value(null),
+            ),
+          );
+      return current == null;
+    });
+    if (isDeletedMeanwhile) {
+      scheduleAppSync(trigger: 'AttachmentsRepo.deletedWhileCopying');
+    }
+  }
+
+  /// Sends this phone's own file when the server can't make the copy. With
+  /// no file, a copy of a deleted original is dropped; any other keeps waiting.
+  Future<void> _uploadInstead(
+    AttachmentRow row, {
+    required bool isOriginalGone,
+  }) async {
+    final file = row.localPath;
+    if (file == null || !File(file).existsSync()) {
+      if (isOriginalGone) {
+        await (_db.delete(
+          _db.noteAttachments,
+        )..where((tbl) => tbl.id.equals(row.id))).go();
+      }
+      return;
+    }
+    final kept = path.join(
+      _noteDir(await getApplicationDocumentsDirectory(), row.noteId).path,
+      path.basename(file),
+    );
+    if (kept != file) {
+      await Directory(path.dirname(kept)).create(recursive: true);
+      await File(file).rename(kept);
+    }
+    await (_db.update(
+      _db.noteAttachments,
+    )..where((tbl) => tbl.id.equals(row.id))).write(
+      NoteAttachmentsCompanion(
+        localPath: drift.Value(kept),
+        syncStatus: drift.Value(AttachmentSyncStatus.pendingUpload.dbValue),
+        copiedFromId: const drift.Value(null),
+        copiedFromNoteId: const drift.Value(null),
+      ),
+    );
+    scheduleAppSync(trigger: 'AttachmentsRepo.uploadInstead');
   }
 
   Future<NoteAttachment> _uploadToServer(
@@ -661,8 +884,26 @@ class NoteAttachmentsRepository {
       isUploadFailed:
           AttachmentSyncStatus.fromString(row.syncStatus) ==
           AttachmentSyncStatus.uploadFailed,
+      copiedFromId: row.copiedFromId,
+      copiedFromNoteId: row.copiedFromNoteId,
     );
   }
+}
+
+bool _isOriginalGone(Object error) {
+  if (error is! DioException) return false;
+  final body = error.response?.data;
+  return error.response?.statusCode == 404 &&
+      body is Map &&
+      body['code'] == 'ATTACHMENT_NOT_FOUND';
+}
+
+/// Servers from before copies answer a route they don't have without a code.
+bool _isCopyUnsupported(Object error) {
+  if (error is! DioException) return false;
+  final body = error.response?.data;
+  return error.response?.statusCode == 404 &&
+      !(body is Map && body.containsKey('code'));
 }
 
 bool _isRefused(Object error) {

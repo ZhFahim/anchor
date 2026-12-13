@@ -10,11 +10,23 @@ import {
   getMe,
   getRegistrationMode,
   login as loginApi,
+  loginWithTwoFactor,
   register as registerApi,
   revokeRefreshToken,
 } from "../api";
-import { getRefreshToken, hasAccessToken, useAuthStore } from "../store";
-import type { LoginCredentials, RegisterCredentials } from "../types";
+import {
+  clearAccessToken,
+  clearRefreshToken,
+  getRefreshToken,
+  hasAccessToken,
+  useAuthStore,
+} from "../store";
+import type {
+  LoginCredentials,
+  RegisterCredentials,
+  Session,
+  TwoFactorLoginDto,
+} from "../types";
 
 async function initialize() {
   const { isInitialized, setUser, setInitialized, setUnreachable, logout } =
@@ -51,10 +63,20 @@ export function useAuth() {
   } = useAuthStore();
 
   const logout = useCallback(async () => {
+    let providerSignOutUrl: string | undefined;
     try {
-      await revokeRefreshToken(getRefreshToken());
+      const result = await revokeRefreshToken(getRefreshToken());
+      providerSignOutUrl = result.providerSignOut?.url;
     } catch {
       // Sign out locally anyway.
+    }
+    if (providerSignOutUrl) {
+      // The store stays as it is until the provider's page replaces this one.
+      clearAccessToken();
+      clearRefreshToken();
+      useAuthStore.persist.clearStorage();
+      window.location.assign(providerSignOutUrl);
+      return;
     }
     clearAuth({ hasSignedOut: true });
   }, [clearAuth]);
@@ -77,38 +99,47 @@ export function useRegistrationMode() {
   });
 }
 
-export function useLogin() {
+function useStartSession() {
   const t = useTranslations();
   const setAuth = useAuthStore((state) => state.setAuth);
+  return (
+    session: Session,
+    greeting: "welcomeBack" | "welcome" = "welcomeBack",
+  ) => {
+    setAuth(session.user, session.access_token, session.refresh_token);
+    const name = firstName(session.user.name);
+    toast.success(
+      greeting === "welcome"
+        ? t("authWelcomeName", { app: t("appName"), name })
+        : t("authWelcomeBackName", { name }),
+    );
+  };
+}
+
+export function useLogin() {
+  const startSession = useStartSession();
   return useMutation({
     mutationFn: (credentials: LoginCredentials) => loginApi(credentials),
-    onSuccess: (data) => {
-      if (data.access_token && data.refresh_token) {
-        setAuth(data.user, data.access_token, data.refresh_token);
-        toast.success(
-          t("authWelcomeBackName", { name: firstName(data.user.name) }),
-        );
-      }
+    onSuccess: (outcome) => {
+      if (outcome.kind === "signedIn") startSession(outcome.session);
     },
   });
 }
 
+export function useTwoFactorLogin() {
+  const startSession = useStartSession();
+  return useMutation({
+    mutationFn: (dto: TwoFactorLoginDto) => loginWithTwoFactor(dto),
+    onSuccess: (session) => startSession(session),
+  });
+}
+
 export function useRegister() {
-  const t = useTranslations();
-  const setAuth = useAuthStore((state) => state.setAuth);
+  const startSession = useStartSession();
   return useMutation({
     mutationFn: (credentials: RegisterCredentials) => registerApi(credentials),
-    onSuccess: (data) => {
-      // A pending account gets no tokens.
-      if (data.access_token && data.refresh_token) {
-        setAuth(data.user, data.access_token, data.refresh_token);
-        toast.success(
-          t("authWelcomeName", {
-            app: t("appName"),
-            name: firstName(data.user.name),
-          }),
-        );
-      }
+    onSuccess: (outcome) => {
+      if (outcome.kind === "signedIn") startSession(outcome.session, "welcome");
     },
   });
 }

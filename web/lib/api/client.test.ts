@@ -10,7 +10,8 @@ vi.mock("@/features/auth/store", () => ({
 }));
 
 import * as auth from "@/features/auth/store";
-import { api, refreshAccessToken } from "./client";
+import { api, isSessionless, refreshAccessToken } from "./client";
+import { errorBodyOf } from "./error-code";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -200,12 +201,103 @@ describe("a request whose token has expired", () => {
     vi.stubGlobal("window", { dispatchEvent: sessionEnded });
     const client = serverWith(() => Promise.resolve(Response.json({ ok: 1 })));
 
-    expect(await errorMessageOf(client.post("api/auth/login"))).toBe(
-      "Unauthorized",
-    );
+    expect(await errorMessageOf(client.post("api/notes"))).toBe("Unauthorized");
     expect(refresh).not.toHaveBeenCalled();
     expect(auth.clearAccessToken).not.toHaveBeenCalled();
     expect(sent).toEqual([{ authorization: null, body: "" }]);
     expect(sessionEnded).toHaveBeenCalled();
+  });
+});
+
+describe("calls made without a session", () => {
+  beforeEach(() => {
+    // A leftover token from an earlier session must not be sent along.
+    vi.mocked(auth.getAccessToken).mockReturnValue("stale");
+    vi.mocked(auth.getRefreshToken).mockReturnValue("stale-refresh");
+  });
+
+  it("recognises the sign-in and enrolment paths", () => {
+    for (const path of [
+      "/api/auth/login",
+      "/api/auth/login/2fa",
+      "/api/auth/register",
+      "/api/auth/enroll/totp/setup",
+      "/api/auth/enroll/totp/enable",
+      "/api/auth/oidc/exchange",
+      "http://anchor.test/api/auth/login/2fa?x=1",
+    ])
+      expect(isSessionless(path), path).toBe(true);
+    for (const path of [
+      "/api/auth/me",
+      "/api/auth/2fa",
+      "/api/auth/2fa/setup",
+      "/api/notes",
+      "/api/auth/loginx",
+    ])
+      expect(isSessionless(path), path).toBe(false);
+  });
+
+  it("hands the challenge in a 401 to the caller, without a refresh", async () => {
+    const seen: (string | null)[] = [];
+    const client = api.extend({
+      baseUrl: "http://anchor.test",
+      fetch: (input) => {
+        seen.push((input as Request).headers.get("Authorization"));
+        return Promise.resolve(
+          Response.json(
+            {
+              statusCode: 401,
+              message: "Two-factor code required",
+              code: "TWO_FACTOR_REQUIRED",
+              twoFactorRequired: true,
+              challenge: "abc",
+            },
+            { status: 401 },
+          ),
+        );
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn());
+    const sessionEnded = vi.fn();
+    vi.stubGlobal("window", { dispatchEvent: sessionEnded });
+
+    const error = await errorOf(client.post("api/auth/login"));
+
+    expect(errorBodyOf(error)).toMatchObject({
+      code: "TWO_FACTOR_REQUIRED",
+      challenge: "abc",
+    });
+    expect(seen).toEqual([null]);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sessionEnded).not.toHaveBeenCalled();
+    expect(auth.clearAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("hands the challenge in a 403 to the caller", async () => {
+    const client = replyWith(
+      403,
+      JSON.stringify({
+        code: "TWO_FACTOR_SETUP_REQUIRED",
+        twoFactorSetupRequired: true,
+        challenge: "enroll",
+        methods: { totp: true },
+      }),
+      "application/json",
+    );
+
+    const error = await errorOf(client.post("api/auth/login"));
+
+    expect(errorBodyOf(error)).toMatchObject({
+      code: "TWO_FACTOR_SETUP_REQUIRED",
+      methods: { totp: true },
+    });
+  });
+});
+
+describe("errorBodyOf", () => {
+  it("is empty for anything but a JSON object from the server", async () => {
+    expect(errorBodyOf(new TypeError("Failed to fetch"))).toEqual({});
+    const text = replyWith(502, "Bad Gateway", "text/plain");
+    expect(errorBodyOf(await errorOf(text.post("api/notes")))).toEqual({});
   });
 });

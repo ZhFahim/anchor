@@ -31,6 +31,12 @@ export async function createNote(data: CreateNoteDto): Promise<Note> {
   return api.post("api/notes", { json: data }).json<Note>();
 }
 
+export async function copyNote(id: string, copyId: string): Promise<Note> {
+  return api
+    .post(`api/notes/${id}/copy`, { json: { id: copyId } })
+    .json<Note>();
+}
+
 function isWorthAnotherTry(httpStatus: number): boolean {
   return httpStatus >= 500 || httpStatus === 408 || httpStatus === 429;
 }

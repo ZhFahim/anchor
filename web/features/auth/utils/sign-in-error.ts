@@ -22,18 +22,32 @@ export function signInError(
     return t("authSignInWithProviderInstead", providerValues(provider));
   if (code === "OIDC_ACCOUNT")
     return t("authAccountUsesProvider", providerValues(provider));
+  if (code === "TWO_FACTOR_KEY_MISSING") return t("authTwoFactorKeyMissing");
   if (status === 401) return t("authIncorrectCredentials");
   if (status === 429) return t("authTooManyTries");
   if (status >= 500) return t("errorServer");
   return t("authSignInFailed");
 }
 
-/** status is 0 when the server couldn't be reached. */
+/**
+ * `status` is 0 when the server couldn't be reached.
+ */
 export function serverSignInError(
   t: Translate,
-  status: number,
-  isProviderOnly = false,
+  { status, reason }: { status: number; reason?: string },
+  {
+    provider,
+    isProviderOnly = false,
+  }: {
+    provider?: string;
+    isProviderOnly?: boolean;
+  } = {},
 ) {
+  if (reason === "OIDC_EMAIL_UNVERIFIED")
+    return t("authProviderEmailUnverified", providerValues(provider));
+  if (reason === "EMAIL_LINKED_ELSEWHERE")
+    return t("authProviderEmailLinkedElsewhere", providerValues(provider));
+  if (reason === "TWO_FACTOR_KEY_MISSING") return t("authTwoFactorKeyMissing");
   if (!status) return t("errorUnreachable");
   if (status === 429) return t("authTooManyTries");
   if (status >= 500) return t("errorServer");

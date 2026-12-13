@@ -42,7 +42,7 @@ final class ThemeModeControllerProvider
 }
 
 String _$themeModeControllerHash() =>
-    r'3505b469be03c314188ac81a151edbfec1df9c67';
+    r'9f2f00aa4a14861557f37283ebea086dc522ea7c';
 
 abstract class _$ThemeModeController extends $Notifier<ThemeMode> {
   ThemeMode build();

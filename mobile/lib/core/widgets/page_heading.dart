@@ -32,6 +32,7 @@ class PageHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.anchor;
     final align = isCentered ? TextAlign.center : TextAlign.start;
+    final titleStyle = AppTypography.largeTitle.copyWith(color: colors.appText);
     final subtitleStyle = AppTypography.row.copyWith(
       height: 1.45,
       color: colors.appMuted,
@@ -52,10 +53,12 @@ class PageHeading extends StatelessWidget {
         ],
         Semantics(
           header: true,
-          child: Text(
-            title,
-            textAlign: align,
-            style: AppTypography.largeTitle.copyWith(color: colors.appText),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Text(
+              _withoutWidow(context, title, titleStyle, constraints.maxWidth),
+              textAlign: align,
+              style: titleStyle,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -83,4 +86,32 @@ class PageHeading extends StatelessWidget {
       child: heading,
     );
   }
+}
+
+/// Joins the last two words with a no-break space when the title wraps and
+/// they fit on one line.
+String _withoutWidow(
+  BuildContext context,
+  String title,
+  TextStyle style,
+  double width,
+) {
+  final last = title.lastIndexOf(' ');
+  final before = last > 0 ? title.lastIndexOf(' ', last - 1) : -1;
+  if (before < 0) return title;
+  double widthOf(String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final result = painter.width;
+    painter.dispose();
+    return result;
+  }
+
+  if (widthOf(title) <= width) return title;
+  if (widthOf(title.substring(before + 1)) > width) return title;
+  return '${title.substring(0, last)}\u00A0${title.substring(last + 1)}';
 }

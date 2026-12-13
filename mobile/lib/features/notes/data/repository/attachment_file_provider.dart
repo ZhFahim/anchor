@@ -17,8 +17,8 @@ typedef AttachmentFileKey = ({
 });
 
 AttachmentFileKey attachmentFileKeyOf(NoteAttachment attachment) => (
-  noteId: attachment.noteId,
-  attachmentId: attachment.id,
+  noteId: attachment.copiedFromNoteId ?? attachment.noteId,
+  attachmentId: attachment.copiedFromId ?? attachment.id,
   filename: attachment.originalFilename,
   localPath: attachment.localPath,
 );

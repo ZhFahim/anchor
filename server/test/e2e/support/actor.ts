@@ -59,6 +59,11 @@ export class Actor implements TestUser {
     return this.user.token;
   }
 
+  useToken(token: string): void {
+    this.user.token = token;
+    this.http.useToken(token);
+  }
+
   get auth(): { Authorization: string } {
     return this.http.headers;
   }

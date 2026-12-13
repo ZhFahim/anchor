@@ -23,9 +23,16 @@ export class OidcUserService {
     private readonly storageConfig: ConfigType<typeof StorageConfig>,
   ) {}
 
+  async findIdBySubject(subject: string): Promise<string | undefined> {
+    const user = await this.prisma.user.findUnique({
+      where: { oidcSubject: subject },
+      select: { id: true },
+    });
+    return user?.id;
+  }
+
   /**
    * Find or create user based on OIDC claims.
-   * Automatically links accounts when email matches (no existing OIDC link).
    */
   async findOrCreateUser(claims: OidcUserClaims) {
     try {
@@ -81,6 +88,14 @@ export class OidcUserService {
               name: claims.name,
             };
             if (!existingByEmail.oidcSubject) {
+              if (!claims.emailVerified) {
+                throw coded(
+                  new ConflictException(
+                    'The provider has not verified this email, so it can’t be linked to the existing account.',
+                  ),
+                  ErrorCode.OIDC_EMAIL_UNVERIFIED,
+                );
+              }
               updateData.oidcSubject = claims.subject;
               this.logger.log(
                 `Linked OIDC subject to existing user: ${claims.email}`,

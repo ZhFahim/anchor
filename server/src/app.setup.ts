@@ -20,11 +20,13 @@ export function setupApp(app: NestExpressApplication): void {
 
   app.use(helmet());
 
-  if (appConfig.corsOrigins.length > 0) {
-    app.enableCors({ origin: appConfig.corsOrigins });
-  } else {
-    app.enableCors();
-  }
+  // AI apps that run in a browser read where to sign in from this header.
+  const exposedHeaders = ['WWW-Authenticate'];
+  app.enableCors(
+    appConfig.corsOrigins.length > 0
+      ? { origin: appConfig.corsOrigins, exposedHeaders }
+      : { exposedHeaders },
+  );
 
   for (const dir of [storageConfig.profilesDir, storageConfig.attachmentsDir]) {
     if (!fs.existsSync(dir)) {

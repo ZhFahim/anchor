@@ -31,6 +31,14 @@ export class NotesApi {
     return bodyOf<NoteOnWire>(res);
   }
 
+  async copy(id: string, body: { id?: string } = {}): Promise<NoteOnWire> {
+    const res = await this.http
+      .post(`/api/notes/${id}/copy`)
+      .send(body)
+      .expect(201);
+    return bodyOf<NoteOnWire>(res);
+  }
+
   async trash(id: string): Promise<void> {
     await this.http.delete(`/api/notes/${id}`).expect(200);
   }

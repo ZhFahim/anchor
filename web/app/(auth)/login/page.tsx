@@ -16,6 +16,7 @@ import {
   useOidcLogin,
   useRegistrationMode,
 } from "@/features/auth";
+import { EnrollmentGate, TwoFactorCodeStep } from "@/features/auth/components";
 import {
   AuthHeading,
   AuthMessage,
@@ -24,12 +25,18 @@ import {
   OrDivider,
   PendingApprovalScreen,
 } from "@/features/auth/components/auth-parts";
+import type { EnrollMethods } from "@/features/auth/types";
 import { getSafeRedirectUrl } from "@/features/auth/utils/redirect";
 import {
   providerValues,
   serverSignInError,
   signInError,
 } from "@/features/auth/utils/sign-in-error";
+
+type Step =
+  | { kind: "password" }
+  | { kind: "code"; challenge: string }
+  | { kind: "setup"; challenge: string; methods: EnrollMethods };
 
 export default function LoginPage() {
   const t = useTranslations();
@@ -41,6 +48,8 @@ export default function LoginPage() {
   const registrationMode = useRegistrationMode();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [step, setStep] = React.useState<Step>({ kind: "password" });
+  const [notice, setNotice] = React.useState<string | null>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
 
   const providerName = oidc.data?.providerName || undefined;
@@ -54,6 +63,46 @@ export default function LoginPage() {
     const returnTo = getSafeRedirectUrl(searchParams.get("returnTo") || "/");
     initiate(returnTo !== "/" ? returnTo : undefined);
   };
+
+  const backToPassword = (message: string | null = null) => {
+    setStep({ kind: "password" });
+    oidcCallback.clearChallenge();
+    setNotice(message);
+    setPassword("");
+    login.reset();
+  };
+
+  const providerChallenge = oidcCallback.challenge;
+  const current: Step =
+    step.kind !== "password" || !providerChallenge
+      ? step
+      : providerChallenge.kind === "codeRequired"
+        ? { kind: "code", challenge: providerChallenge.challenge }
+        : {
+            kind: "setup",
+            challenge: providerChallenge.challenge,
+            methods: providerChallenge.methods,
+          };
+
+  if (current.kind === "code")
+    return (
+      <TwoFactorCodeStep
+        email={providerChallenge ? undefined : email.trim()}
+        challenge={current.challenge}
+        onBack={() => backToPassword()}
+        onExpired={() => backToPassword(t("authTwoFactorExpired"))}
+      />
+    );
+
+  if (current.kind === "setup")
+    return (
+      <EnrollmentGate
+        challenge={current.challenge}
+        methods={current.methods}
+        onLeave={() => backToPassword()}
+        onExpired={() => backToPassword(t("authTwoFactorExpired"))}
+      />
+    );
 
   if (oidcCallback.isProcessing)
     return (
@@ -83,7 +132,10 @@ export default function LoginPage() {
                   : "authProviderSentBackOrEmail",
                 providerValues(providerNameAtStart),
               )
-            : serverSignInError(t, failure.status, isProviderOnly)
+            : serverSignInError(t, failure, {
+                provider: providerNameAtStart,
+                isProviderOnly,
+              })
         }
       >
         {failure.by === "provider" && (
@@ -160,6 +212,7 @@ export default function LoginPage() {
           {t("authOptionsLoadFailed")}
         </AuthMessage>
       )}
+      {notice && !errorMessage && <AuthMessage>{notice}</AuthMessage>}
       {errorMessage && <AuthMessage>{errorMessage}</AuthMessage>}
       {!isProviderOnly && (
         <form
@@ -167,9 +220,23 @@ export default function LoginPage() {
           onSubmit={(e) => {
             e.preventDefault();
             if (login.isPending) return;
+            setNotice(null);
             login.mutate(
               { email: email.trim(), password },
               {
+                onSuccess: (outcome) => {
+                  if (outcome.kind === "signedIn") return;
+                  setPassword("");
+                  setStep(
+                    outcome.kind === "codeRequired"
+                      ? { kind: "code", challenge: outcome.challenge }
+                      : {
+                          kind: "setup",
+                          challenge: outcome.challenge,
+                          methods: outcome.methods,
+                        },
+                  );
+                },
                 onError: (error) => {
                   if (!(error instanceof HTTPError)) return;
                   if (error.response.status === 401) {

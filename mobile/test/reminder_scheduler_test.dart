@@ -8,6 +8,7 @@ import 'package:anchor/features/notes/data/repository/notes_repository.dart';
 import 'package:anchor/features/notes/domain/note.dart';
 import 'package:anchor/features/reminders/data/notification_gateway.dart';
 import 'package:anchor/features/reminders/data/reminder_scheduler.dart';
+import 'package:anchor/features/reminders/domain/reminder_schedule.dart';
 import 'package:anchor/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -551,8 +552,11 @@ void main() {
       return container;
     }
 
-    Note pending(String id, int slot) =>
-        note(id: id, slot: slot, remindAt: '2026-12-01T09:00');
+    Note pending(String id, int slot) => note(
+      id: id,
+      slot: slot,
+      remindAt: toWallClock(DateTime.now().add(const Duration(days: 2))),
+    );
 
     test('a launch leaves the notifications on screen alone', () async {
       final gateway = RecordingGateway();

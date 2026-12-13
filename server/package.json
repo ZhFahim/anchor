@@ -19,6 +19,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.mts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
@@ -35,6 +36,7 @@
     "class-validator": "^0.15.1",
     "dotenv": "^18.0.10",
     "helmet": "^8.3.0",
+    "jose": "^6.2.18",
     "multer": "^2.5.0",
     "openid-client": "^6.9.1",
     "passport": "^0.7.0",
@@ -42,7 +44,8 @@
     "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

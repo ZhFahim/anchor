@@ -89,20 +89,49 @@ describe("signInError", () => {
 
 describe("serverSignInError", () => {
   it("says a refused sign-in has expired, without naming the provider", () => {
-    expect(serverSignInError(englishT, 400)).toBe(
+    expect(serverSignInError(englishT, { status: 400 })).toBe(
       "That sign-in has expired. Try again, or sign in with your email.",
     );
   });
 
   it("doesn't offer email when only the provider signs in", () => {
-    expect(serverSignInError(englishT, 400, true)).toBe(
-      "That sign-in has expired. Try again.",
+    expect(
+      serverSignInError(englishT, { status: 400 }, { isProviderOnly: true }),
+    ).toBe("That sign-in has expired. Try again.");
+  });
+
+  it("says why an existing account couldn't be linked", () => {
+    expect(
+      serverSignInError(
+        englishT,
+        { status: 409, reason: "OIDC_EMAIL_UNVERIFIED" },
+        { provider: "Pocket ID" },
+      ),
+    ).toMatch(/^Pocket ID hasn’t verified this email address/);
+    expect(
+      serverSignInError(englishT, {
+        status: 409,
+        reason: "EMAIL_LINKED_ELSEWHERE",
+      }),
+    ).toBe(
+      "This email is already linked to a different account at your provider.",
     );
   });
 
+  it("says the server can't check codes, not just that it failed", () => {
+    expect(
+      serverSignInError(englishT, {
+        status: 503,
+        reason: "TWO_FACTOR_KEY_MISSING",
+      }),
+    ).toMatch(/can’t check codes right now/);
+  });
+
   it("tells a server failure and a lost connection apart", () => {
-    expect(serverSignInError(englishT, 502)).toMatch(/^Something went wrong/);
-    expect(serverSignInError(englishT, 0)).toMatch(
+    expect(serverSignInError(englishT, { status: 502 })).toMatch(
+      /^Something went wrong/,
+    );
+    expect(serverSignInError(englishT, { status: 0 })).toMatch(
       /^Couldn’t reach the server/,
     );
   });

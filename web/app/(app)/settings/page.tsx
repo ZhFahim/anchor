@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { AnchorLogo } from "@/components/layout/anchor-logo";
 import { AppPage, PageTitle } from "@/components/layout/app-page";
+import { AiAppsSection } from "@/features/ai-apps";
 import {
   ApiTokenSection,
   AppearanceSection,
@@ -14,6 +15,7 @@ import {
   Row,
   Section,
   SettingsNav,
+  TwoFactorSection,
 } from "@/features/settings";
 
 export default function SettingsPage() {
@@ -30,8 +32,10 @@ export default function SettingsPage() {
           <AppearanceSection />
           <EditorSection />
           <ApiTokenSection />
+          <AiAppsSection />
           <ImportExportSection />
           <PasswordSection />
+          <TwoFactorSection />
           <DeleteAccountSection />
           <Section id="about" title={t("settingsAbout")}>
             <Row>

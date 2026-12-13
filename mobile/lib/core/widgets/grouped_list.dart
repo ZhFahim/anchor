@@ -124,6 +124,7 @@ class GroupedListTile extends StatelessWidget {
     this.leading,
     this.leadingWidth = AnchorTokens.sizeIconMedium,
     this.value,
+    this.isValueWarning = false,
     this.trailing,
     this.onTap,
     this.showChevron = false,
@@ -149,6 +150,8 @@ class GroupedListTile extends StatelessWidget {
   /// How wide [leading] is, so the line above the row starts at its text.
   final double leadingWidth;
   final String? value;
+
+  final bool isValueWarning;
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool showChevron;
@@ -204,7 +207,9 @@ class GroupedListTile extends StatelessWidget {
               Text(
                 value!,
                 style: AppTypography.secondary.tabular.copyWith(
-                  color: colors.appMuted,
+                  color: isValueWarning
+                      ? colors.statusWarnText
+                      : colors.appMuted,
                 ),
               ),
             ],

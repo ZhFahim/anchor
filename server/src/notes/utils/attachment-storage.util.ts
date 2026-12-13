@@ -75,6 +75,9 @@ export function attachmentTypeForMime(mimeType: string): AttachmentType {
     : AttachmentType.audio;
 }
 
+const newStoredFilename = (name: string) =>
+  `${crypto.randomUUID()}-${Date.now()}${path.extname(name).toLowerCase()}`;
+
 export async function writeAttachmentFile(
   noteDir: string,
   originalName: string,
@@ -82,10 +85,31 @@ export async function writeAttachmentFile(
 ): Promise<{ storedFilename: string; filePath: string }> {
   await fs.mkdir(noteDir, { recursive: true });
 
-  const ext = path.extname(originalName).toLowerCase();
-  const storedFilename = `${crypto.randomUUID()}-${Date.now()}${ext}`;
+  const storedFilename = newStoredFilename(originalName);
   const filePath = path.join(noteDir, storedFilename);
 
   await fs.writeFile(filePath, data);
   return { storedFilename, filePath };
 }
+
+/** Throws ENOENT when the original file is missing. */
+export async function copyAttachmentFile(
+  fromNoteDir: string,
+  storedFilename: string,
+  toNoteDir: string,
+): Promise<{ storedFilename: string; filePath: string }> {
+  await fs.mkdir(toNoteDir, { recursive: true });
+
+  const copiedFilename = newStoredFilename(storedFilename);
+  const filePath = path.join(toNoteDir, copiedFilename);
+
+  await fs.copyFile(
+    path.join(fromNoteDir, storedFilename),
+    filePath,
+    fs.constants.COPYFILE_FICLONE,
+  );
+  return { storedFilename: copiedFilename, filePath };
+}
+
+export const isFileMissing = (error: unknown) =>
+  (error as NodeJS.ErrnoException)?.code === 'ENOENT';

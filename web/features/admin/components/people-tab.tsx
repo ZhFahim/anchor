@@ -17,6 +17,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   UserPlus,
   UserRound,
@@ -58,12 +59,14 @@ import {
   deleteUser,
   getOidcSettings,
   getPendingUsers,
+  getTwoFactorSettings,
   getUsers,
   rejectUser,
   resetPassword,
+  resetTwoFactor,
 } from "../api";
 import { adminKeys } from "../queries";
-import type { AdminUser } from "../types";
+import type { AdminUser, TwoFactorPolicy } from "../types";
 import { cardClass } from "./admin-parts";
 import {
   AddPersonDialog,
@@ -93,6 +96,24 @@ function requested(iso: string, t: Translate, locale: string) {
       day: "numeric",
     }).format(date),
   });
+}
+
+function TwoFactorBadge({
+  user,
+  policy,
+}: {
+  user: Pick<AdminUser, "twoFactor" | "hasPassword" | "isAdmin">;
+  policy: TwoFactorPolicy | undefined;
+}) {
+  const t = useTranslations();
+  if (user.hasPassword === false || !user.twoFactor) return null;
+  if (user.twoFactor !== "none")
+    return <Badge tone="ok">{t("adminTwoFactorBadgeOn")}</Badge>;
+  const isRequired =
+    policy === "everyone" || (policy === "admins" && user.isAdmin);
+  return isRequired ? (
+    <Badge tone="warn">{t("adminTwoFactorBadgeMissing")}</Badge>
+  ) : null;
 }
 
 function Person({
@@ -132,9 +153,15 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     user: AdminUser;
     password: string;
   } | null>(null);
+  const [resettingTwoFactor, setResettingTwoFactor] =
+    React.useState<AdminUser | null>(null);
   const [deleting, setDeleting] = React.useState<AdminUser | null>(null);
   const [declining, setDeclining] = React.useState<AdminUser | null>(null);
   const shownResetting = useLastShown(resetting, !!resetting);
+  const shownResettingTwoFactor = useLastShown(
+    resettingTwoFactor,
+    !!resettingTwoFactor,
+  );
   const shownDeleting = useLastShown(deleting, !!deleting);
   const shownDeclining = useLastShown(declining, !!declining);
 
@@ -162,6 +189,10 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     queryFn: getOidcSettings,
   });
   const providerName = oidc.data?.providerName || t("adminSingleSignOn");
+  const twoFactorSettings = useQuery({
+    queryKey: adminKeys.twoFactor,
+    queryFn: getTwoFactorSettings,
+  });
   const joinedDate = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
@@ -222,6 +253,23 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
     },
     onError: (_, user) =>
       toast.error(t("adminResetFailed", { name: firstName(user.name) })),
+  });
+
+  const isResettingSelf = shownResettingTwoFactor?.id === me?.id;
+  const twoFactorReset = useMutation({
+    mutationFn: (user: AdminUser) => resetTwoFactor(user.id),
+    onSuccess: async (_, user) => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.twoFactor });
+      await refresh();
+      setResettingTwoFactor(null);
+      toast.success(
+        t("adminTwoFactorWasReset", { name: firstName(user.name) }),
+      );
+    },
+    onError: (_, user) =>
+      toast.error(
+        t("adminTwoFactorResetFailed", { name: firstName(user.name) }),
+      ),
   });
 
   const rows = users.data?.users ?? [];
@@ -340,9 +388,15 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
                       )}
                     </TableCell>
                     <TableCell dim>
-                      {user.authMethod === "oidc"
-                        ? providerName
-                        : t("adminSignInPassword")}
+                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        {user.authMethod === "oidc"
+                          ? providerName
+                          : t("adminSignInPassword")}
+                        <TwoFactorBadge
+                          user={user}
+                          policy={twoFactorSettings.data?.policy}
+                        />
+                      </span>
                     </TableCell>
                     <TableCell numeric>{user._count?.notes ?? 0}</TableCell>
                     <TableCell numeric>{user._count?.tags ?? 0}</TableCell>
@@ -373,6 +427,15 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
                             >
                               <KeyRound />
                               {t("adminResetPassword")}
+                            </DropdownMenuItem>
+                          )}
+                          {user.hasPassword !== false && (
+                            <DropdownMenuItem
+                              disabled={user.twoFactor === "none"}
+                              onSelect={() => setResettingTwoFactor(user)}
+                            >
+                              <ShieldOff />
+                              {t("adminTwoFactorReset")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
@@ -445,6 +508,29 @@ export function PeopleTab({ hidden }: { hidden?: boolean }) {
         variant="primary"
         isPending={reset.isPending}
         onConfirm={() => resetting && reset.mutate(resetting)}
+      />
+      <ConfirmationDialog
+        open={!!resettingTwoFactor}
+        onOpenChange={(open) => !open && setResettingTwoFactor(null)}
+        title={
+          isResettingSelf
+            ? t("adminTwoFactorResetSelfTitle")
+            : t("adminTwoFactorResetTitle", {
+                name: firstName(shownResettingTwoFactor?.name ?? ""),
+              })
+        }
+        description={
+          isResettingSelf
+            ? t("adminTwoFactorResetSelfText")
+            : t("adminTwoFactorResetText")
+        }
+        confirmLabel={t("adminTwoFactorReset")}
+        busyLabel={t("adminTwoFactorResetting")}
+        variant="primary"
+        isPending={twoFactorReset.isPending}
+        onConfirm={() =>
+          resettingTwoFactor && twoFactorReset.mutate(resettingTwoFactor)
+        }
       />
       <NewPasswordDialog
         value={newPassword}

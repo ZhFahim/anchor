@@ -41,6 +41,8 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
 - **Home Screen Widget** - Quick access to your notes from the Android home screen
 - **Admin Panel** - User management, registration control, and system statistics
 - **OIDC Authentication** - Sign in with OpenID Connect providers (Pocket ID, Authelia, Keycloak, etc.)
+- **Two-Factor Authentication** - Protect accounts with an authenticator app, and let admins require it
+- **AI Apps (MCP)** - Let an AI app such as Claude read and edit your notes, with read-only access if you prefer
 
 ## Screenshots
 
@@ -85,8 +87,9 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    Available options:
    | Variable | Required | Default | Description |
    |----------|----------|---------|-------------|
-   | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served |
+   | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served. OIDC and [AI apps](#ai-apps-mcp) need the address people really open |
    | `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
+   | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
    | `DATA_DIR` | No | `/data` | Root directory for persisted uploads |
    | `CORS_ORIGINS` | No | (allow all) | Comma-separated allowlist of CORS origins |
    | `PG_HOST` | No | (empty) | External Postgres host (leave empty for embedded) |
@@ -95,12 +98,14 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    | `PG_PASSWORD` | No | `password` | Postgres password |
    | `PG_DATABASE` | No | `anchor` | Database name |
    | `USER_SIGNUP` | No | (not set) | Sign up mode: `disabled`, `enabled`, or `review`. If not set, admins can control it via the admin panel |
+   | `MCP_ENABLED` | No | (not set) | Let AI apps connect: `true` or `false`. If not set, admins can control it via the admin panel. See [AI apps (MCP)](#ai-apps-mcp) |
    | `OIDC_ENABLED` | No | (not set) | Enable OIDC authentication |
    | `OIDC_PROVIDER_NAME` | No | `"OIDC Provider"` | Display name for the login button |
    | `OIDC_ISSUER_URL` | When OIDC enabled | (not set) | Base URL of your OIDC provider |
    | `OIDC_CLIENT_ID` | When OIDC enabled | (not set) | OIDC client ID |
    | `OIDC_CLIENT_SECRET` | No | (not set) | OIDC client secret. Omit for public client (PKCE) |
    | `DISABLE_INTERNAL_AUTH` | No | `false` | Hide local login form when OIDC is enabled (OIDC-only mode) |
+   | `OIDC_SYNC_SIGN_OUT` | No | `false` | Sign out of Anchor and the OIDC provider together (see [Signing out with the provider](#signing-out-with-the-provider)) |
 
 3. **Start the container:**
 
@@ -170,8 +175,6 @@ Each GitHub release has these APK files:
 
 <a href="https://apps.apple.com/app/id6829012070"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="80"></a>
 
-Get it on App Store.
-
 ## OIDC Authentication
 
 Anchor supports OpenID Connect (OIDC) authentication for simplified credential management and streamlined multi-user deployments.
@@ -181,19 +184,22 @@ Anchor supports OpenID Connect (OIDC) authentication for simplified credential m
 - Support for standard OIDC providers (Pocket ID, Authelia, Authentik, Keycloak, etc.)
 - Configuration via environment variables or admin settings UI
 - OIDC only mode: disable local username/password login
-- Support for public OIDC clients (PKCE, no client secret required)
+- Support for public and confidential OIDC clients
 - Auto create users on first login (if user signup is not disabled)
-- Auto link existing users by email
+- Auto link existing users by email, when the provider marks the email as verified (`email_verified`)
+- Optional sign-out sync with the provider, in both directions
 
 ### Configuration
 
-#### Mobile app and Public client
+#### Mobile app
 
-If you want to use OIDC in the mobile app, configure Anchor as a **Public client** (PKCE, no client secret) in your OIDC provider. Add this redirect URI in your OIDC provider:
+Add this redirect URI in your OIDC provider:
 
 ```
 anchor://oidc/callback
 ```
+
+Both public and confidential clients work. If your provider requires a client secret, set it on the server. The phone sends its sign-in code to the server, which redeems it, so the secret never leaves the server.
 
 #### Required Callback URL (Web)
 
@@ -224,12 +230,113 @@ services:
       - OIDC_CLIENT_ID=your-client-id
       - OIDC_CLIENT_SECRET=your-client-secret # Optional for public clients
       - DISABLE_INTERNAL_AUTH=false
+      - OIDC_SYNC_SIGN_OUT=false
       - APP_URL=https://notes.example.com
 ```
 
 #### Admin UI Configuration
 
 Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single sign-on) when the three env vars are not all set.
+
+### Signing out with the provider
+
+Off by default. Turn it on with the *Sign out with* switch in the admin panel (Admin → Sign-in → Single sign-on), or with `OIDC_SYNC_SIGN_OUT=true` when OIDC is set up with environment variables. Then:
+
+- Signing out of Anchor, on the web or a phone, also signs out of the provider.
+- Signing out at the provider ends the Anchor sessions from that provider sign-in, on the web and on phones. This needs a provider that supports back-channel logout.
+
+Sessions started with a password, or before this version of Anchor, are not affected. Keep it off if your provider ends its sessions often: every phone signed in through it would sign out with them.
+
+Register these in your provider:
+
+| What | Value |
+|------|-------|
+| Post-logout redirect URIs | `{APP_URL}/api/auth/oidc/callback` and `anchor://oidc/callback` |
+| Back-channel logout URL | `{APP_URL}/api/auth/oidc/backchannel-logout` |
+
+Provider notes:
+
+- **Keycloak**: the post-logout redirect URIs default to the valid redirect URIs, so leave *Valid post logout redirect URIs* empty or set it to `+`. Set *Backchannel logout URL* and keep *Backchannel logout session required* on.
+- **Authentik**: add both post-logout URIs as redirect URIs of the *Logout* type (2026.5 and later). Set the provider's invalidation flow to one with a *User Logout* stage, such as `default-invalidation-flow`; the default provider invalidation flow keeps the Authentik session. For back-channel logout, set *Logout URI* and choose *Back-channel* as the logout method. Without a signing key, Authentik signs logout tokens with the client secret, so Anchor needs the secret too.
+- **Zitadel**: add both as *Post Logout URIs*. Without them, Zitadel shows an error and does not sign out. Set the back-channel logout URI on the app.
+- **Pocket ID**: add both as *Logout Callback URLs*. Pocket ID calls the back-channel logout URL when it revokes access, not when someone signs out.
+- **Entra ID**: uses the sign-in redirect URIs for sign-out too, and has no back-channel logout.
+- **Authelia, Kanidm, Google, tsidp**: no sign-out support; leave the setting off.
+
+On an iPhone, signing out shows the same system prompt as signing in, because the provider's page opens in a secure browser sheet. If the provider doesn't send the browser back, close the page: Anchor has already signed out.
+
+### Troubleshooting
+
+#### Private CA certificates
+
+If your provider's certificate is issued by a private CA, add the CA to both the server and the phone. For the server, mount the certificate and point `NODE_EXTRA_CA_CERTS` at it, then recreate the container:
+
+```yaml
+services:
+  anchor:
+    environment:
+      - NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/root_ca.crt
+    volumes:
+      - ./certs/root_ca.crt:/usr/local/share/ca-certificates/root_ca.crt:ro
+```
+
+- **Android**: install the CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+- **iOS**: install the profile via *Settings → General → VPN & Device Management*, then enable trust for it in *Settings → General → About → Certificate Trust Settings*.
+
+#### Mobile sign-in over `http://`
+
+`http://` providers work in the mobile app. The phone opens the sign-in page at the address the provider lists in its discovery document, so that address must be reachable from the phone, not just from the server. The issuer URL must match the provider's own issuer value exactly.
+
+#### Google
+
+Google does not accept custom-scheme redirect URIs. Create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app or the installed PWA.
+
+#### Multi-factor authentication
+
+Set up MFA in your provider (TOTP, WebAuthn, push) and it applies to every sign-in through it. Accounts that also turned on Anchor's own [two-factor sign-in](#two-factor-sign-in) enter their code after the provider sign-in too.
+
+## Two-factor sign-in
+
+People who sign in with a password can turn on two-factor authentication in Settings with an authenticator app. Admins can require it for admins or for everyone (Admin → Sign-in → Two-factor).
+
+- It needs `TOTP_ENCRYPTION_KEY`; without it, two-factor is hidden. Keep the key with your other secrets.
+- An admin's requirement applies at the next sign-in.
+- API tokens don't ask for a code and keep working after a password change. Regenerate the token in Settings if it may have leaked.
+- Accounts that only sign in through OIDC rely on the provider's own two-factor.
+
+### If the key is lost or changed
+
+People with two-factor on can't sign in until the key is back. An admin can reset two-factor for them (Admin → People). If the admin can't sign in either, turn it off for that account in the database:
+
+```sql
+UPDATE "User" SET "totpSecretEnc" = NULL, "totpPendingSecretEnc" = NULL, "totpEnabledAt" = NULL,
+  "totpLastStep" = NULL, "totpLastUsedAt" = NULL, "twoFactorFailedAttempts" = 0, "twoFactorLockedUntil" = NULL
+  WHERE email = 'admin@example.com';
+DELETE FROM "RecoveryCode" WHERE "userId" = (SELECT id FROM "User" WHERE email = 'admin@example.com');
+```
+
+## AI apps (MCP)
+
+Anchor has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI app such as Claude can search, read and edit your notes when you ask it to. It is off until an admin turns it on (Admin → Sign-in → AI apps) or `MCP_ENABLED=true` is set.
+
+1. Set `APP_URL` to the address people open Anchor at, for example `https://notes.example.com`. Apps on the internet, such as claude.ai, can only connect when that address is reachable over HTTPS.
+2. Copy the address from Settings → AI apps. It is `APP_URL` followed by `/api/mcp`.
+3. Add it to the AI app as a custom connector or remote MCP server. The app opens Anchor in your browser, where you sign in and choose what it may do: read and edit, or read only.
+
+For example, in Claude Code:
+
+```bash
+claude mcp add --transport http anchor https://notes.example.com/api/mcp
+```
+
+Apps that can't open a browser can send your API token (Settings → API token) as a bearer token instead. The token's own access setting applies.
+
+Good to know:
+
+- An AI app sees your notes and the notes shared with you, like you do. It can move a note to the trash but never delete it for good, and every edit it makes keeps the earlier text in the note's history.
+- Settings → AI apps lists the apps you allowed. Disconnect one there at any time.
+- Changing your password, or anything else that signs you out everywhere, also disconnects your AI apps.
+- If Anchor sits behind a reverse proxy, pass `/api` and `/.well-known` through to it like the rest of the site.
 
 ## Backup and Restore
 

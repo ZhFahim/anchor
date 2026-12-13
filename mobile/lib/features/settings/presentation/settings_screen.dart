@@ -38,6 +38,7 @@ import '../../notes/presentation/notes_controller.dart';
 import '../../server/data/server_info_provider.dart';
 import '../../sync/data/sync_compatibility.dart';
 import '../../sync/presentation/compatibility_messages.dart';
+import '../../two_factor/presentation/two_factor_status_provider.dart';
 import 'editor_preferences_controller.dart';
 import 'theme_preferences_controller.dart';
 
@@ -362,6 +363,10 @@ class _AccountSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final oidc = ref.watch(oidcConfigProvider).value;
+    final hasPassword = user?.hasPassword ?? true;
+    final twoFactor = hasPassword
+        ? ref.watch(twoFactorStatusProvider).value
+        : null;
     final l10n = context.l10n;
     final managed = oidc?.enabled == true
         ? l10n.settingsPasswordManaged(oidc!.providerName)
@@ -370,14 +375,27 @@ class _AccountSection extends ConsumerWidget {
       label: l10n.settingsAccount,
       child: GroupedList(
         children: [
-          if (user?.hasPassword ?? true)
+          if (user?.hasPassword ?? true) ...[
             GroupedListTile(
               icon: LucideIcons.lock,
               label: l10n.settingsPassword,
               showChevron: true,
               onTap: () => context.push(AppRoutes.changePassword),
-            )
-          else
+            ),
+            // Hidden only once the server says it can't offer it.
+            if (twoFactor?.isAvailable ?? true)
+              GroupedListTile(
+                icon: LucideIcons.shieldCheck,
+                label: l10n.twoFactorTitle,
+                value: switch (twoFactor?.totp.isEnabled) {
+                  true => l10n.twoFactorOn,
+                  false => l10n.twoFactorOff,
+                  null => null,
+                },
+                showChevron: true,
+                onTap: () => context.push(AppRoutes.twoFactor),
+              ),
+          ] else
             GroupedListTile(
               icon: LucideIcons.keyRound,
               label: l10n.settingsPassword,

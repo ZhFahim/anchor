@@ -1,4 +1,8 @@
-import type { RegistrationMode } from "@/features/auth/types";
+import type {
+  Capabilities,
+  RegistrationMode,
+  TwoFactorPolicy,
+} from "@/features/auth/types";
 
 export interface AdminStats {
   totalUsers: number;
@@ -14,6 +18,10 @@ export interface AdminUser {
   isAdmin: boolean;
   status: "active" | "pending";
   authMethod?: "oidc" | "local";
+  /** Older servers leave it out. */
+  twoFactor?: TwoFactorKind;
+  /** False for someone who only signs in with a provider. */
+  hasPassword?: boolean;
   createdAt: string;
   updatedAt: string;
   _count?: {
@@ -21,6 +29,8 @@ export interface AdminUser {
     tags: number;
   };
 }
+
+export type TwoFactorKind = "none" | "totp";
 
 export interface UsersListResponse {
   users: AdminUser[];
@@ -65,7 +75,9 @@ export interface OidcSettings {
   clientId?: string;
   hasClientSecret: boolean;
   callbackUrl: string;
+  backChannelLogoutUrl: string;
   disableInternalAuth: boolean;
+  syncSignOut: boolean;
   isLocked: boolean;
   source: "env" | "database" | "default";
 }
@@ -78,4 +90,24 @@ export interface UpdateOidcSettingsDto {
   clientSecret?: string;
   clearClientSecret?: boolean;
   disableInternalAuth?: boolean;
+  syncSignOut?: boolean;
+}
+
+/** Whether AI apps may connect to this server (MCP). */
+export interface AiAppsSettings {
+  enabled: boolean;
+  isLocked: boolean;
+}
+
+export interface UpdateAiAppsSettingsDto {
+  enabled: boolean;
+}
+
+export type { TwoFactorPolicy };
+
+export interface TwoFactorSettings {
+  policy: TwoFactorPolicy;
+  available: Capabilities;
+  /** Active people with a password: those with two-factor on, and all. */
+  coverage: { covered: number; total: number };
 }

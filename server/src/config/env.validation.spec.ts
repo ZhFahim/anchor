@@ -26,6 +26,21 @@ describe('validate (environment)', () => {
     ).not.toThrow();
   });
 
+  it('treats an empty TOTP_ENCRYPTION_KEY as not set, but rejects a malformed one', () => {
+    expect(
+      validate({ ...base, TOTP_ENCRYPTION_KEY: '' }).TOTP_ENCRYPTION_KEY,
+    ).toBeUndefined();
+    expect(() =>
+      validate({ ...base, TOTP_ENCRYPTION_KEY: 'too-short' }),
+    ).toThrow(/TOTP_ENCRYPTION_KEY/);
+    expect(
+      validate({
+        ...base,
+        TOTP_ENCRYPTION_KEY: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
+      }).TOTP_ENCRYPTION_KEY,
+    ).toBeDefined();
+  });
+
   it('throws when DATABASE_URL is missing', () => {
     expect(() => validate({ JWT_SECRET: base.JWT_SECRET })).toThrow(
       /DATABASE_URL/,
@@ -58,6 +73,14 @@ describe('validate (environment)', () => {
     expect(() => validate({ ...base, USER_SIGNUP: 'review' })).not.toThrow();
     expect(() => validate({ ...base, USER_SIGNUP: 'nope' })).toThrow(
       /USER_SIGNUP/,
+    );
+  });
+
+  it('treats an empty MCP_ENABLED as not set, but rejects anything except true or false', () => {
+    expect(validate({ ...base, MCP_ENABLED: '' }).MCP_ENABLED).toBeUndefined();
+    expect(validate({ ...base, MCP_ENABLED: 'true' }).MCP_ENABLED).toBe('true');
+    expect(() => validate({ ...base, MCP_ENABLED: 'yes' })).toThrow(
+      /MCP_ENABLED/,
     );
   });
 });

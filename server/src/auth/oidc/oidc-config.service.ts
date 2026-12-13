@@ -45,16 +45,31 @@ export class OidcConfigService {
         enabled: false,
         providerName: 'OIDC Provider',
         disableInternalAuth: false,
+        syncSignOut: false,
       };
     }
 
-    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!;
+    const issuerUrl = this.configService.get<string>('OIDC_ISSUER_URL')!.trim();
     const clientId = this.configService.get<string>('OIDC_CLIENT_ID')!;
     const clientSecret = this.configService.get<string>('OIDC_CLIENT_SECRET');
     const providerName =
       this.configService.get<string>('OIDC_PROVIDER_NAME') || 'OIDC Provider';
     const disableInternalAuth =
       this.getBooleanEnv('DISABLE_INTERNAL_AUTH', false) ?? false;
+    const syncSignOut =
+      this.getBooleanEnv('OIDC_SYNC_SIGN_OUT', false) ?? false;
+
+    if (!issuerUrl) {
+      this.logger.warn(
+        'OIDC is enabled but the issuer URL is empty after trimming',
+      );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+        syncSignOut: false,
+      };
+    }
 
     return {
       enabled: true,
@@ -63,6 +78,7 @@ export class OidcConfigService {
       clientId,
       clientSecret,
       disableInternalAuth,
+      syncSignOut,
     };
   }
 
@@ -74,6 +90,7 @@ export class OidcConfigService {
       'oidc_client_id',
       'oidc_client_secret',
       'oidc_disable_internal_auth',
+      'oidc_sync_sign_out',
     ]);
 
     const enabled =
@@ -84,16 +101,23 @@ export class OidcConfigService {
         enabled: false,
         providerName: 'OIDC Provider',
         disableInternalAuth: false,
+        syncSignOut: false,
       };
     }
 
-    const issuerUrl = dbSettings.get('oidc_issuer_url');
+    const issuerUrl = dbSettings.get('oidc_issuer_url')?.trim();
     const clientId = dbSettings.get('oidc_client_id');
 
     if (!issuerUrl || !clientId) {
       this.logger.warn(
         'OIDC is enabled in database but missing issuer URL or client ID',
       );
+      return {
+        enabled: false,
+        providerName: 'OIDC Provider',
+        disableInternalAuth: false,
+        syncSignOut: false,
+      };
     }
 
     const providerName =
@@ -102,6 +126,8 @@ export class OidcConfigService {
     const disableInternalAuth =
       dbSettings.get('oidc_disable_internal_auth')?.toLowerCase() === 'true' ||
       false;
+    const syncSignOut =
+      dbSettings.get('oidc_sync_sign_out')?.toLowerCase() === 'true';
 
     return {
       enabled: true,
@@ -110,6 +136,7 @@ export class OidcConfigService {
       clientId,
       clientSecret,
       disableInternalAuth,
+      syncSignOut,
     };
   }
 
@@ -126,6 +153,10 @@ export class OidcConfigService {
    */
   getOidcCallbackUrl(): string {
     return `${this.getAppUrl()}/api/auth/oidc/callback`;
+  }
+
+  getBackChannelLogoutUrl(): string {
+    return `${this.getAppUrl()}/api/auth/oidc/backchannel-logout`;
   }
 
   /**
@@ -167,7 +198,9 @@ export class OidcConfigService {
     clientId?: string;
     hasClientSecret: boolean;
     callbackUrl: string;
+    backChannelLogoutUrl: string;
     disableInternalAuth: boolean;
+    syncSignOut: boolean;
     isLocked: boolean;
     source: 'env' | 'database' | 'default';
   }> {
@@ -181,7 +214,9 @@ export class OidcConfigService {
       clientId: config.clientId,
       hasClientSecret: !!config.clientSecret,
       callbackUrl: this.getOidcCallbackUrl(),
+      backChannelLogoutUrl: this.getBackChannelLogoutUrl(),
       disableInternalAuth: config.disableInternalAuth,
+      syncSignOut: config.syncSignOut,
       isLocked: locked,
       source: locked ? 'env' : 'database',
     };
@@ -197,6 +232,7 @@ export class OidcConfigService {
     clientId?: string;
     clientSecret?: string;
     disableInternalAuth?: boolean;
+    syncSignOut?: boolean;
   }): Promise<void> {
     if (this.isLockedByEnv()) {
       throw coded(
@@ -227,6 +263,12 @@ export class OidcConfigService {
       await this.setDbSetting(
         'oidc_disable_internal_auth',
         String(settings.disableInternalAuth),
+      );
+    }
+    if (settings.syncSignOut !== undefined) {
+      await this.setDbSetting(
+        'oidc_sync_sign_out',
+        String(settings.syncSignOut),
       );
     }
   }
