@@ -13,6 +13,7 @@ import {
   adminKeys,
   getAdminStats,
   getPendingUsers,
+  getServerVersion,
   PeopleTab,
   SignInTab,
   StatCard,
@@ -38,11 +39,27 @@ function AdminPageContent() {
     queryKey: adminKeys.pendingUsers,
     queryFn: getPendingUsers,
   });
+  const serverVersion = useQuery({
+    queryKey: adminKeys.serverVersion,
+    queryFn: getServerVersion,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
   const statsRetry = useRetry(stats.refetch);
   const waitingCount = pending.data?.length ?? 0;
 
   return (
-    <AppPage title={<PageTitle>{t("adminTitle")}</PageTitle>} scrollKey="admin">
+    <AppPage
+      title={<PageTitle>{t("adminTitle")}</PageTitle>}
+      actions={
+        serverVersion.data && (
+          <span className="animate-fade-in whitespace-nowrap text-meta text-muted-foreground tabular-nums">
+            {t("settingsAppVersion", { version: serverVersion.data })}
+          </span>
+        )
+      }
+      scrollKey="admin"
+    >
       <div className="grid gap-4 pb-10">
         <div className="grid grid-cols-3 gap-3 max-md:gap-2">
           <StatCard

@@ -1752,7 +1752,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Your notes stay on this phone and sync again when you sign in.} =1{1 change hasn’t synced yet. It stays on this phone and syncs when you sign in again.} other{{count} changes haven’t synced yet. They stay on this phone and sync when you sign in again.}}'**
   String settingsSignOutMessage(int count);
 
-  /// Section label in Settings for logs and supporting the developer.
+  /// Section label in Settings for logs, Anchor’s GitHub and Discord pages, and supporting the developer.
   ///
   /// In en, this message translates to:
   /// **'Help'**
@@ -1769,6 +1769,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Activity details for troubleshooting'**
   String get settingsLogsHelp;
+
+  /// Row in Settings that opens Anchor’s GitHub page in the browser. The site’s own name.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get settingsGitHub;
+
+  /// Under the GitHub row in Settings: what people find there.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code, releases and issues'**
+  String get settingsGitHubHelp;
+
+  /// Row in Settings that opens Anchor’s Discord community in the browser. The service’s own name.
+  ///
+  /// In en, this message translates to:
+  /// **'Discord'**
+  String get settingsDiscord;
+
+  /// Under the Discord row in Settings: what people do there.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask questions and share ideas'**
+  String get settingsDiscordHelp;
 
   /// Row in Settings that opens a web page to donate to the developer.
   ///

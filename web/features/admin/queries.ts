@@ -1,5 +1,6 @@
 export const adminKeys = {
   stats: ["admin", "stats"] as const,
+  serverVersion: ["admin", "server-version"] as const,
   users: ["admin", "users"] as const,
   pendingUsers: ["admin", "users", "pending"] as const,
   activeUsers: (search: string, limit: number) =>

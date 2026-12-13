@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { AnchorLogo } from "@/components/layout/anchor-logo";
 import { AppPage, PageTitle } from "@/components/layout/app-page";
 import { AiAppsSection } from "@/features/ai-apps";
 import {
+  AboutSection,
   ApiTokenSection,
   AppearanceSection,
   DeleteAccountSection,
@@ -12,8 +12,6 @@ import {
   ImportExportSection,
   PasswordSection,
   ProfileSection,
-  Row,
-  Section,
   SettingsNav,
   TwoFactorSection,
 } from "@/features/settings";
@@ -37,23 +35,7 @@ export default function SettingsPage() {
           <PasswordSection />
           <TwoFactorSection />
           <DeleteAccountSection />
-          <Section id="about" title={t("settingsAbout")}>
-            <Row>
-              <div className="flex items-center gap-3">
-                <AnchorLogo className="size-10 rounded-md shadow-edge" />
-                <div className="grid">
-                  <b className="font-semibold text-ui">
-                    {t("settingsAppVersion", {
-                      version: process.env.NEXT_PUBLIC_APP_VERSION ?? "",
-                    })}
-                  </b>
-                  <span className="text-meta text-muted-foreground">
-                    {t("settingsTagline")}
-                  </span>
-                </div>
-              </div>
-            </Row>
-          </Section>
+          <AboutSection />
         </div>
       </div>
     </AppPage>

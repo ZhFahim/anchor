@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/links/link_utils.dart';
+import '../../../core/links/project_links.dart';
 import '../../../core/motion/haptics.dart';
 import '../../../core/motion/springs.dart';
 import '../../../core/network/connectivity_provider.dart';
@@ -425,7 +426,6 @@ class _HelpSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.anchor;
     final l10n = context.l10n;
     return Section(
       label: l10n.settingsHelp,
@@ -438,24 +438,53 @@ class _HelpSection extends StatelessWidget {
             showChevron: true,
             onTap: () => context.push(AppRoutes.logs),
           ),
+          _linkTile(
+            context,
+            icon: LucideIcons.codeXml,
+            label: l10n.settingsGitHub,
+            subtitle: l10n.settingsGitHubHelp,
+            url: ProjectLinks.github,
+          ),
+          _linkTile(
+            context,
+            icon: LucideIcons.messagesSquare,
+            label: l10n.settingsDiscord,
+            subtitle: l10n.settingsDiscordHelp,
+            url: ProjectLinks.discord,
+          ),
           if (defaultTargetPlatform != TargetPlatform.iOS)
-            GroupedListTile(
+            _linkTile(
+              context,
               icon: LucideIcons.coffee,
               label: l10n.settingsSupport,
               subtitle: l10n.settingsSupportHelp,
-              trailing: Icon(
-                LucideIcons.arrowUpRight,
-                size: AnchorTokens.sizeIconSmall,
-                color: colors.appMuted.withValues(alpha: 0.7),
-              ),
-              onTap: () =>
-                  launchExternal(context, 'https://www.buymeacoffee.com/zahid'),
+              url: ProjectLinks.support,
             ),
         ],
       ),
     );
   }
 }
+
+/// A row that opens [url] outside the app. A [GroupedListTile] itself, so
+/// [GroupedList] draws the lines between rows.
+GroupedListTile _linkTile(
+  BuildContext context, {
+  required IconData icon,
+  required String label,
+  required String subtitle,
+  required String url,
+}) => GroupedListTile(
+  icon: icon,
+  label: label,
+  subtitle: subtitle,
+  trailing: Icon(
+    LucideIcons.arrowUpRight,
+    size: AnchorTokens.sizeIconSmall,
+    color: context.anchor.appMuted.withValues(alpha: 0.7),
+  ),
+  onTap: () => launchExternal(context, url),
+);
 
 class _ThemeTile extends StatelessWidget {
   const _ThemeTile({

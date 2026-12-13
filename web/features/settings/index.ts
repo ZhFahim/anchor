@@ -1,3 +1,4 @@
+export { AboutSection } from "./components/about-section";
 export { ApiTokenSection } from "./components/api-token-section";
 export { AppearanceSection } from "./components/appearance-section";
 export { DeleteAccountSection } from "./components/delete-account-section";
