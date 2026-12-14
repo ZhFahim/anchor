@@ -11,7 +11,7 @@ enum LineKind {
   bullet(LucideIcons.list, isList: true),
   numbered(LucideIcons.listOrdered, isList: true),
   quote(LucideIcons.quote),
-  code(LucideIcons.code);
+  code(LucideIcons.squareCode);
 
   const LineKind(this.icon, {this.isList = false});
 

@@ -16,6 +16,8 @@ import {
   ListOrdered,
   Quote,
   Redo2,
+  RemoveFormatting,
+  SquareCode,
   Strikethrough,
   Underline,
   Undo2,
@@ -29,7 +31,9 @@ import { isMac } from "@/lib/platform";
 import type { QuillInstance } from "../../quill";
 import {
   applyListIndent,
+  clearTextStyles,
   getTextFormat,
+  hasTextStyle,
   LIST_FORMATS,
   toggleTextFormat,
 } from "../../quill";
@@ -115,6 +119,7 @@ export function QuillToolbar({
   const [canIndent, setCanIndent] = useState(false);
   const [canOutdent, setCanOutdent] = useState(false);
   const [canErase, setCanErase] = useState(false);
+  const [canClear, setCanClear] = useState(false);
   const formatting = useRovingFocus<HTMLDivElement>();
   const colors = useRovingFocus<HTMLDivElement>();
   // Set when a key press opens or closes the phone colors.
@@ -147,6 +152,7 @@ export function QuillToolbar({
     setCanIndent(canMove(1));
     setCanOutdent(canMove(-1));
     setCanErase(!!sel && hasHighlight(quill, sel));
+    setCanClear(!!sel && hasTextStyle(quill, sel));
     const hist = quill.history;
     setCanUndo(Boolean(hist?.stack?.undo?.length));
     setCanRedo(Boolean(hist?.stack?.redo?.length));
@@ -284,6 +290,21 @@ export function QuillToolbar({
         disabled={isInCode}
         onPhoneColors={() => switchColors(true)}
       />
+      {toolButton(
+        t("editorInlineCode"),
+        <Code />,
+        () => quill && toggleInlineFormat(quill, "code"),
+        { active: !!format.code, toggle: true, disabled: isInCode },
+      )}
+      {toolButton(
+        t("editorClearFormatting"),
+        <RemoveFormatting />,
+        () => {
+          const sel = quill?.getSelection(true);
+          if (quill && sel) clearTextStyles(quill, sel);
+        },
+        { disabled: !canClear },
+      )}
       {divider}
       {toolButton(
         t("editorHeading1"),
@@ -358,7 +379,7 @@ export function QuillToolbar({
       )}
       {toolButton(
         t("editorCodeBlock"),
-        <Code />,
+        <SquareCode />,
         () => quill && toggleBlock(quill, "code-block"),
         { active: !!format["code-block"], toggle: true },
       )}

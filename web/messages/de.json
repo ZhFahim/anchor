@@ -190,6 +190,8 @@
   "editorHighlightColors": "Hervorhebungsfarben",
   "editorBackToFormatting": "Zurück zur Formatierung",
   "editorRemoveHighlight": "Hervorhebung entfernen",
+  "editorInlineCode": "Inline-Code",
+  "editorClearFormatting": "Formatierung entfernen",
   "editorFormatSelection": "Auswahl formatieren",
   "editorHighlightYellow": "Gelb",
   "editorHighlightGreen": "Grün",

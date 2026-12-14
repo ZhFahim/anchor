@@ -1516,6 +1516,8 @@ void main() {
         'Italic',
         'Underline',
         'Strikethrough',
+        'Inline code',
+        'Clear formatting',
         'Hide keyboard',
       ]);
 

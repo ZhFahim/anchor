@@ -140,6 +140,7 @@ bool _isToggle(EditorTool tool) => switch (tool) {
   EditorTool.italic ||
   EditorTool.underline ||
   EditorTool.strikethrough ||
+  EditorTool.code ||
   EditorTool.highlight => true,
   _ => tool.highlightName != null,
 };

@@ -293,4 +293,44 @@ void main() {
       }
     });
   });
+
+  group('applyInlineCodeShortcut', () {
+    test('turns `text` into inline code and types plain after it', () {
+      final controller = typed('Run `npm test`');
+
+      expect(controller.applyInlineCodeShortcut(), isTrue);
+
+      expect(controller.document.toDelta().toJson(), [
+        {'insert': 'Run '},
+        {
+          'insert': 'npm test',
+          'attributes': {'code': true},
+        },
+        {'insert': '\n'},
+      ]);
+      expect(controller.selection, const TextSelection.collapsed(offset: 12));
+      controller.replaceText(
+        12,
+        0,
+        ' now',
+        const TextSelection.collapsed(offset: 16),
+      );
+      expect(controller.document.toDelta().toJson().last, {'insert': ' now\n'});
+    });
+
+    for (final text in ['```', '``', 'a ` b`', 'a `b `', 'no code']) {
+      test('leaves "$text" as typed', () {
+        final controller = typed(text);
+
+        expect(controller.applyInlineCodeShortcut(), isFalse);
+        expect(controller.document.toPlainText(), '$text\n');
+      });
+    }
+
+    test('leaves backticks in a code block as typed', () {
+      final controller = typed('x = `y`', line: {'code-block': true});
+
+      expect(controller.applyInlineCodeShortcut(), isFalse);
+    });
+  });
 }

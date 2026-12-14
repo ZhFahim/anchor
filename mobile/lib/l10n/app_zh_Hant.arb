@@ -601,6 +601,8 @@
   "toolItalic": "斜體",
   "toolUnderline": "底線",
   "toolStrikethrough": "刪除線",
+  "toolInlineCode": "行內程式碼",
+  "toolClearFormatting": "清除格式",
   "toolHighlight": "醒目提示",
   "toolRemoveHighlight": "移除醒目提示",
   "toolRedo": "重做",

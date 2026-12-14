@@ -35,6 +35,8 @@ enum EditorTool {
   italic(LucideIcons.italic),
   underline(LucideIcons.underline),
   strikethrough(LucideIcons.strikethrough),
+  code(LucideIcons.code),
+  clearFormatting(LucideIcons.removeFormatting),
   highlight(LucideIcons.highlighter),
   link(LucideIcons.link),
   yellow(null, highlightName: 'yellow'),
@@ -65,6 +67,8 @@ enum EditorTool {
     EditorTool.italic => l10n.toolItalic,
     EditorTool.underline => l10n.toolUnderline,
     EditorTool.strikethrough => l10n.toolStrikethrough,
+    EditorTool.code => l10n.toolInlineCode,
+    EditorTool.clearFormatting => l10n.toolClearFormatting,
     EditorTool.highlight => l10n.toolHighlight,
     EditorTool.link => l10n.editorLink,
     EditorTool.yellow => l10n.colorYellow,
@@ -84,6 +88,9 @@ enum EditorTool {
     underline,
     strikethrough,
   ];
+
+  /// The tools that show whether the text has their style.
+  static const List<EditorTool> textStyles = [...inline, code];
 
   static const List<EditorTool> colors = [yellow, green, blue, pink, purple];
 }
@@ -122,7 +129,6 @@ EditorToolbarMode toolbarModeOf({
 ({List<EditorTool> start, List<EditorTool> end}) toolbarToolsOf(
   EditorToolbarMode mode, {
   bool isInCode = false,
-  bool hasWords = false,
 }) {
   final start = switch (mode) {
     EditorToolbarMode.typing => const [
@@ -146,8 +152,7 @@ EditorToolbarMode toolbarModeOf({
     ],
     EditorToolbarMode.styles => [
       EditorTool.styles,
-      if (!isInCode) ...EditorTool.inline,
-      if (!isInCode && hasWords) ...[EditorTool.highlight, EditorTool.link],
+      if (!isInCode) ...[...EditorTool.textStyles, EditorTool.clearFormatting],
     ],
     EditorToolbarMode.colors => const [
       EditorTool.back,
@@ -188,6 +193,7 @@ class EditorToolbarModel {
     required String lastHighlight,
     required bool canUndo,
     required bool canRedo,
+    bool canClear = false,
   }) {
     final mode = toolbarModeOf(
       isInTitle: isInTitle,
@@ -196,11 +202,7 @@ class EditorToolbarModel {
       submenu: submenu,
     );
     final kind = isInTitle ? LineKind.text : lineKind;
-    final tools = toolbarToolsOf(
-      mode,
-      isInCode: kind == LineKind.code,
-      hasWords: hasWords,
-    );
+    final tools = toolbarToolsOf(mode, isInCode: kind == LineKind.code);
     return EditorToolbarModel(
       mode: mode,
       start: tools.start,
@@ -211,7 +213,7 @@ class EditorToolbarModel {
         if (submenu == EditorSubmenu.styles) EditorTool.styles,
         if (kind == LineKind.checklist) EditorTool.checklist,
         if (kind == LineKind.bullet) EditorTool.bullet,
-        ...formats.where(EditorTool.inline.contains),
+        ...formats.where(EditorTool.textStyles.contains),
         if (highlight != null) ...[
           EditorTool.highlight,
           ?EditorTool.colors
@@ -223,6 +225,8 @@ class EditorToolbarModel {
         if (isInTitle) EditorTool.styles,
         if (!canUndo) EditorTool.undo,
         if (!canRedo) EditorTool.redo,
+        if (!canClear && tools.start.contains(EditorTool.clearFormatting))
+          EditorTool.clearFormatting,
       },
     );
   }

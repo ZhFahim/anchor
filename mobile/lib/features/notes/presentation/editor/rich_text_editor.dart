@@ -429,6 +429,10 @@ class RichTextEditorState extends State<RichTextEditor>
     final isRewrite =
         data.length > 1 && length > 0 && _replaceChanged(index, length, data);
     if (data == '/') _typedSlashOffset = index;
+    if (data == '`') {
+      final caret = index + 1;
+      scheduleMicrotask(() => _afterBacktick(caret));
+    }
     if (_typedBreak.hasMatch(data)) {
       final caret = index + data.length;
       final isTyped = data.length == 1 || length > 0;
@@ -585,6 +589,13 @@ class RichTextEditorState extends State<RichTextEditor>
     } else if (isTyped) {
       _ownUndoStep(() => _controller.linkTypedAddress(caret - 1));
     }
+  }
+
+  void _afterBacktick(int caret) {
+    if (!mounted) return;
+    final selection = _controller.selection;
+    if (!selection.isCollapsed || selection.baseOffset != caret) return;
+    if (_ownUndoStep(_controller.applyInlineCodeShortcut)) Haptics.selection();
   }
 
   /// Quill merges edits made close together into one Undo step.

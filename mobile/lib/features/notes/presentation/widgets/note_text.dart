@@ -37,7 +37,7 @@ import 'note_surface.dart';
               : null,
           color: run.link != null ? colors.accentInk : null,
           fontFamily: run.code ? AppTypography.mono : null,
-          fontSize: run.code ? (style.fontSize ?? 14) * 0.9 : null,
+          fontSize: run.code ? (style.fontSize ?? 14) * 0.88 : null,
           backgroundColor: run.code ? appearance.colors.surface : null,
         ),
       ),

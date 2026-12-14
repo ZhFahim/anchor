@@ -47,7 +47,7 @@ const noteId = z.string().min(1).describe('The id of the note.');
 const tagName = z.string().min(1).max(TAG_NAME_MAX_LENGTH);
 
 const BODY_FORMAT =
-  'Markdown: # headings (up to three levels), **bold**, *italic*, ~~strike~~, ==highlight==, [links](https://example.com), > quotes, ``` code blocks, "- " and "1. " lists nested with four spaces, and "- [ ] " / "- [x] " checklist items.';
+  'Markdown: # headings (up to three levels), **bold**, *italic*, ~~strike~~, ==highlight==, `inline code`, [links](https://example.com), > quotes, ``` code blocks, "- " and "1. " lists nested with four spaces, and "- [ ] " / "- [x] " checklist items.';
 
 async function describeNote(
   context: ToolContext,

@@ -3690,6 +3690,18 @@ abstract class AppLocalizations {
   /// **'Strikethrough'**
   String get toolStrikethrough;
 
+  /// Screen reader label of the toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get toolInlineCode;
+
+  /// Screen reader label of the toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the text. Links and line styles stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get toolClearFormatting;
+
   /// Screen reader label of the toolbar button that marks text with a color.
   ///
   /// In en, this message translates to:

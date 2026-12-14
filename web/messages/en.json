@@ -992,6 +992,14 @@
   "@editorRemoveHighlight": {
     "description": "Button that removes the color mark from text."
   },
+  "editorInlineCode": "Inline code",
+  "@editorInlineCode": {
+    "description": "Editor toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line."
+  },
+  "editorClearFormatting": "Clear formatting",
+  "@editorClearFormatting": {
+    "description": "Editor toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the selected text. Links and line styles stay."
+  },
   "editorFormatSelection": "Format selection",
   "@editorFormatSelection": {
     "description": "Screen reader name of the small toolbar that appears over selected text."

@@ -3145,6 +3145,14 @@
   "@toolStrikethrough": {
     "description": "Screen reader label of the toolbar button that crosses text out."
   },
+  "toolInlineCode": "Inline code",
+  "@toolInlineCode": {
+    "description": "Screen reader label of the toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line."
+  },
+  "toolClearFormatting": "Clear formatting",
+  "@toolClearFormatting": {
+    "description": "Screen reader label of the toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the text. Links and line styles stay."
+  },
   "toolHighlight": "Highlight",
   "@toolHighlight": {
     "description": "Screen reader label of the toolbar button that marks text with a color."

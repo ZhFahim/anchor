@@ -2423,6 +2423,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get toolStrikethrough => 'Durchgestrichen';
 
   @override
+  String get toolInlineCode => 'Inline-Code';
+
+  @override
+  String get toolClearFormatting => 'Formatierung entfernen';
+
+  @override
   String get toolHighlight => 'Hervorheben';
 
   @override

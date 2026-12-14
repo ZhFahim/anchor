@@ -19,12 +19,8 @@ final palette = EditorPalette(
   highlightInk: (name) => AnchorColors.light.highlights[name]!.ink!,
 );
 
-List<String> keysOf(
-  EditorToolbarMode mode, {
-  bool isInCode = false,
-  bool hasWords = false,
-}) {
-  final tools = toolbarToolsOf(mode, isInCode: isInCode, hasWords: hasWords);
+List<String> keysOf(EditorToolbarMode mode, {bool isInCode = false}) {
+  final tools = toolbarToolsOf(mode, isInCode: isInCode);
   return [
     for (final tool in tools.start) tool.name,
     'space',
@@ -41,6 +37,7 @@ EditorToolbarModel modelOf({
   String? highlight,
   bool canUndo = false,
   bool canRedo = false,
+  bool canClear = false,
 }) => EditorToolbarModel.of(
   isInTitle: isInTitle,
   hasWords: hasWords,
@@ -51,6 +48,7 @@ EditorToolbarModel modelOf({
   lastHighlight: 'yellow',
   canUndo: canUndo,
   canRedo: canRedo,
+  canClear: canClear,
 );
 
 final _english = lookupAppLocalizations(const Locale('en'));
@@ -136,21 +134,12 @@ void main() {
         'italic',
         'underline',
         'strikethrough',
+        'code',
+        'clearFormatting',
         'space',
         'hideKeyboard',
       ]);
-      expect(keysOf(EditorToolbarMode.styles, hasWords: true), [
-        'styles',
-        'bold',
-        'italic',
-        'underline',
-        'strikethrough',
-        'highlight',
-        'link',
-        'space',
-        'hideKeyboard',
-      ]);
-      expect(keysOf(EditorToolbarMode.styles, isInCode: true, hasWords: true), [
+      expect(keysOf(EditorToolbarMode.styles, isInCode: true), [
         'styles',
         'space',
         'hideKeyboard',
@@ -230,6 +219,27 @@ void main() {
       expect(modelOf().disabledTools, {EditorTool.undo, EditorTool.redo});
       expect(modelOf(canUndo: true).disabledTools, {EditorTool.redo});
       expect(modelOf(canUndo: true, canRedo: true).disabledTools, isEmpty);
+    });
+
+    test('Clear formatting rests while there is nothing to clear', () {
+      expect(
+        modelOf(submenu: EditorSubmenu.styles).disabledTools,
+        contains(EditorTool.clearFormatting),
+      );
+      expect(
+        modelOf(submenu: EditorSubmenu.styles, canClear: true).disabledTools,
+        isNot(contains(EditorTool.clearFormatting)),
+      );
+    });
+
+    test('inline code shows as on in the Aa row', () {
+      expect(
+        modelOf(
+          submenu: EditorSubmenu.styles,
+          formats: {EditorTool.code},
+        ).activeTools,
+        {EditorTool.styles, EditorTool.code},
+      );
     });
 
     test('two bars with the same tools and states are equal', () {

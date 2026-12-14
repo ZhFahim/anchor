@@ -598,6 +598,8 @@
   "toolItalic": "Kursiv",
   "toolUnderline": "Unterstrichen",
   "toolStrikethrough": "Durchgestrichen",
+  "toolInlineCode": "Inline-Code",
+  "toolClearFormatting": "Formatierung entfernen",
   "toolHighlight": "Hervorheben",
   "toolRemoveHighlight": "Hervorhebung entfernen",
   "toolRedo": "Wiederholen",

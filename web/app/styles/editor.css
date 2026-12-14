@@ -164,6 +164,25 @@
   }
 }
 
+/* Inline code, the same as in cards (note-body.css). */
+.anchor-quill .ql-editor code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--note-surface);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--note-border) 70%, transparent);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* The highlight is painted behind the text. */
+.anchor-quill .ql-editor mark.hl code,
+.anchor-quill .ql-editor code:has(mark.hl) {
+  background: none;
+}
+
 /* Lists. Nesting must stay a margin: the drag handle aligns to the li box. */
 .anchor-quill .ql-editor ol {
   margin: 0.15em 0 0.75em;
