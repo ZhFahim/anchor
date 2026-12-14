@@ -59,6 +59,7 @@ interface NoteEditorHeaderProps {
   saved: boolean;
   isOwner: boolean;
   canViewHistory: boolean;
+  canCopy: boolean;
   isPinned: boolean;
   isArchived: boolean;
   background: string | null;
@@ -241,10 +242,12 @@ export function NoteEditorHeader(props: NoteEditorHeaderProps) {
                     {t("noteVersionHistory")}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onSelect={props.onCopy}>
-                  <CopyPlus />
-                  {t("noteMakeCopy")}
-                </DropdownMenuItem>
+                {props.canCopy && (
+                  <DropdownMenuItem onSelect={props.onCopy}>
+                    <CopyPlus />
+                    {t("noteMakeCopy")}
+                  </DropdownMenuItem>
+                )}
                 {props.isArchived ? (
                   <DropdownMenuItem onSelect={props.onUnarchive}>
                     <ArchiveRestore />

@@ -257,6 +257,7 @@ function NoteEditor({
             saved={!isNew && !saveRefused}
             isOwner={isOwner}
             canViewHistory={!isViewer}
+            canCopy={!editor.hasNothingToCopy}
             canSetReminder={canSetReminder}
             isPinned={editor.isPinned}
             isArchived={editor.isArchived}

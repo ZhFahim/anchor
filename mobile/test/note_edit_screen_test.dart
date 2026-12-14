@@ -2648,6 +2648,38 @@ void main() {
       expect(find.text('Make a copy'), findsOneWidget);
     });
 
+    testWidgets('a note with nothing in it has no Make a copy', (tester) async {
+      await open(
+        tester,
+        const Note(id: 'n1', title: '', content: '{"ops":[]}'),
+      );
+
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Version history'), findsOneWidget);
+      expect(find.text('Make a copy'), findsNothing);
+    });
+
+    testWidgets('a note with only a file still has Make a copy', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        const Note(
+          id: 'n1',
+          title: '',
+          content: '{"ops":[]}',
+          attachmentCount: 1,
+        ),
+      );
+
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Make a copy'), findsOneWidget);
+    });
+
     testWidgets('opens the copy in place of the note and offers Undo', (
       tester,
     ) async {

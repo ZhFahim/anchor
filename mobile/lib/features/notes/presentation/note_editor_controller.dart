@@ -121,6 +121,13 @@ class NoteEditorController extends ChangeNotifier {
       _isDraftBlank &&
       (_note == null || _holdsNothing(_note!));
 
+  /// Whether the note has no title, text or file, so a copy would be empty.
+  bool get hasNothingToCopy =>
+      storedTitleOf(title.text).isEmpty &&
+      editor.plainText?.isEmpty == true &&
+      !_hasHadFiles &&
+      (_note?.attachmentCount ?? 0) == 0;
+
   /// Whether leaving deletes the note, or never makes it. A note saved on
   /// its way out by another path, such as Archive, stays.
   bool get isDiscardedOnLeave =>

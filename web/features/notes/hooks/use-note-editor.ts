@@ -472,6 +472,12 @@ export function useNoteEditor({
       !hasHadFiles &&
       !isArchived &&
       !note?.shareIds?.length;
+  // Nothing a copy would carry.
+  const hasNothingToCopy =
+    draft.title.trim() === "" &&
+    isStoredContentEmpty(draft.content) &&
+    !note?.attachmentCount &&
+    !hasHadFiles;
   const discardIfBlank = useRef<(onPageHide: boolean) => boolean>(() => false);
   discardIfBlank.current = (onPageHide) => {
     if (isNew || !isBlankNew || keepsNote.current) return false;
@@ -801,6 +807,7 @@ export function useNoteEditor({
     changeReminder,
     hasUnsavedChanges,
     isBlankNew,
+    hasNothingToCopy,
     keepOnLeave: () => {
       keepsNote.current = true;
     },

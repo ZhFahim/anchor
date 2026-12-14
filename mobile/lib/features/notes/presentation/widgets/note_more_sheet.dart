@@ -12,6 +12,7 @@ Future<NoteAction?> showNoteMoreSheet(
   required bool isArchived,
   required bool canSeeHistory,
   required int shareCount,
+  bool canCopy = true,
   bool hasChecklist = false,
   bool hasCheckedItems = false,
 }) {
@@ -40,11 +41,12 @@ Future<NoteAction?> showNoteMoreSheet(
           label: l10n.actionHistory,
           showChevron: true,
         ),
-      SheetChoice(
-        value: NoteAction.copy,
-        icon: LucideIcons.copyPlus,
-        label: l10n.actionMakeCopy,
-      ),
+      if (canCopy)
+        SheetChoice(
+          value: NoteAction.copy,
+          icon: LucideIcons.copyPlus,
+          label: l10n.actionMakeCopy,
+        ),
       null,
       if (hasChecklist) ...[
         SheetChoice(
