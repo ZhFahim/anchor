@@ -285,17 +285,17 @@ export function QuillToolbar({
         () => quill && toggleInlineFormat(quill, "strike"),
         { active: !!format.strike, toggle: true, disabled: isInCode },
       )}
-      <HighlightSplitButton
-        getQuill={getQuill}
-        disabled={isInCode}
-        onPhoneColors={() => switchColors(true)}
-      />
       {toolButton(
         t("editorInlineCode"),
         <Code />,
         () => quill && toggleInlineFormat(quill, "code"),
         { active: !!format.code, toggle: true, disabled: isInCode },
       )}
+      <HighlightSplitButton
+        getQuill={getQuill}
+        disabled={isInCode}
+        onPhoneColors={() => switchColors(true)}
+      />
       {toolButton(
         t("editorClearFormatting"),
         <RemoveFormatting />,

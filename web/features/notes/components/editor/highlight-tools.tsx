@@ -9,6 +9,8 @@ import {
   Eraser,
   Highlighter,
   Italic,
+  Link as LinkIcon,
+  RemoveFormatting,
   Strikethrough,
   Underline,
 } from "lucide-react";
@@ -23,7 +25,9 @@ import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import {
+  clearTextStyles,
   getTextFormat,
+  hasTextStyle,
   isInCodeBlock,
   type QuillInstance,
   rememberConversion,
@@ -398,14 +402,17 @@ const FORMATS = [
 export function SelectionToolbar({
   getQuill,
   container,
+  onLink,
 }: {
   getQuill: () => QuillInstance | null;
   container: HTMLDivElement | null;
+  onLink: () => void;
 }) {
   const t = useTranslations();
   const [place, setPlace] = React.useState<Place | null>(null);
   const [format, setFormat] = React.useState<Record<string, unknown>>({});
   const [canErase, setCanErase] = React.useState(false);
+  const [canClear, setCanClear] = React.useState(false);
   const isColorsMenuOpen = useColorsMenu((s) => s.isOpen);
   const roving = useRovingFocus<HTMLDivElement>();
   const bar = roving.ref;
@@ -453,6 +460,7 @@ export function SelectionToolbar({
       });
       setFormat(getTextFormat(quill, selection.index, selection.length));
       setCanErase(hasHighlight(quill, selection));
+      setCanClear(hasTextStyle(quill, selection));
     };
 
     const convertMarks = () => {
@@ -574,6 +582,7 @@ export function SelectionToolbar({
     fn(quill, selection);
     setFormat(getTextFormat(quill, selection.index, selection.length));
     setCanErase(hasHighlight(quill, selection));
+    setCanClear(hasTextStyle(quill, selection));
   };
 
   if (!place || isColorsMenuOpen) return null;
@@ -600,6 +609,17 @@ export function SelectionToolbar({
         current={format.highlight}
         onPick={(color) => run((quill) => applyHighlight(quill, color))}
       />
+      <Tip label={t("editorRemoveHighlight")}>
+        <button
+          type="button"
+          className="fb"
+          aria-label={t("editorRemoveHighlight")}
+          aria-disabled={!canErase || undefined}
+          onClick={() => canErase && run((quill) => removeHighlight(quill))}
+        >
+          <Eraser aria-hidden />
+        </button>
+      </Tip>
       <span className="dv" aria-hidden />
       {FORMATS.map((option) => (
         <Tip key={option.key} label={t(option.label)}>
@@ -618,16 +638,30 @@ export function SelectionToolbar({
           </button>
         </Tip>
       ))}
-      <span className="dv" aria-hidden />
-      <Tip label={t("editorRemoveHighlight")}>
+      <Tip label={t("editorClearFormatting")}>
         <button
           type="button"
           className="fb"
-          aria-label={t("editorRemoveHighlight")}
-          aria-disabled={!canErase || undefined}
-          onClick={() => canErase && run((quill) => removeHighlight(quill))}
+          aria-label={t("editorClearFormatting")}
+          aria-disabled={!canClear || undefined}
+          onClick={() =>
+            canClear &&
+            run((quill, selection) => clearTextStyles(quill, selection))
+          }
         >
-          <Eraser aria-hidden />
+          <RemoveFormatting aria-hidden />
+        </button>
+      </Tip>
+      <span className="dv" aria-hidden />
+      <Tip label={format.link ? t("editorEditLink") : t("editorLink")}>
+        <button
+          type="button"
+          className="fb"
+          aria-label={format.link ? t("editorEditLink") : t("editorLink")}
+          aria-pressed={!!format.link}
+          onClick={onLink}
+        >
+          <LinkIcon aria-hidden />
         </button>
       </Tip>
     </div>

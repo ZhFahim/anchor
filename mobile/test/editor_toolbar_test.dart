@@ -5,6 +5,7 @@ import 'package:anchor/features/notes/presentation/editor/editor_toolbar.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_toolbar_mode.dart';
 import 'package:anchor/features/notes/presentation/editor/line_kind.dart';
 import 'package:anchor/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -355,6 +356,70 @@ void main() {
         tester.getSemantics(tool('Text styles')),
         isSemantics(isEnabled: false),
       );
+    });
+
+    testWidgets('a long press names the tool above it and does not use it', (
+      tester,
+    ) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpBar(tester, modelOf(hasWords: true));
+
+      await tester.longPress(tool('Bold'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final name = find.text('Bold');
+      expect(name, findsOneWidget);
+      expect(
+        tester.getBottomLeft(name).dy,
+        lessThan(tester.getTopLeft(tool('Bold')).dy),
+      );
+      expect(calls, isEmpty);
+      expect(haptics, ['HapticFeedbackType.mediumImpact']);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+      expect(name, findsNothing);
+    });
+
+    testWidgets('with the line styles open, a name clears their row', (
+      tester,
+    ) async {
+      await pumpBar(tester, modelOf(submenu: EditorSubmenu.styles));
+
+      await tester.longPress(tool('Bold'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        tester.getBottomLeft(find.text('Bold')).dy,
+        lessThan(tester.getTopLeft(tool('Heading 1')).dy),
+      );
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a resting tool still names itself on a long press', (
+      tester,
+    ) async {
+      await pumpBar(tester, modelOf());
+
+      await tester.longPress(tool('Redo'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Redo'), findsOneWidget);
+      expect(calls, isEmpty);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
     testWidgets('an on tool sits on a raised chip in the accent', (

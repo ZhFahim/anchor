@@ -987,6 +987,7 @@ export const RichTextEditor = forwardRef<
             <SelectionToolbar
               getQuill={getQuill}
               container={editorContainerEl}
+              onLink={openLinkDialog}
             />
           )}
           {!readOnly && (
