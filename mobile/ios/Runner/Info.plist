@@ -9,6 +9,7 @@
 		<key>CFBundleLocalizations</key>
 		<array>
 			<string>en</string>
+			<string>cs</string>
 			<string>de</string>
 			<string>zh</string>
 			<string>zh-Hant</string>

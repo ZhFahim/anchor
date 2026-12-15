@@ -11,6 +11,12 @@
             "value": "Notes"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +45,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your notes as cards: all of them, the pinned ones or one tag."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky jako karty: všechny, připnuté nebo s jedním štítkem."
           }
         },
         "de": {
@@ -71,6 +83,12 @@
             "value": "Note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámka"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -99,6 +117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "One note on your home screen, with a checklist you can check off."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedna poznámka na domovské obrazovce se zaškrtávacím seznamem, kde můžeš zaškrtávat položky."
           }
         },
         "de": {
@@ -131,6 +155,12 @@
             "value": "Quick capture"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rychlé vytvoření"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -159,6 +189,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write a note, start a checklist, take a photo or record a voice note in one tap."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedním klepnutím napiš poznámku, vytvoř zaškrtávací seznam, pořiď fotku nebo nahraj hlasovou poznámku."
           }
         },
         "de": {
@@ -191,6 +227,12 @@
             "value": "Reminders"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připomínky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -219,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your next reminders, each in its note’s color."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejbližší připomínky, každá v barvě své poznámky."
           }
         },
         "de": {
@@ -251,6 +299,12 @@
             "value": "Note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámka"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -279,6 +333,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Photo"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotka"
           }
         },
         "de": {
@@ -311,6 +371,12 @@
             "value": "Voice"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlas"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -339,6 +405,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ left"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zbývá: %1$@"
           }
         },
         "de": {
@@ -371,6 +443,12 @@
             "value": "%1$@ checked"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaškrtnuto: %1$@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -399,6 +477,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ more"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ navíc"
           }
         },
         "de": {
@@ -431,6 +515,12 @@
             "value": "Sign in to see your notes"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlaš se a zobraz poznámky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -459,6 +549,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No notes yet"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné poznámky"
           }
         },
         "de": {
@@ -491,6 +587,12 @@
             "value": "Tap + to write your first one."
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepnutím na + napíšeš první poznámku."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -519,6 +621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This note isn’t available"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámka není dostupná"
           }
         },
         "de": {
@@ -551,6 +659,12 @@
             "value": "Touch and hold to pick another note."
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni a podrž, pak vyber jinou poznámku."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -579,6 +693,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "View only"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen pro čtení"
           }
         },
         "de": {
@@ -611,6 +731,12 @@
             "value": "No reminders coming up"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné nadcházející připomínky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -639,6 +765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add an item"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat položku"
           }
         },
         "de": {
@@ -671,6 +803,12 @@
             "value": "Show"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -699,6 +837,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "All notes"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny poznámky"
           }
         },
         "de": {
@@ -731,6 +875,12 @@
             "value": "Pinned notes"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připnuté poznámky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -759,6 +909,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes with a tag"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky se štítkem"
           }
         },
         "de": {
@@ -791,6 +947,12 @@
             "value": "Tag"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štítek"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -819,6 +981,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose what the widget shows"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber, co widget zobrazí"
           }
         },
         "de": {
@@ -851,6 +1019,12 @@
             "value": "Choose a note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber poznámku"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -879,6 +1053,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check off an item"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaškrtnout položku"
           }
         },
         "de": {
@@ -911,6 +1091,12 @@
             "value": "New checklist"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový zaškrtávací seznam"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -939,6 +1125,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Record a voice note"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát hlasovou poznámku"
           }
         },
         "de": {
@@ -971,6 +1163,12 @@
             "value": "Notes"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -999,6 +1197,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pinned"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připnuté"
           }
         },
         "de": {
@@ -1031,6 +1235,12 @@
             "value": "New note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová poznámka"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1059,6 +1269,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checklist"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaškrtávací seznam"
           }
         },
         "de": {
@@ -1091,6 +1307,12 @@
             "value": "Voice note"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasová poznámka"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1119,6 +1341,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Untitled"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez názvu"
           }
         },
         "de": {
@@ -1151,6 +1379,12 @@
             "value": "Open Anchor"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřít Anchor"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1179,6 +1413,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnes"
           }
         },
         "de": {
@@ -1211,6 +1451,12 @@
             "value": "Tomorrow"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zítra"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1239,6 +1485,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your notes will show here"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tady se zobrazí tvoje poznámky"
           }
         },
         "de": {
@@ -1271,6 +1523,12 @@
             "value": "No pinned notes"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné připnuté poznámky"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1299,6 +1557,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pin a note to see it here."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připni poznámku, aby se tady zobrazila."
           }
         },
         "de": {
@@ -1331,6 +1595,12 @@
             "value": "No notes with this tag"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné poznámky s tímto štítkem"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1359,6 +1629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "New notes you create here get this tag."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky, které tu vytvoříš, dostanou tento štítek."
           }
         },
         "de": {
@@ -1391,6 +1667,12 @@
             "value": "Checked"
           }
         },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaškrtnuto"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1419,6 +1701,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not checked"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nezaškrtnuto"
           }
         },
         "de": {

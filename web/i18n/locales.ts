@@ -1,4 +1,4 @@
-export const LOCALES = ["en", "de"] as const;
+export const LOCALES = ["en", "de", "cs"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 

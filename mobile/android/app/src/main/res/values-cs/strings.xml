@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Poznámky</string>
+    <string name="widget_notes_description">Poznámky jako karty: všechny, připnuté nebo s jedním štítkem.</string>
+    <string name="widget_note_name">Poznámka</string>
+    <string name="widget_note_description">Jedna poznámka na domovské obrazovce se zaškrtávacím seznamem, kde můžeš zaškrtávat položky.</string>
+    <string name="widget_capture_name">Rychlé vytvoření</string>
+    <string name="widget_capture_description">Jedním klepnutím napiš poznámku, vytvoř zaškrtávací seznam, pořiď fotku nebo nahraj hlasovou poznámku.</string>
+    <string name="widget_reminders_name">Připomínky</string>
+    <string name="widget_reminders_description">Nejbližší připomínky, každá v barvě své poznámky.</string>
+    <string name="widget_capture_note">Poznámka</string>
+    <string name="widget_capture_photo">Fotka</string>
+    <string name="widget_capture_voice">Hlas</string>
+    <string name="widget_items_left">Zbývá: %1$d</string>
+    <string name="widget_items_checked">Zaškrtnuto: %1$d</string>
+    <string name="widget_more">%1$d navíc</string>
+    <string name="widget_signed_out">Přihlaš se a zobraz poznámky</string>
+    <string name="widget_empty">Zatím žádné poznámky</string>
+    <string name="widget_empty_hint">Klepnutím na + napíšeš první poznámku.</string>
+    <string name="widget_note_gone">Poznámka není dostupná</string>
+    <string name="widget_pick_another">Klepnutím vybereš jinou poznámku.</string>
+    <string name="widget_view_only">Jen pro čtení</string>
+    <string name="widget_no_reminders">Žádné nadcházející připomínky</string>
+    <string name="widget_add_item">Přidat položku</string>
+    <string name="widget_notes">Poznámky</string>
+    <string name="widget_pinned">Připnuté</string>
+    <string name="widget_new_note">Nová poznámka</string>
+    <string name="widget_checklist">Zaškrtávací seznam</string>
+    <string name="widget_untitled">Bez názvu</string>
+    <string name="widget_open_app">Otevřít Anchor</string>
+    <string name="widget_today">Dnes</string>
+    <string name="widget_tomorrow">Zítra</string>
+    <string name="widget_not_loaded">Tady se zobrazí tvoje poznámky</string>
+    <string name="widget_no_pinned">Žádné připnuté poznámky</string>
+    <string name="widget_no_pinned_hint">Připni poznámku, aby se tady zobrazila.</string>
+    <string name="widget_no_tagged">Žádné poznámky s tímto štítkem</string>
+    <string name="widget_tag_hint">Poznámky, které tu vytvoříš, dostanou tento štítek.</string>
+    <string name="widget_checked">Zaškrtnuto</string>
+    <string name="widget_not_checked">Nezaškrtnuto</string>
+</resources>
