@@ -170,6 +170,94 @@ void main() {
     });
   });
 
+  group('a note made on this visit and left blank', () {
+    setUp(() {
+      when(() => repo.deleteForever(any())).thenAnswer((_) async {});
+    });
+
+    /// Typed in until it is saved, then cleared.
+    Future<(NoteEditorController, Note)> madeThenCleared(
+      WidgetTester tester,
+    ) async {
+      final editor = FakeEditor('');
+      final draft = open(editor, tagId: 't1');
+      editor.text = 'milk';
+      draft.contentChanged();
+      await tester.pump(const Duration(seconds: 3));
+      final created =
+          verify(() => repo.createNote(captureAny())).captured.single as Note;
+      editor.text = '';
+      draft.contentChanged();
+      return (draft, created);
+    }
+
+    testWidgets('is deleted on leaving, without a save', (tester) async {
+      final (draft, created) = await madeThenCleared(tester);
+      expect(draft.isDiscardedOnLeave, isTrue);
+
+      draft.leave();
+      await tester.pump(const Duration(seconds: 3));
+      verify(() => repo.deleteForever([created.id])).called(1);
+      verifyNever(() => repo.updateNote(any()));
+      expect(draft.isDiscardedOnLeave, isTrue);
+      draft.dispose();
+    });
+
+    final keptBy = <String, void Function(NoteEditorController, Note)>{
+      'a reminder': (_, created) => stored.add(
+        created.copyWith(
+          reminder: const NoteReminder(remindAt: '2026-09-01T09:00'),
+        ),
+      ),
+      'a pin': (_, created) => stored.add(created.copyWith(isPinned: true)),
+      'a share': (_, created) => stored.add(created.copyWith(shareIds: ['u2'])),
+      'a tag it did not start with': (_, created) =>
+          stored.add(created.copyWith(tagIds: ['t1', 't2'])),
+      'a file': (draft, _) => draft.fileAdded(),
+      'a background': (draft, _) => draft.setBackground('sky'),
+    };
+    for (final MapEntry(key: what, value: keep) in keptBy.entries) {
+      testWidgets('is kept with $what', (tester) async {
+        final (draft, created) = await madeThenCleared(tester);
+        keep(draft, created);
+        await tester.pump();
+        expect(draft.isDiscardedOnLeave, isFalse);
+
+        draft.leave();
+        await tester.pump();
+        verifyNever(() => repo.deleteForever(any()));
+        draft.dispose();
+      });
+    }
+
+    testWidgets('is kept once Archive saved it on the way out', (tester) async {
+      final (draft, _) = await madeThenCleared(tester);
+      draft.flushOnLeave();
+
+      draft.leave();
+      await tester.pump();
+      verifyNever(() => repo.deleteForever(any()));
+      draft.dispose();
+    });
+  });
+
+  testWidgets('an emptied note opened from the list is saved, not deleted', (
+    tester,
+  ) async {
+    when(() => repo.deleteForever(any())).thenAnswer((_) async {});
+    final editor = FakeEditor('milk');
+    final draft = open(editor, note: note.copyWith(title: ''));
+    editor.text = '';
+    draft.contentChanged();
+    expect(draft.isDiscardedOnLeave, isFalse);
+
+    draft.leave();
+    await tester.pump();
+    verify(() => repo.updateNote(any())).called(1);
+    verifyNever(() => repo.deleteForever(any()));
+    draft.dispose();
+  });
+
   testWidgets('a change from elsewhere replaces the draft unless edited', (
     tester,
   ) async {

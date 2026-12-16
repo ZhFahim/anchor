@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_da.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
 import 'app_localizations_zh.dart';
@@ -96,6 +97,7 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('da'),
     Locale('de'),
     Locale('en'),
     Locale('zh'),
@@ -1752,7 +1754,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Your notes stay on this phone and sync again when you sign in.} =1{1 change hasn’t synced yet. It stays on this phone and syncs when you sign in again.} other{{count} changes haven’t synced yet. They stay on this phone and sync when you sign in again.}}'**
   String settingsSignOutMessage(int count);
 
-  /// Section label in Settings for logs and supporting the developer.
+  /// Section label in Settings for logs, Anchor’s GitHub and Discord pages, and supporting the developer.
   ///
   /// In en, this message translates to:
   /// **'Help'**
@@ -1769,6 +1771,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Activity details for troubleshooting'**
   String get settingsLogsHelp;
+
+  /// Row in Settings that opens Anchor’s GitHub page in the browser. The site’s own name.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get settingsGitHub;
+
+  /// Under the GitHub row in Settings: what people find there.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code, releases and issues'**
+  String get settingsGitHubHelp;
+
+  /// Row in Settings that opens Anchor’s Discord community in the browser. The service’s own name.
+  ///
+  /// In en, this message translates to:
+  /// **'Discord'**
+  String get settingsDiscord;
+
+  /// Under the Discord row in Settings: what people do there.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask questions and share ideas'**
+  String get settingsDiscordHelp;
 
   /// Row in Settings that opens a web page to donate to the developer.
   ///
@@ -3666,6 +3692,18 @@ abstract class AppLocalizations {
   /// **'Strikethrough'**
   String get toolStrikethrough;
 
+  /// Screen reader label of the toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get toolInlineCode;
+
+  /// Screen reader label of the toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the text. Links and line styles stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get toolClearFormatting;
+
   /// Screen reader label of the toolbar button that marks text with a color.
   ///
   /// In en, this message translates to:
@@ -4980,7 +5018,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['de', 'en', 'zh'].contains(locale.languageCode);
+      <String>['da', 'de', 'en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -5001,6 +5039,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'da':
+      return AppLocalizationsDa();
     case 'de':
       return AppLocalizationsDe();
     case 'en':

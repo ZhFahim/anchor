@@ -124,6 +124,7 @@ class EditorOverlay extends StatelessWidget {
       lastHighlight: this.controller.highlight,
       canUndo: isTitleFocused ? history.canUndo : controller.hasUndo,
       canRedo: isTitleFocused ? history.canRedo : controller.hasRedo,
+      canClear: !isTitleFocused && controller.hasTextStyle,
     );
   }
 
@@ -156,10 +157,13 @@ class EditorOverlay extends StatelessWidget {
       case EditorTool.bold ||
           EditorTool.italic ||
           EditorTool.underline ||
-          EditorTool.strikethrough:
+          EditorTool.strikethrough ||
+          EditorTool.code:
         controller.toggleInline(
           _inlineFormats.firstWhere((format) => format.$1 == tool).$2,
         );
+      case EditorTool.clearFormatting:
+        controller.clearTextStyles();
       case EditorTool.highlight:
         this.controller.useHighlight();
       case EditorTool.link:
@@ -216,6 +220,7 @@ const _inlineFormats = [
   (EditorTool.italic, Attribute.italic),
   (EditorTool.underline, Attribute.underline),
   (EditorTool.strikethrough, Attribute.strikeThrough),
+  (EditorTool.code, Attribute.inlineCode),
 ];
 
 class _EditorToolbarView extends StatefulWidget {

@@ -107,7 +107,14 @@ function pasteAsLink(
   }
 }
 
-const TEXT_FORMATS = ["bold", "italic", "underline", "strike", "highlight"];
+const TEXT_FORMATS = [
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "highlight",
+  "code",
+];
 
 const CARET_GAP = 12;
 
@@ -980,6 +987,7 @@ export const RichTextEditor = forwardRef<
             <SelectionToolbar
               getQuill={getQuill}
               container={editorContainerEl}
+              onLink={openLinkDialog}
             />
           )}
           {!readOnly && (

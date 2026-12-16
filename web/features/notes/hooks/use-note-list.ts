@@ -8,35 +8,26 @@ import {
   usePreferencesStore,
   type ViewMode,
 } from "@/features/preferences";
+import { useTagMap } from "@/features/tags/hooks";
 import { useFlip } from "@/lib/use-flip";
-import { deltaToFullPlainText } from "../quill";
+import { noteMatchesSearch } from "../note-search";
 import { compareNotes } from "../sort";
 import type { Note } from "../types";
 import { QUERY_PARAM, urlWithQuery } from "../url-with-query";
 
 const URL_UPDATE_DELAY = 500;
 
-const searchTextByNote = new WeakMap<Note, string>();
-
-function searchTextOf(note: Note) {
-  let text = searchTextByNote.get(note);
-  if (text === undefined) {
-    text = `${note.title}\n${deltaToFullPlainText(note.content)}`.toLowerCase();
-    searchTextByNote.set(note, text);
-  }
-  return text;
-}
-
 const NO_NOTES: Note[] = [];
 
 function findAndSort(
   notes: Note[],
   term: string,
+  tagNameOf: (tagId: string) => string | undefined,
   sortBy: SortBy,
   sortOrder: SortOrder,
 ) {
   const found = term
-    ? notes.filter((note) => searchTextOf(note).includes(term))
+    ? notes.filter((note) => noteMatchesSearch(note, term, tagNameOf))
     : notes;
   return [...found].sort(compareNotes(sortBy, sortOrder));
 }
@@ -71,17 +62,22 @@ export function useNoteList(
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   const lastPick = React.useRef<string | null>(null);
 
+  const tagMap = useTagMap();
+  const tagNameOf = React.useCallback(
+    (tagId: string) => tagMap.get(tagId)?.name,
+    [tagMap],
+  );
   const term = searchedQuery.trim().toLowerCase();
   const visible = React.useMemo(
-    () => findAndSort(notes, term, sortBy, sortOrder),
-    [notes, term, sortBy, sortOrder],
+    () => findAndSort(notes, term, tagNameOf, sortBy, sortOrder),
+    [notes, term, tagNameOf, sortBy, sortOrder],
   );
   const isSearching = term !== "";
   const hasArchived = !!archived && (isSearching || !archived.isSearchOnly);
   const archivedNotes = (hasArchived && archived?.notes) || NO_NOTES;
   const archivedVisible = React.useMemo(
-    () => findAndSort(archivedNotes, term, sortBy, sortOrder),
-    [archivedNotes, term, sortBy, sortOrder],
+    () => findAndSort(archivedNotes, term, tagNameOf, sortBy, sortOrder),
+    [archivedNotes, term, tagNameOf, sortBy, sortOrder],
   );
   const isArchivedFoldable = hasArchived && !!archived?.canFold && !isSearching;
   const isArchivedOpen =

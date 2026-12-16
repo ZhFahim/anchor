@@ -50,6 +50,19 @@ export const roundTripCases: RoundTripCase[] = [
     ),
   },
   {
+    name: 'inline code',
+    ops: [
+      { insert: 'run ' },
+      { insert: 'npm test', attributes: { code: true } },
+      { insert: ' or ' },
+      { insert: 'a `b`', attributes: { code: true } },
+      { insert: ' and ' },
+      { insert: 'bold', attributes: { bold: true, code: true } },
+      { insert: '\n' },
+    ],
+    markdown: md('run `npm test` or `` a `b` `` and **`bold`**'),
+  },
+  {
     name: 'highlights',
     ops: [
       { insert: 'plain ' },

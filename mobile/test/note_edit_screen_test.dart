@@ -313,6 +313,29 @@ void main() {
     verifyNever(() => notesRepo.updateNote(any()));
   });
 
+  testWidgets('a new note saved and then emptied is deleted on going back', (
+    tester,
+  ) async {
+    when(() => notesRepo.deleteForever(any())).thenAnswer((_) async {});
+    await pumpScreen(tester);
+    final controller = editorController(tester);
+    controller.replaceText(0, 0, 'hello', null);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    final created =
+        verify(() => notesRepo.createNote(captureAny())).captured.single
+            as Note;
+
+    controller.replaceText(0, 5, '', null);
+    await tester.pump();
+    await tester.tap(barButton('Back'));
+    await tester.pumpAndSettle();
+
+    verify(() => notesRepo.deleteForever([created.id])).called(1);
+    verifyNever(() => notesRepo.updateNote(any()));
+    expect(find.text('Notes'), findsOneWidget);
+  });
+
   group('a new note opened in a tag', () {
     setUp(() {
       when(
@@ -1493,6 +1516,8 @@ void main() {
         'Italic',
         'Underline',
         'Strikethrough',
+        'Inline code',
+        'Clear formatting',
         'Hide keyboard',
       ]);
 
@@ -2616,6 +2641,38 @@ void main() {
       tester,
     ) async {
       await open(tester, packing.copyWith(permission: NotePermission.viewer));
+
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Make a copy'), findsOneWidget);
+    });
+
+    testWidgets('a note with nothing in it has no Make a copy', (tester) async {
+      await open(
+        tester,
+        const Note(id: 'n1', title: '', content: '{"ops":[]}'),
+      );
+
+      await tester.tap(barButton('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Version history'), findsOneWidget);
+      expect(find.text('Make a copy'), findsNothing);
+    });
+
+    testWidgets('a note with only a file still has Make a copy', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        const Note(
+          id: 'n1',
+          title: '',
+          content: '{"ops":[]}',
+          attachmentCount: 1,
+        ),
+      );
 
       await tester.tap(barButton('More'));
       await tester.pumpAndSettle();

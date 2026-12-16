@@ -122,6 +122,24 @@ abstract final class AppTheme {
         color: colors.appText,
         size: AnchorTokens.sizeIconLarge,
       ),
+      // Ink with light text, like the web's tooltip.
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: colors.appInverse,
+          borderRadius: BorderRadius.circular(AnchorTokens.radiusFloating),
+          boxShadow: colors.shadowFloating,
+        ),
+        textStyle: AppTypography.footnote.copyWith(
+          color: colors.appOnInverse,
+          fontWeight: FontWeight.w500,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AnchorTokens.space12,
+          vertical: AnchorTokens.space8,
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: AnchorTokens.space16),
+        exitDuration: AnchorTokens.motionDurationExit,
+      ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: colors.accentStrong,
         selectionColor: AnchorTokens.colorAccentFill.withValues(alpha: 0.3),

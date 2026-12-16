@@ -11,6 +11,12 @@
             "value": "Notes"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noter"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -41,6 +47,12 @@
             "value": "Your notes as cards: all of them, the pinned ones or one tag."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dine noter som kort: alle, de fastgjorte eller en etiket."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -66,6 +78,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "Note"
@@ -101,6 +119,12 @@
             "value": "One note on your home screen, with a checklist you can check off."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En note på din startskærm, med tjekliste til at afkrydse."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -129,6 +153,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quick capture"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hurtig notering"
           }
         },
         "de": {
@@ -161,6 +191,12 @@
             "value": "Write a note, start a checklist, take a photo or record a voice note in one tap."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en note, start en tjekliste, tag et billede eller optag en stemmenote med ét tryk."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -189,6 +225,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reminders"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påmindelser"
           }
         },
         "de": {
@@ -221,6 +263,12 @@
             "value": "Your next reminders, each in its note’s color."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dine kommende påmindelser, hver i sin notens farve."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -246,6 +294,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "da": {
           "stringUnit": {
             "state": "translated",
             "value": "Note"
@@ -281,6 +335,12 @@
             "value": "Photo"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billede"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -309,6 +369,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voice"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optagelse"
           }
         },
         "de": {
@@ -341,6 +407,12 @@
             "value": "%1$@ left"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tilbage"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -369,6 +441,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ checked"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ afkrydsede"
           }
         },
         "de": {
@@ -401,6 +479,12 @@
             "value": "%1$@ more"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ flere"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -429,6 +513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to see your notes"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log ind for at se dine noter"
           }
         },
         "de": {
@@ -461,6 +551,12 @@
             "value": "No notes yet"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen noter endnu"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -489,6 +585,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap + to write your first one."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryk på + for at skrive din første."
           }
         },
         "de": {
@@ -521,6 +623,12 @@
             "value": "This note isn’t available"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne note er ikke tilgængelig"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -549,6 +657,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Touch and hold to pick another note."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryk og hold nede for at vælge en anden note."
           }
         },
         "de": {
@@ -581,6 +695,12 @@
             "value": "View only"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun visning"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -609,6 +729,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No reminders coming up"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen kommende påmindelser"
           }
         },
         "de": {
@@ -641,6 +767,12 @@
             "value": "Add an item"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilføj element"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -669,6 +801,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vis"
           }
         },
         "de": {
@@ -701,6 +839,12 @@
             "value": "All notes"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle noter"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -729,6 +873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pinned notes"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastgjorte noter"
           }
         },
         "de": {
@@ -761,6 +911,12 @@
             "value": "Notes with a tag"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noter med en etiket"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -789,6 +945,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiket"
           }
         },
         "de": {
@@ -821,6 +983,12 @@
             "value": "Choose what the widget shows"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vælg, hvad widget'en viser"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -849,6 +1017,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a note"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vælg note"
           }
         },
         "de": {
@@ -881,6 +1055,12 @@
             "value": "Check off an item"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afkryds element"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -909,6 +1089,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "New checklist"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny tjekliste"
           }
         },
         "de": {
@@ -941,6 +1127,12 @@
             "value": "Record a voice note"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optag stemmenote"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -969,6 +1161,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noter"
           }
         },
         "de": {
@@ -1001,6 +1199,12 @@
             "value": "Pinned"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastgjort"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1029,6 +1233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "New note"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny note"
           }
         },
         "de": {
@@ -1061,6 +1271,12 @@
             "value": "Checklist"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tjekliste"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1089,6 +1305,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voice note"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stemmenote"
           }
         },
         "de": {
@@ -1121,6 +1343,12 @@
             "value": "Untitled"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uden titel"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1149,6 +1377,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Anchor"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbn Anchor"
           }
         },
         "de": {
@@ -1181,6 +1415,12 @@
             "value": "Today"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1209,6 +1449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomorrow"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I morgen"
           }
         },
         "de": {
@@ -1241,6 +1487,12 @@
             "value": "Your notes will show here"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dine noter vises her"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1269,6 +1521,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No pinned notes"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen fastgjorte noter"
           }
         },
         "de": {
@@ -1301,6 +1559,12 @@
             "value": "Pin a note to see it here."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastgør en note for at se den her."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1329,6 +1593,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No notes with this tag"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen noter med denne etiket"
           }
         },
         "de": {
@@ -1361,6 +1631,12 @@
             "value": "New notes you create here get this tag."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nye noter, du opretter her, får denne etiket."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1391,6 +1667,12 @@
             "value": "Checked"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afkrydset"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1419,6 +1701,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not checked"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke afkrydset"
           }
         },
         "de": {

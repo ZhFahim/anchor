@@ -15,6 +15,7 @@ type Marks = {
   underline?: true;
   strike?: true;
   highlight?: string;
+  code?: true;
   link?: string;
 };
 
@@ -45,6 +46,7 @@ function attributesOf(marks: Marks): Record<string, unknown> | null {
   if (marks.underline) attrs.underline = true;
   if (marks.strike) attrs.strike = true;
   if (marks.highlight) attrs.highlight = marks.highlight;
+  if (marks.code) attrs.code = true;
   if (marks.link) attrs.link = marks.link;
   return Object.keys(attrs).length ? attrs : null;
 }
@@ -268,12 +270,12 @@ function scanInline(text: string, marks: Marks, ops: QuillOp[]): void {
       const run = /^`+/.exec(rest)?.[0] ?? "`";
       const close = text.indexOf(run, i + run.length);
       if (close !== -1) {
-        // The editor has no inline code format, so keep the text itself
         let inner = text.slice(i + run.length, close);
         if (inner.startsWith(" ") && inner.endsWith(" ") && inner.trim()) {
           inner = inner.slice(1, -1);
         }
-        buffer += inner;
+        flush();
+        pushText(ops, inner, { ...marks, code: true });
         i = close + run.length;
         continue;
       }

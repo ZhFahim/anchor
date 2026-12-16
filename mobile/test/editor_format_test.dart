@@ -259,4 +259,86 @@ void main() {
       expect(lineAttributes(controller, 1), isNull);
     });
   });
+
+  group('clearTextStyles', () {
+    const styled = [
+      {'insert': 'Plan'},
+      {
+        'insert': '\n',
+        'attributes': {'header': 2},
+      },
+      {
+        'insert': 'run',
+        'attributes': {'bold': true, 'italic': true},
+      },
+      {'insert': ' '},
+      {
+        'insert': 'npm test',
+        'attributes': {'code': true, 'highlight': 'green'},
+      },
+      {'insert': ' on '},
+      {
+        'insert': 'the site',
+        'attributes': {'link': 'https://example.com', 'underline': true},
+      },
+      {'insert': '\n'},
+    ];
+
+    test('takes off the text styles and keeps links and line styles', () {
+      final controller = controllerAt(5, styled)
+        ..updateSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 29),
+          ChangeSource.local,
+        );
+      expect(controller.hasTextStyle, isTrue);
+
+      controller.clearTextStyles();
+
+      expect(controller.document.toDelta().toJson(), [
+        {'insert': 'Plan'},
+        {
+          'insert': '\n',
+          'attributes': {'header': 2},
+        },
+        {'insert': 'run npm test on '},
+        {
+          'insert': 'the site',
+          'attributes': {'link': 'https://example.com'},
+        },
+        {'insert': '\n'},
+      ]);
+      expect(controller.hasTextStyle, isFalse);
+    });
+
+    test('at the caret, turns off what the next typing gets', () {
+      final controller = controllerAt(8, styled);
+      expect(controller.hasTextStyle, isTrue);
+
+      controller.clearTextStyles();
+      controller.replaceText(
+        8,
+        0,
+        'x',
+        const TextSelection.collapsed(offset: 9),
+      );
+
+      expect(controller.document.toDelta().toJson()[2], {
+        'insert': 'run',
+        'attributes': {'bold': true, 'italic': true},
+      });
+      expect(controller.document.toDelta().toJson()[3], {'insert': 'x '});
+    });
+
+    test('finds nothing to clear in plain text or a code block', () {
+      expect(controllerAt(1).hasTextStyle, isFalse);
+      final code = controllerAt(1, [
+        {'insert': 'x = 1'},
+        {
+          'insert': '\n',
+          'attributes': {'code-block': true},
+        },
+      ]);
+      expect(code.hasTextStyle, isFalse);
+    });
+  });
 }

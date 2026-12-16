@@ -5,9 +5,12 @@ import {
   Bold,
   ChevronDown,
   ChevronLeft,
+  Code,
   Eraser,
   Highlighter,
   Italic,
+  Link as LinkIcon,
+  RemoveFormatting,
   Strikethrough,
   Underline,
 } from "lucide-react";
@@ -22,7 +25,9 @@ import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import {
+  clearTextStyles,
   getTextFormat,
+  hasTextStyle,
   isInCodeBlock,
   type QuillInstance,
   rememberConversion,
@@ -370,24 +375,44 @@ interface Place {
   below: boolean;
 }
 
+/** Typed marks that turn the words between them into a format. */
+const TYPED_MARKS = [
+  {
+    mark: "==",
+    pattern: /==(\S(?:[^=\n]*\S)?)==$/,
+    format: "highlight",
+    value: "yellow",
+  },
+  {
+    mark: "`",
+    pattern: /(?<!`)`([^`\s](?:[^`\n]*[^`\s])?)`$/,
+    format: "code",
+    value: true,
+  },
+] as const;
+
 const FORMATS = [
   { key: "bold", label: "editorBold", icon: <Bold /> },
   { key: "italic", label: "editorItalic", icon: <Italic /> },
   { key: "underline", label: "editorUnderline", icon: <Underline /> },
   { key: "strike", label: "editorStrikethrough", icon: <Strikethrough /> },
+  { key: "code", label: "editorInlineCode", icon: <Code /> },
 ] as const;
 
 export function SelectionToolbar({
   getQuill,
   container,
+  onLink,
 }: {
   getQuill: () => QuillInstance | null;
   container: HTMLDivElement | null;
+  onLink: () => void;
 }) {
   const t = useTranslations();
   const [place, setPlace] = React.useState<Place | null>(null);
   const [format, setFormat] = React.useState<Record<string, unknown>>({});
   const [canErase, setCanErase] = React.useState(false);
+  const [canClear, setCanClear] = React.useState(false);
   const isColorsMenuOpen = useColorsMenu((s) => s.isOpen);
   const roving = useRovingFocus<HTMLDivElement>();
   const bar = roving.ref;
@@ -435,6 +460,7 @@ export function SelectionToolbar({
       });
       setFormat(getTextFormat(quill, selection.index, selection.length));
       setCanErase(hasHighlight(quill, selection));
+      setCanClear(hasTextStyle(quill, selection));
     };
 
     const convertMarks = () => {
@@ -443,18 +469,20 @@ export function SelectionToolbar({
       if (quill.getFormat(selection.index, 0)["code-block"]) return;
       const [, offset] = quill.getLine(selection.index);
       const start = selection.index - offset;
-      const match = /==(\S(?:[^=\n]*\S)?)==$/.exec(
-        quill.getText(start, offset),
-      );
-      if (!match) return;
+      const text = quill.getText(start, offset);
+      const mark = TYPED_MARKS.find((option) => option.pattern.test(text));
+      const match = mark?.pattern.exec(text);
+      if (!mark || !match) return;
       const from = start + match.index;
+      const size = mark.mark.length;
+      if (quill.getFormat(from, 1)[mark.format]) return;
       quill.history.cutoff();
-      quill.deleteText(selection.index - 2, 2, "user");
-      quill.deleteText(from, 2, "user");
-      quill.formatText(from, match[1].length, "highlight", "yellow", "user");
+      quill.deleteText(selection.index - size, size, "user");
+      quill.deleteText(from, size, "user");
+      quill.formatText(from, match[1].length, mark.format, mark.value, "user");
       quill.history.cutoff();
       quill.setSelection(from + match[1].length, 0, "silent");
-      quill.format("highlight", false, "api");
+      quill.format(mark.format, false, "api");
       rememberConversion(quill);
     };
 
@@ -468,7 +496,7 @@ export function SelectionToolbar({
         if (
           source === "user" &&
           !quill?.history.ignoreChange &&
-          delta.ops.some((op) => op.insert === "=")
+          delta.ops.some((op) => op.insert === "=" || op.insert === "`")
         )
           queueMicrotask(convertMarks);
       }
@@ -554,6 +582,7 @@ export function SelectionToolbar({
     fn(quill, selection);
     setFormat(getTextFormat(quill, selection.index, selection.length));
     setCanErase(hasHighlight(quill, selection));
+    setCanClear(hasTextStyle(quill, selection));
   };
 
   if (!place || isColorsMenuOpen) return null;
@@ -580,6 +609,17 @@ export function SelectionToolbar({
         current={format.highlight}
         onPick={(color) => run((quill) => applyHighlight(quill, color))}
       />
+      <Tip label={t("editorRemoveHighlight")}>
+        <button
+          type="button"
+          className="fb"
+          aria-label={t("editorRemoveHighlight")}
+          aria-disabled={!canErase || undefined}
+          onClick={() => canErase && run((quill) => removeHighlight(quill))}
+        >
+          <Eraser aria-hidden />
+        </button>
+      </Tip>
       <span className="dv" aria-hidden />
       {FORMATS.map((option) => (
         <Tip key={option.key} label={t(option.label)}>
@@ -598,16 +638,30 @@ export function SelectionToolbar({
           </button>
         </Tip>
       ))}
-      <span className="dv" aria-hidden />
-      <Tip label={t("editorRemoveHighlight")}>
+      <Tip label={t("editorClearFormatting")}>
         <button
           type="button"
           className="fb"
-          aria-label={t("editorRemoveHighlight")}
-          aria-disabled={!canErase || undefined}
-          onClick={() => canErase && run((quill) => removeHighlight(quill))}
+          aria-label={t("editorClearFormatting")}
+          aria-disabled={!canClear || undefined}
+          onClick={() =>
+            canClear &&
+            run((quill, selection) => clearTextStyles(quill, selection))
+          }
         >
-          <Eraser aria-hidden />
+          <RemoveFormatting aria-hidden />
+        </button>
+      </Tip>
+      <span className="dv" aria-hidden />
+      <Tip label={format.link ? t("editorEditLink") : t("editorLink")}>
+        <button
+          type="button"
+          className="fb"
+          aria-label={format.link ? t("editorEditLink") : t("editorLink")}
+          aria-pressed={!!format.link}
+          onClick={onLink}
+        >
+          <LinkIcon aria-hidden />
         </button>
       </Tip>
     </div>

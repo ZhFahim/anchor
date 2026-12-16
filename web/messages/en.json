@@ -992,6 +992,14 @@
   "@editorRemoveHighlight": {
     "description": "Button that removes the color mark from text."
   },
+  "editorInlineCode": "Inline code",
+  "@editorInlineCode": {
+    "description": "Editor toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line."
+  },
+  "editorClearFormatting": "Clear formatting",
+  "@editorClearFormatting": {
+    "description": "Editor toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the selected text. Links and line styles stay."
+  },
   "editorFormatSelection": "Format selection",
   "@editorFormatSelection": {
     "description": "Screen reader name of the small toolbar that appears over selected text."
@@ -3692,6 +3700,10 @@
   "@uiLoading": {
     "description": "Label of a Show more button while more rows load. Short."
   },
+  "uiOpensInNewTab": "(opens in a new tab)",
+  "@uiOpensInNewTab": {
+    "description": "Heard only by screen readers, after the name of a link that opens in a new browser tab."
+  },
   "uiTryingAgain": "Trying again…",
   "@uiTryingAgain": {
     "description": "Label of the Try again button while a failed load runs again. Short."
@@ -3851,6 +3863,38 @@
   "settingsTagline": "Your thoughts, secured.",
   "@settingsTagline": {
     "description": "The app's short slogan, under its name and version in Settings."
+  },
+  "settingsPhoneApps": "Phone apps",
+  "@settingsPhoneApps": {
+    "description": "Row title under About in Settings, next to buttons that open the Android and iPhone app stores."
+  },
+  "settingsPhoneAppsHelp": "Your notes on Android and iPhone, even offline.",
+  "@settingsPhoneAppsHelp": {
+    "description": "Line under Phone apps in About. Says the phone apps exist and work without a connection."
+  },
+  "settingsGooglePlay": "Google Play",
+  "@settingsGooglePlay": {
+    "description": "Button that opens Anchor in the Google Play store in a new tab. The store’s own name."
+  },
+  "settingsAppStore": "App Store",
+  "@settingsAppStore": {
+    "description": "Button that opens Anchor in Apple’s App Store in a new tab. The store’s own name."
+  },
+  "settingsGitHub": "GitHub",
+  "@settingsGitHub": {
+    "description": "Row title under About that opens Anchor’s GitHub page in a new tab. The site’s own name."
+  },
+  "settingsGitHubHelp": "Source code, releases and issues",
+  "@settingsGitHubHelp": {
+    "description": "Line under GitHub in About: what people find there."
+  },
+  "settingsDiscord": "Discord",
+  "@settingsDiscord": {
+    "description": "Row title under About that opens Anchor’s Discord community in a new tab. The service’s own name."
+  },
+  "settingsDiscordHelp": "Ask questions and share ideas",
+  "@settingsDiscordHelp": {
+    "description": "Line under Discord in About: what people do there."
   },
   "settingsSaveFailed": "Couldn’t save",
   "@settingsSaveFailed": {

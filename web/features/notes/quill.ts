@@ -122,6 +122,17 @@ export const QUILL_FORMATS = [
   "code-block",
   "link",
   "highlight",
+  "code",
+] as const;
+
+/** What Clear formatting takes off; links and line formats stay. */
+export const TEXT_STYLES = [
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "highlight",
+  "code",
 ] as const;
 
 /**
@@ -184,6 +195,45 @@ export function toggleTextFormat(
   if (range.length)
     quill.formatText(range.index, range.length, key, !isOn, "user");
   else quill.format(key, !isOn, "user");
+  quill.root.dispatchEvent(new Event("formatchange", { bubbles: true }));
+}
+
+/** Any text style in the selection, or on the text typed at the caret. */
+export function hasTextStyle(
+  quill: QuillInstance,
+  range: { index: number; length: number },
+): boolean {
+  if (isInCodeBlock(quill, range)) return false;
+  if (!range.length) {
+    const format = quill.getFormat(range.index, 0);
+    return TEXT_STYLES.some((key) => format[key]);
+  }
+  return quill
+    .getContents(range.index, range.length)
+    .ops.some((op) => TEXT_STYLES.some((key) => op.attributes?.[key]));
+}
+
+export function clearTextStyles(
+  quill: QuillInstance,
+  range: { index: number; length: number },
+) {
+  if (!hasTextStyle(quill, range)) return;
+  if (range.length) {
+    const off = Object.fromEntries(TEXT_STYLES.map((key) => [key, null]));
+    quill.updateContents(
+      {
+        ops: [
+          ...(range.index ? [{ retain: range.index }] : []),
+          { retain: range.length, attributes: off },
+        ],
+      },
+      "user",
+    );
+  } else {
+    const format = quill.getFormat(range.index, 0);
+    for (const key of TEXT_STYLES)
+      if (format[key]) quill.format(key, false, "user");
+  }
   quill.root.dispatchEvent(new Event("formatchange", { bubbles: true }));
 }
 

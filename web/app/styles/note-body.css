@@ -205,6 +205,22 @@
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
+/* Inline code, the same as in the editor (editor.css). */
+.doc code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--note-surface);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--note-border) 70%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.doc mark.hl code,
+.doc code:has(mark.hl) {
+  background: none;
+}
 .doc .code-wrap {
   margin: 0.8em 0 1em;
 }

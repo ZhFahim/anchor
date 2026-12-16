@@ -92,6 +92,16 @@ export function flushNoteUpdate(id: string, data: UpdateNoteDto): void {
   }).catch(() => {});
 }
 
+/** For pagehide: the delete outlives the page. */
+export function flushPermanentDelete(id: string): void {
+  const token = getAccessToken();
+  void fetch(`/api/notes/${id}/permanent`, {
+    method: "DELETE",
+    keepalive: true,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  }).catch(() => {});
+}
+
 /** `trashedAt` puts back the old trash date when a restore is undone. */
 export async function deleteNote(
   id: string,

@@ -1,17 +1,31 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "@/components/ui/toast";
 import { useSyncStatus } from "@/features/sync";
 import { newId } from "@/lib/id";
 import {
   createNote,
   flushNoteUpdate,
+  flushPermanentDelete,
   getNote,
   isRetryableError,
+  permanentDeleteNote,
   saveNote,
 } from "../api";
 import { cacheSavedNote } from "../queries";
@@ -74,6 +88,26 @@ const textChanged = (draft: NoteDraft, saved: NoteDraft) =>
 const sameTags = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id, index) => id === b[index]);
 
+/** Until `show` runs. Lists hear of a cache change only after they paint. */
+function hideCard(id: string) {
+  const style = document.createElement("style");
+  style.textContent = `.nc[data-flip="${CSS.escape(id)}"]{display:none}`;
+  document.head.append(style);
+  return () => style.remove();
+}
+
+function forgetNote(queryClient: QueryClient, id: string) {
+  queryClient.removeQueries({ queryKey: ["notes", id], exact: true });
+  for (const [key, list] of queryClient.getQueriesData<Note[]>({
+    queryKey: ["notes"],
+  }))
+    if (Array.isArray(list) && list.some((note) => note.id === id))
+      queryClient.setQueryData(
+        key,
+        list.filter((note) => note.id !== id),
+      );
+}
+
 export function useNoteEditor({
   routeId,
   onCreated,
@@ -95,10 +129,11 @@ export function useNoteEditor({
   const [content, setContent] = useState("");
   const [isPinned, setIsPinned] = useState(false);
   const [isArchived, setIsArchived] = useState(false);
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(() => {
+  const [startTagIds] = useState<string[]>(() => {
     const tagIdFromUrl = searchParams.get("tagId");
     return isNew && tagIdFromUrl ? [tagIdFromUrl] : [];
   });
+  const [selectedTagIds, setSelectedTagIds] = useState(startTagIds);
   const [background, setBackground] = useState<string | null>(null);
   const [reminder, setReminder] = useState<NoteReminder | null>(null);
   const [lastSaved, setLastSaved] = useState<NoteDraft | null>(null);
@@ -106,6 +141,9 @@ export function useNoteEditor({
   const [isSaveStuck, setIsSaveStuck] = useState(false);
   const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [hasHadFiles, setHasHadFiles] = useState(false);
+  // Set once the note is archived or trashed: leaving keeps it.
+  const keepsNote = useRef(false);
 
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
   const hydratedNoteIdRef = useRef<string | null>(null);
@@ -420,6 +458,50 @@ export function useNoteEditor({
     },
   });
 
+  // A note made on this visit that holds nothing goes when you leave it, as
+  // if it was never made.
+  const isBlankNew = isNew
+    ? !hasUnsavedChanges && !createMutation.isPending
+    : createdId !== null &&
+      draft.title === "" &&
+      isStoredContentEmpty(draft.content) &&
+      !draft.isPinned &&
+      draft.background === null &&
+      draft.reminder === null &&
+      draft.tagIds.every((id) => startTagIds.includes(id)) &&
+      !hasHadFiles &&
+      !isArchived &&
+      !note?.shareIds?.length;
+  // Nothing a copy would carry.
+  const hasNothingToCopy =
+    draft.title.trim() === "" &&
+    isStoredContentEmpty(draft.content) &&
+    !note?.attachmentCount &&
+    !hasHadFiles;
+  const discardIfBlank = useRef<(onPageHide: boolean) => boolean>(() => false);
+  discardIfBlank.current = (onPageHide) => {
+    if (isNew || !isBlankNew || keepsNote.current) return false;
+    const id = noteId;
+    if (onPageHide) {
+      flushPermanentDelete(id);
+      return true;
+    }
+    const showCard = hideCard(id);
+    forgetNote(queryClient, id);
+    void queue
+      .settled()
+      .then(() => permanentDeleteNote(id))
+      .catch(() => {})
+      .finally(async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["notes"] }),
+          queryClient.invalidateQueries({ queryKey: ["tags"] }),
+        ]);
+        showCard();
+      });
+    return true;
+  };
+
   const createAsync = createMutation.mutateAsync;
   const createNewNote = useCallback(() => {
     if (!isNew) {
@@ -594,6 +676,7 @@ export function useNoteEditor({
       return null;
     }
 
+    setHasHadFiles(true);
     if (!isNew) {
       return noteId;
     }
@@ -625,12 +708,24 @@ export function useNoteEditor({
     return () => clearTimeout(timeout);
   }, [canSaveDraft, hasUnsavedChanges, save]);
 
+  // Runs before the next page paints, so the note's card never shows there.
+  const discarded = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      discarded.current = discardIfBlank.current(false);
+    },
+    [],
+  );
+
   useEffect(() => {
     const retryOnline = () => {
       setIsSaveStuck(false);
       live.current.retryCreate();
     };
-    const flush = () => live.current.flush();
+    const flush = (event: PageTransitionEvent) => {
+      if (!event.persisted && discardIfBlank.current(true)) return;
+      live.current.flush();
+    };
     const saveWhenHidden = () => {
       if (document.visibilityState === "hidden") live.current.save();
     };
@@ -643,7 +738,7 @@ export function useNoteEditor({
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("online", retryOnline);
       document.removeEventListener("visibilitychange", saveWhenHidden);
-      live.current.save();
+      if (!discarded.current) live.current.save();
       releaseSaveQueue(queueId);
     };
   }, [live, queueId]);
@@ -711,6 +806,11 @@ export function useNoteEditor({
     reminder,
     changeReminder,
     hasUnsavedChanges,
+    isBlankNew,
+    hasNothingToCopy,
+    keepOnLeave: () => {
+      keepsNote.current = true;
+    },
     isSavingDraft,
     isSaveStuck,
     saveFailure,

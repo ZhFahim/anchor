@@ -32,7 +32,8 @@ class NoteEditorController extends ChangeNotifier {
     Note? note,
     String? noteId,
   }) : _notes = notes,
-       _openedId = noteId {
+       _openedId = noteId,
+       _isCreatedHere = note == null && noteId == null {
     title.addListener(_titleChanged);
     final watchedId = note?.id ?? noteId;
     if (watchedId != null) _watch(watchedId);
@@ -60,6 +61,9 @@ class NoteEditorController extends ChangeNotifier {
 
   final String? _openedId;
 
+  /// Whether this visit makes the note.
+  final bool _isCreatedHere;
+
   final TextEditingController title = TextEditingController();
 
   final ValueNotifier<int> words = ValueNotifier(0);
@@ -83,6 +87,8 @@ class NoteEditorController extends ChangeNotifier {
   bool _hasFlushed = false;
   bool _hasUnsavedChanges = false;
   bool _isSaving = false;
+  bool _hasHadFiles = false;
+  bool _isDiscarded = false;
   String _lastTitleText = '';
   Timer? _autoSaveTimer;
   Timer? _wordsTimer;
@@ -107,11 +113,41 @@ class NoteEditorController extends ChangeNotifier {
 
   bool get isNew => _isNew;
 
+  /// Whether the note is made on this visit and holds nothing: no title,
+  /// text, background, file, reminder, pin or share, and no tag beyond those
+  /// it started with.
   bool get isBlankNew =>
-      _isNew &&
+      _isCreatedHere &&
+      _isDraftBlank &&
+      (_note == null || _holdsNothing(_note!));
+
+  /// Whether the note has no title, text or file, so a copy would be empty.
+  bool get hasNothingToCopy =>
+      storedTitleOf(title.text).isEmpty &&
+      editor.plainText?.isEmpty == true &&
+      !_hasHadFiles &&
+      (_note?.attachmentCount ?? 0) == 0;
+
+  /// Whether leaving deletes the note, or never makes it. A note saved on
+  /// its way out by another path, such as Archive, stays.
+  bool get isDiscardedOnLeave =>
+      _isDiscarded ||
+      !_isDeleted && isBlankNew && (_note == null || !_hasFlushed);
+
+  bool get _isDraftBlank =>
       storedTitleOf(title.text).isEmpty &&
       (editor.plainText ?? '').isEmpty &&
       _background == null;
+
+  bool _holdsNothing(Note note) =>
+      !_hasHadFiles &&
+      note.isActive &&
+      !note.isArchived &&
+      !note.isPinned &&
+      !note.hasReminder &&
+      !note.hasShares &&
+      note.tagIds.every(_newNoteTagIds.contains);
+
   bool get isLoaded => _isLoaded;
   bool get isActive => _note?.isActive ?? true;
   bool get isTrashed => _note?.isTrashed ?? false;
@@ -308,7 +344,31 @@ class NoteEditorController extends ChangeNotifier {
     unawaited(_savePendingChanges());
   }
 
+  /// Deletes a note made on this visit that holds nothing, as if it was
+  /// never made; otherwise saves it. Must run while the editor is still
+  /// mounted.
+  void leave() {
+    final note = _note;
+    if (note == null || _isDiscarded || !isDiscardedOnLeave) {
+      return flushOnLeave();
+    }
+    _isDiscarded = true;
+    _hasFlushed = true;
+    markDeleted();
+    unawaited(_noteWatch?.cancel());
+    _noteWatch = null;
+    AppLogger.instance.info(
+      LogTags.noteEdit,
+      'leave: removed blank ${note.id}',
+    );
+    unawaited(_notes.deleteForever([note.id]));
+  }
+
   void reopen() => _hasFlushed = false;
+
+  /// A file is on its way to the note; it is kept from now on, even if the
+  /// file is removed.
+  void fileAdded() => _hasHadFiles = true;
 
   void removeNewNoteTag(String tagId) {
     _newNoteTagIds = [
@@ -322,12 +382,7 @@ class NoteEditorController extends ChangeNotifier {
     final note = _note;
     if (_isNew || note == null || _hasUnsavedChanges) return;
     final stored = await _notes.getNote(note.id);
-    final isBlank =
-        stored != null &&
-        stored.tagIds.every(_newNoteTagIds.contains) &&
-        storedTitleOf(title.text).isEmpty &&
-        (editor.plainText ?? '').isEmpty &&
-        _background == null;
+    final isBlank = stored != null && _isDraftBlank && _holdsNothing(stored);
     if (!isBlank || _isDisposed) return;
     await _noteWatch?.cancel();
     _noteWatch = null;

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Noter</string>
+    <string name="widget_notes_description">Dine noter som kort: alle, de fastgjorte eller en etiket.</string>
+    <string name="widget_note_name">Note</string>
+    <string name="widget_note_description">En note på din startskærm, med tjekliste til at afkrydse.</string>
+    <string name="widget_capture_name">Hurtig notering</string>
+    <string name="widget_capture_description">Skriv en note, start en tjekliste, tag et billede eller optag en stemmenote med ét tryk.</string>
+    <string name="widget_reminders_name">Påmindelser</string>
+    <string name="widget_reminders_description">Dine kommende påmindelser, hver i sin notens farve.</string>
+    <string name="widget_capture_note">Note</string>
+    <string name="widget_capture_photo">Billede</string>
+    <string name="widget_capture_voice">Optagelse</string>
+    <string name="widget_items_left">%1$d tilbage</string>
+    <string name="widget_items_checked">%1$d afkrydsede</string>
+    <string name="widget_more">%1$d flere</string>
+    <string name="widget_signed_out">Log ind for at se dine noter</string>
+    <string name="widget_empty">Ingen noter endnu</string>
+    <string name="widget_empty_hint">Tryk på + for at skrive din første.</string>
+    <string name="widget_note_gone">Denne note er ikke tilgængelig</string>
+    <string name="widget_pick_another">Tryk for at vælge en anden note.</string>
+    <string name="widget_view_only">Kun visning</string>
+    <string name="widget_no_reminders">Ingen kommende påmindelser</string>
+    <string name="widget_add_item">Tilføj element</string>
+    <string name="widget_notes">Noter</string>
+    <string name="widget_pinned">Fastgjort</string>
+    <string name="widget_new_note">Ny note</string>
+    <string name="widget_checklist">Tjekliste</string>
+    <string name="widget_untitled">Uden titel</string>
+    <string name="widget_open_app">Åbn Anchor</string>
+    <string name="widget_today">I dag</string>
+    <string name="widget_tomorrow">I morgen</string>
+    <string name="widget_not_loaded">Dine noter vises her</string>
+    <string name="widget_no_pinned">Ingen fastgjorte noter</string>
+    <string name="widget_no_pinned_hint">Fastgør en note for at se den her.</string>
+    <string name="widget_no_tagged">Ingen noter med denne etiket</string>
+    <string name="widget_tag_hint">Nye noter, du opretter her, får denne etiket.</string>
+    <string name="widget_checked">Afkrydset</string>
+    <string name="widget_not_checked">Ikke afkrydset</string>
+</resources>

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Code,
   Heading1,
   Heading2,
   Heading3,
@@ -11,6 +10,7 @@ import {
   ListChecks,
   ListOrdered,
   Quote,
+  SquareCode,
   Type,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -109,7 +109,7 @@ const ITEMS: {
   {
     kind: "code",
     label: "editorCodeBlock",
-    icon: <Code />,
+    icon: <SquareCode />,
     words: "editorSlashWordsCode",
     englishWords: "code block pre snippet",
     format: { "code-block": "plain" },

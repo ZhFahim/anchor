@@ -122,9 +122,12 @@ describe('parseInline', () => {
   });
 
   it('keeps == inside inline code and code blocks as text', () => {
-    expect(parseInline('`a ==b==` c')).toEqual([{ insert: 'a ==b== c' }]);
+    expect(parseInline('`a ==b==` c')).toEqual([
+      { insert: 'a ==b==', attributes: { code: true } },
+      { insert: ' c' },
+    ]);
     expect(parseInline('==`a==b`==')).toEqual([
-      { insert: 'a==b', attributes: { highlight: 'yellow' } },
+      { insert: 'a==b', attributes: { highlight: 'yellow', code: true } },
     ]);
     expect(markdownToDelta(lines('```', '==b==', '```')).ops).toEqual([
       { insert: '==b==' },
@@ -132,11 +135,21 @@ describe('parseInline', () => {
     ]);
   });
 
-  it('keeps inline code as plain text', () => {
+  it('reads backticks as inline code', () => {
     expect(parseInline('run `npm test` now')).toEqual([
-      { insert: 'run npm test now' },
+      { insert: 'run ' },
+      { insert: 'npm test', attributes: { code: true } },
+      { insert: ' now' },
     ]);
-    expect(parseInline('`a * b`')).toEqual([{ insert: 'a * b' }]);
+    expect(parseInline('`a * b`')).toEqual([
+      { insert: 'a * b', attributes: { code: true } },
+    ]);
+    expect(parseInline('`` a `b` ``')).toEqual([
+      { insert: 'a `b`', attributes: { code: true } },
+    ]);
+    expect(parseInline('`https://example.com`')).toEqual([
+      { insert: 'https://example.com', attributes: { code: true } },
+    ]);
   });
 
   it('unescapes backslash escapes and entities', () => {

@@ -986,6 +986,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLogsHelp => 'Activity details for troubleshooting';
 
   @override
+  String get settingsGitHub => 'GitHub';
+
+  @override
+  String get settingsGitHubHelp => 'Source code, releases and issues';
+
+  @override
+  String get settingsDiscord => 'Discord';
+
+  @override
+  String get settingsDiscordHelp => 'Ask questions and share ideas';
+
+  @override
   String get settingsSupport => 'Support Anchor';
 
   @override
@@ -2361,6 +2373,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolStrikethrough => 'Strikethrough';
+
+  @override
+  String get toolInlineCode => 'Inline code';
+
+  @override
+  String get toolClearFormatting => 'Clear formatting';
 
   @override
   String get toolHighlight => 'Highlight';

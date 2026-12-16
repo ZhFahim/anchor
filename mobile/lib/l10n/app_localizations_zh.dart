@@ -930,6 +930,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLogsHelp => '用于排查问题的活动详情';
 
   @override
+  String get settingsGitHub => 'GitHub';
+
+  @override
+  String get settingsGitHubHelp => '源代码、版本发布和问题反馈';
+
+  @override
+  String get settingsDiscord => 'Discord';
+
+  @override
+  String get settingsDiscordHelp => '提问和分享想法';
+
+  @override
   String get settingsSupport => '支持 Anchor';
 
   @override
@@ -2245,6 +2257,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolStrikethrough => '删除线';
+
+  @override
+  String get toolInlineCode => '行内代码';
+
+  @override
+  String get toolClearFormatting => '清除格式';
 
   @override
   String get toolHighlight => '高亮';
@@ -3952,6 +3970,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsLogsHelp => '用於排查問題的活動詳情';
 
   @override
+  String get settingsGitHub => 'GitHub';
+
+  @override
+  String get settingsGitHubHelp => '原始碼、版本發布和問題回報';
+
+  @override
+  String get settingsDiscord => 'Discord';
+
+  @override
+  String get settingsDiscordHelp => '提問和分享想法';
+
+  @override
   String get settingsSupport => '支援 Anchor';
 
   @override
@@ -5268,6 +5298,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolStrikethrough => '刪除線';
+
+  @override
+  String get toolInlineCode => '行內程式碼';
+
+  @override
+  String get toolClearFormatting => '清除格式';
 
   @override
   String get toolHighlight => '醒目提示';

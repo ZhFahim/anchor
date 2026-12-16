@@ -9,6 +9,16 @@ import 'line_kind.dart';
 /// Notes store a highlight's name, never a color.
 const String highlightKey = 'highlight';
 
+/// What Clear formatting takes off; links and line styles stay.
+final List<String> textStyleKeys = [
+  Attribute.bold.key,
+  Attribute.italic.key,
+  Attribute.underline.key,
+  Attribute.strikeThrough.key,
+  Attribute.inlineCode.key,
+  highlightKey,
+];
+
 /// The highlight attribute for [name]; null removes it.
 Attribute<String?> highlightAttribute(String? name) =>
     Attribute<String?>(highlightKey, AttributeScope.inline, name);
@@ -175,6 +185,38 @@ extension EditorFormat on QuillController {
     formatSelection(
       isOn(attribute) ? Attribute.clone(attribute, null) : attribute,
     );
+  }
+
+  /// Any text style in the selection, or on the text typed at the caret.
+  bool get hasTextStyle {
+    bool hasStyle(Style style) =>
+        style.attributes.keys.any(textStyleKeys.contains);
+    if (lineKind == LineKind.code) return false;
+    if (selection.isCollapsed) return hasStyle(_style);
+    return getAllSelectionStyles().any(hasStyle);
+  }
+
+  void clearTextStyles() {
+    if (selection.isCollapsed) {
+      for (final key in textStyleKeys) {
+        if (_style.attributes[key] case final attribute?) {
+          formatSelection(Attribute.clone(attribute, null));
+        }
+      }
+      return;
+    }
+    final off = {for (final key in textStyleKeys) key: null};
+    final text = document.getPlainText(
+      selection.start,
+      selection.end - selection.start,
+    );
+    // A line break takes line styles only.
+    final change = Delta()..retain(selection.start);
+    for (final part in text.split('\n').indexed) {
+      if (part.$1 > 0) change.retain(1);
+      if (part.$2.isNotEmpty) change.retain(part.$2.length, off);
+    }
+    compose(change, selection, ChangeSource.local);
   }
 
   /// Null unless all of the selection has the same one.

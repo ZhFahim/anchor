@@ -11,6 +11,12 @@
             "value": "New note"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny note"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +45,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Title"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel"
           }
         },
         "de": {
@@ -71,6 +83,12 @@
             "value": "Start writing"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kom i gang med at skrive"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -99,6 +117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuller"
           }
         },
         "de": {
@@ -131,6 +155,12 @@
             "value": "Save"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gem"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -159,6 +189,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luk"
           }
         },
         "de": {
@@ -191,6 +227,12 @@
             "value": "Sign in to Anchor to save what you share."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log ind i Anchor for at gemme delt indhold."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -219,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s nothing here that Anchor can save."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her er intet, som Anchor kan gemme."
           }
         },
         "de": {
@@ -258,6 +306,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%1$lld files couldn’t be added."
+                }
+              }
+            }
+          }
+        },
+        "da": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil kunne ikke tilføjes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer kunne ikke tilføjes."
                 }
               }
             }
@@ -329,6 +395,24 @@
             }
           }
         },
+        "da": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil kan ikke tilføjes. Anchor understøtter kun billeder og lydfiler."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer kan ikke tilføjes. Anchor understøtter kun billeder og lydfiler."
+                }
+              }
+            }
+          }
+        },
         "de": {
           "variations": {
             "plural": {
@@ -395,6 +479,24 @@
             }
           }
         },
+        "da": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil er større end 50 MB og kan ikke tilføjes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer er større end 50 MB og kan ikke tilføjes."
+                }
+              }
+            }
+          }
+        },
         "de": {
           "variations": {
             "plural": {
@@ -449,6 +551,12 @@
             "value": "Only the first 20 files are added."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun de første 20 filer tilføjes."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -479,6 +587,12 @@
             "value": "Remove %1$@"
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fjern %1$@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -507,6 +621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiket %1$@"
           }
         },
         "de": {

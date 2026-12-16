@@ -1300,7 +1300,7 @@
   },
   "settingsHelp": "Help",
   "@settingsHelp": {
-    "description": "Section label in Settings for logs and supporting the developer."
+    "description": "Section label in Settings for logs, Anchor’s GitHub and Discord pages, and supporting the developer."
   },
   "settingsLogs": "Logs",
   "@settingsLogs": {
@@ -1309,6 +1309,22 @@
   "settingsLogsHelp": "Activity details for troubleshooting",
   "@settingsLogsHelp": {
     "description": "Under the Logs row in Settings."
+  },
+  "settingsGitHub": "GitHub",
+  "@settingsGitHub": {
+    "description": "Row in Settings that opens Anchor’s GitHub page in the browser. The site’s own name."
+  },
+  "settingsGitHubHelp": "Source code, releases and issues",
+  "@settingsGitHubHelp": {
+    "description": "Under the GitHub row in Settings: what people find there."
+  },
+  "settingsDiscord": "Discord",
+  "@settingsDiscord": {
+    "description": "Row in Settings that opens Anchor’s Discord community in the browser. The service’s own name."
+  },
+  "settingsDiscordHelp": "Ask questions and share ideas",
+  "@settingsDiscordHelp": {
+    "description": "Under the Discord row in Settings: what people do there."
   },
   "settingsSupport": "Support Anchor",
   "@settingsSupport": {
@@ -3128,6 +3144,14 @@
   "toolStrikethrough": "Strikethrough",
   "@toolStrikethrough": {
     "description": "Screen reader label of the toolbar button that crosses text out."
+  },
+  "toolInlineCode": "Inline code",
+  "@toolInlineCode": {
+    "description": "Screen reader label of the toolbar button that shows the selected words as computer code, in a fixed-width font, inside the line."
+  },
+  "toolClearFormatting": "Clear formatting",
+  "@toolClearFormatting": {
+    "description": "Screen reader label of the toolbar button that removes bold, italic, underline, strikethrough, highlight and inline code from the text. Links and line styles stay."
   },
   "toolHighlight": "Highlight",
   "@toolHighlight": {

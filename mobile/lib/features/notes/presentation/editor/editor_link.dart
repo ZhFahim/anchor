@@ -73,7 +73,7 @@ extension LinkEditing on QuillController {
     final word = _lastWord(text);
     if (word == null) return false;
     final url = linkForTypedAddress(word.text);
-    if (url == null || _hasLink(line, word.start, word.text.length)) {
+    if (url == null || _isLinkedOrCode(line, word.start, word.text.length)) {
       return false;
     }
     compose(
@@ -127,11 +127,15 @@ final _lastRun = RegExp(r'\S+$');
       : (start: match.start + word.start, text: word.text);
 }
 
-bool _hasLink(Line line, int start, int length) {
+bool _isLinkedOrCode(Line line, int start, int length) {
   for (final leaf in line.children) {
     if (leaf.offset + leaf.length <= start) continue;
     if (leaf.offset >= start + length) break;
-    if (leaf.style.attributes.containsKey(Attribute.link.key)) return true;
+    final attributes = leaf.style.attributes;
+    if (attributes.containsKey(Attribute.link.key) ||
+        attributes.containsKey(Attribute.inlineCode.key)) {
+      return true;
+    }
   }
   return false;
 }

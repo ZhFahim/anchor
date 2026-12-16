@@ -16,6 +16,12 @@ import type {
   UsersListResponse,
 } from "./types";
 
+/** The version the server reports, such as "0.18.1". */
+export async function getServerVersion(): Promise<string> {
+  const health = await api.get("api/health").json<{ version: string }>();
+  return health.version;
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   return api.get("api/admin/stats").json<AdminStats>();
 }

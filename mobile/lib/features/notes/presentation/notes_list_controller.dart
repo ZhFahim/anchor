@@ -84,10 +84,18 @@ VisibleNotes visibleNotes(Ref ref) {
 
   final words = query.trim().toLowerCase();
   final searchText = ref.watch(noteSearchTextProvider);
+  final tagNames = words.isEmpty
+      ? const <String, String>{}
+      : {
+          for (final tag in ref.watch(tagsControllerProvider).value ?? [])
+            tag.id: '#${tag.name.toLowerCase()}',
+        };
+  // Tag names match as #name, so "#wo" finds only tags.
   bool matches(Note note) =>
       words.isEmpty ||
       note.title.toLowerCase().contains(words) ||
-      searchText.of(note).contains(words);
+      searchText.of(note).contains(words) ||
+      note.tagIds.any((id) => tagNames[id]?.contains(words) ?? false);
   final comparator = noteComparator(options);
   final visible = [
     for (final note in notes)

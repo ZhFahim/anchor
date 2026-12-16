@@ -150,6 +150,7 @@ export interface PageSnapshot {
   card: { copy: HTMLElement; rect: DOMRect } | null;
   /** Opening a new note: a copy of its New note button when that is on the page. */
   newNote: { face: { copy: HTMLElement; rect: DOMRect } | null } | null;
+  /** Leaving a note new on this visit that holds nothing, which goes. */
   leavingBlankNote: boolean;
   noteId: string | null;
 }
@@ -261,16 +262,17 @@ export function capturePage(
         }
       : null;
   const noteId = fromPath.match(NOTE_PATH)?.[1] ?? null;
+  const leavingBlankNote =
+    noteId !== null &&
+    originals.some((element) => element.querySelector("[data-blank]"));
   return {
     originals,
     copies,
     scrollTops,
     card,
     newNote,
-    leavingBlankNote:
-      noteId === "new" &&
-      originals.some((element) => element.querySelector("[data-blank]")),
-    noteId: noteId === "new" ? null : noteId,
+    leavingBlankNote,
+    noteId: noteId === "new" || leavingBlankNote ? null : noteId,
   };
 }
 

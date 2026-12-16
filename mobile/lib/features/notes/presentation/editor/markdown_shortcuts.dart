@@ -42,6 +42,9 @@ final _markdownShortcut = RegExp(
   r'^\s*?(\d+[.)]|[-*+]|\[ ?\]|\[x\]|#{1,3}|>|```)$',
 );
 
+/// `text` closed at the end, with no backtick or space at either edge.
+final _inlineCode = RegExp(r'(?<!`)`([^`\s](?:[^`\n]*[^`\s])?)`$');
+
 LineKind _lineKindOfShortcut(String mark) => switch (mark) {
   '#' => LineKind.h1,
   '##' => LineKind.h2,
@@ -80,6 +83,36 @@ extension MarkdownShortcuts on QuillController {
       selection,
       ChangeSource.local,
     );
+    return true;
+  }
+
+  /// Turns `text` just closed at the caret into inline code. True when it did.
+  bool applyInlineCodeShortcut() {
+    final caret = selection;
+    if (!caret.isCollapsed) return false;
+    final found = document.queryChild(caret.baseOffset);
+    final line = found.node;
+    if (line is! Line || lineKindOfLine(line) == LineKind.code) return false;
+    final before = line.toPlainText().substring(0, found.offset);
+    final match = _inlineCode.firstMatch(before);
+    if (match == null) return false;
+    final start = caret.baseOffset - found.offset + match.start;
+    final isCode = document
+        .collectStyle(start, 1)
+        .containsKey(Attribute.inlineCode.key);
+    if (isCode) return false;
+    final code = match.group(1)!;
+    compose(
+      Delta()
+        ..retain(start)
+        ..delete(1)
+        ..retain(code.length, Attribute.inlineCode.toJson())
+        ..delete(1),
+      selection,
+      ChangeSource.local,
+    );
+    // What is typed next is plain text again.
+    formatSelection(Attribute.clone(Attribute.inlineCode, null));
     return true;
   }
 }
