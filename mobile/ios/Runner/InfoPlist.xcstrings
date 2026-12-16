@@ -11,6 +11,12 @@
             "value": "Anchor uses your music library to add audio files to notes."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor bruger dit musikbibliotek til at tilføje lydfiler til noter."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +45,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor uses the camera to take pictures for your notes and your profile photo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor bruger kameraet til at tage billeder til dine noter og dit profilbillede."
           }
         },
         "de": {
@@ -71,6 +83,12 @@
             "value": "Anchor connects to your server when it is on your local network."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor forbinder til din server, når den er i dit lokale netværk."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -99,6 +117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor uses the microphone to record voice notes."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor bruger mikrofonen til at optage stemmenoter."
           }
         },
         "de": {
@@ -131,6 +155,12 @@
             "value": "Anchor saves pictures from your notes to your photo library."
           }
         },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor gemmer billeder fra dine noter i dit billedbibliotek."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -159,6 +189,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor uses your photo library to add pictures to notes and to choose your profile photo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor bruger dit billedbibliotek, så du kan tilføje billeder til noter og vælge dit profilbillede."
           }
         },
         "de": {
