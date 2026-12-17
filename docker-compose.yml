@@ -8,10 +8,6 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
-    environment:
-      - PG_USER=anchor
-      - PG_PASSWORD=password
-      - PG_DATABASE=anchor
     volumes:
       - anchor_data:/data
 

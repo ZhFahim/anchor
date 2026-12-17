@@ -1,4 +1,6 @@
-FROM node:26-alpine AS base
+ARG ALPINE_VERSION=3.24
+
+FROM node:26-alpine${ALPINE_VERSION} AS base
 
 # pnpm from its official image
 COPY --from=ghcr.io/pnpm/pnpm:12.23.0-alpine /opt/pnpm /opt/pnpm
@@ -51,20 +53,19 @@ RUN pnpm build
 
 #
 # Runtime image (single container: postgres + api + web)
+# Must stay on Alpine: another libc sorts text differently and breaks existing indexes.
 #
-FROM postgres:18-alpine AS runner
+FROM alpine:${ALPINE_VERSION} AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV PGDATA=/data/postgres
+ENV LANG=en_US.utf8
+ENV PGHOST=127.0.0.1
 
-# Bring Node runtime into the postgres image (same Alpine/musl family).
-# Copy only the Node binary so we don't overwrite Postgres' own entrypoint scripts.
+RUN apk add --no-cache postgresql18 su-exec nss_wrapper libstdc++ libatomic libc6-compat
+
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
-
-# curl for HEALTHCHECK, supervisor for process management
-RUN apk add --no-cache curl supervisor libstdc++ libatomic libc6-compat
 
 # Server runtime files
 COPY --from=server_builder /app/server/dist ./server/dist
@@ -78,16 +79,14 @@ COPY --from=web_builder /app/web/.next/standalone ./web
 COPY --from=web_builder /app/web/.next/static ./web/.next/static
 COPY --from=web_builder /app/web/public ./web/public
 
-COPY docker/docker-entrypoint.sh /app/docker-entrypoint.sh
-COPY docker/supervisord.conf /etc/supervisord.conf
-RUN chmod +x /app/docker-entrypoint.sh
+COPY --chmod=755 docker/docker-entrypoint.sh /app/docker-entrypoint.sh
 
 VOLUME ["/data"]
 
 EXPOSE 3000
 
-# Validates both web and API routing via Next rewrite (/api/*)
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s \
-  CMD curl -f http://localhost:3000/api/health || exit 1
+# Checks the web app and the API (Next rewrites /api/*)
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=2m --start-interval=2s \
+  CMD wget -q -Y off -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

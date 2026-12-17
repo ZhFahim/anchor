@@ -90,7 +90,7 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
    | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served. OIDC and [AI apps](#ai-apps-mcp) need the address people really open |
    | `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
    | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
-   | `DATA_DIR` | No | `/data` | Root directory for persisted uploads |
+   | `DATA_DIR` | No | `/data` | Data directory inside the container. See [Data storage](#data-storage) |
    | `CORS_ORIGINS` | No | (allow all) | Comma-separated allowlist of CORS origins |
    | `PG_HOST` | No | (empty) | External Postgres host (leave empty for embedded) |
    | `PG_PORT` | No | `5432` | Postgres port |
@@ -155,6 +155,44 @@ If you want to build from source or customize the image:
    ```
 
    The `docker-compose.yml` file will build the image from source automatically.
+
+### Data Storage
+
+The database, uploads and generated JWT secret are stored in `/data`. To use a host directory instead of a named volume:
+
+```yaml
+volumes:
+  - /path/to/anchor:/data
+```
+
+If you change `DATA_DIR`, mount the volume at that path.
+
+### Running as a Non-root User
+
+Anchor's services run as an unprivileged user by default. To run the whole container as a specific user, set `user`:
+
+```yaml
+services:
+  anchor:
+    user: "1000:1000"
+```
+
+The data directory must be owned by that user:
+
+```bash
+sudo chown -R 1000:1000 /path/to/anchor
+```
+
+### Updating
+
+[Back up your server](#server-backup), then pull the new image:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Database migrations run automatically. Downgrading is not supported; to return to an older version, restore a backup.
 
 ## Mobile App
 
@@ -348,6 +386,27 @@ The resulting `anchor-export-YYYY-MM-DD.zip` contains:
 - the referenced attachments, stored within the `attachments` folder structure
 
 To restore, go to the same section, click **Import** and pick that file. Import also takes Google Keep exports and Markdown files from Obsidian and Nextcloud Notes.
+
+### Server Backup
+
+To back up all accounts, save the database, uploads and JWT secret:
+
+```bash
+docker exec anchor pg_dump -U anchor -Fc anchor > anchor.dump
+docker cp anchor:/data/uploads ./uploads
+docker cp anchor:/data/.jwt_secret .
+```
+
+To restore, start a new installation and run:
+
+```bash
+docker exec -i anchor pg_restore -U anchor -d anchor --clean --if-exists < anchor.dump
+docker cp ./uploads anchor:/data/
+docker cp .jwt_secret anchor:/data/.jwt_secret
+docker compose restart
+```
+
+If you use an external Postgres, back up that database instead. Keep `TOTP_ENCRYPTION_KEY` with your backup if you set one.
 
 ## Troubleshooting & Collecting Logs
 

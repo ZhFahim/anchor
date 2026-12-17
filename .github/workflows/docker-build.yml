@@ -64,11 +64,13 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           load: true
           tags: anchor:test
+          # Always installs the latest system packages
+          no-cache-filters: runner
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
       - name: Test image
-        run: sh docker/test-image.sh anchor:test
+        run: sh docker/test-image.sh anchor:test ghcr.io/zhfahim/anchor:latest
 
       - name: Set image name
         if: inputs.push
