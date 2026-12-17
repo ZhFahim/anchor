@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../app/app_bootstrap.dart';
 import '../logging/app_logger.dart';
 import '../logging/log_tags.dart';
 import '../storage/preferences_repository.dart';
@@ -13,9 +14,7 @@ part 'server_config_provider.g.dart';
 @Riverpod(keepAlive: true)
 class ServerConfig extends _$ServerConfig {
   @override
-  Future<String?> build() async {
-    return ref.watch(secureStorageProvider).read(key: StorageKeys.serverUrl);
-  }
+  FutureOr<String?> build() => ref.watch(appBootstrapProvider).serverUrl;
 
   Future<void> setServerUrl(String url) async {
     final normalizedUrl = normalizeServerUrl(url) ?? url.trim();
@@ -35,20 +34,7 @@ String? serverUrl(Ref ref) {
 @Riverpod(keepAlive: true)
 class AllowSelfSignedCert extends _$AllowSelfSignedCert {
   @override
-  Future<bool> build() async {
-    try {
-      return await ref
-          .watch(preferencesRepositoryProvider)
-          .getAllowSelfSignedCert();
-    } catch (error) {
-      AppLogger.instance.warn(
-        LogTags.settings,
-        'Reading the self-signed setting failed',
-        error: error,
-      );
-      return false;
-    }
-  }
+  FutureOr<bool> build() => ref.watch(appBootstrapProvider).allowSelfSignedCert;
 
   Future<void> toggle(bool value) async {
     state = AsyncData(value);
@@ -69,18 +55,8 @@ class AllowSelfSignedCert extends _$AllowSelfSignedCert {
 @Riverpod(keepAlive: true)
 class CustomHeaders extends _$CustomHeaders {
   @override
-  Future<List<CustomHeader>> build() async {
-    try {
-      return await ref.watch(preferencesRepositoryProvider).getCustomHeaders();
-    } catch (error) {
-      AppLogger.instance.warn(
-        LogTags.settings,
-        'Reading the custom headers failed',
-        error: error,
-      );
-      return const [];
-    }
-  }
+  FutureOr<List<CustomHeader>> build() =>
+      ref.watch(appBootstrapProvider).customHeaders;
 
   Future<void> set(List<CustomHeader> headers) async {
     state = AsyncData(headers);

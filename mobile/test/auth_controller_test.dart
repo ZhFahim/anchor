@@ -1,10 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anchor/app/app_bootstrap.dart';
 import 'package:anchor/core/database/app_database.dart';
 import 'package:anchor/core/logging/app_logger.dart';
-import 'package:anchor/core/network/custom_headers.dart';
-import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/features/auth/data/remote/auth_service.dart';
 import 'package:anchor/features/auth/domain/auth_failure.dart';
@@ -142,21 +141,6 @@ class _FakePhotoCache extends Fake implements BaseCacheManager {
   }
 }
 
-class _FixedServerConfig extends ServerConfig {
-  @override
-  Future<String?> build() async => 'https://anchor.example.com';
-}
-
-class _NoSelfSignedCert extends AllowSelfSignedCert {
-  @override
-  Future<bool> build() async => false;
-}
-
-class _NoCustomHeaders extends CustomHeaders {
-  @override
-  Future<List<CustomHeader>> build() async => const [];
-}
-
 ProviderContainer _container(
   _FakeAuthService service, {
   AppDatabase? database,
@@ -165,9 +149,9 @@ ProviderContainer _container(
     overrides: [
       if (database != null) appDatabaseProvider.overrideWithValue(database),
       authServiceProvider.overrideWithValue(service),
-      serverConfigProvider.overrideWith(_FixedServerConfig.new),
-      allowSelfSignedCertProvider.overrideWith(_NoSelfSignedCert.new),
-      customHeadersProvider.overrideWith(_NoCustomHeaders.new),
+      appBootstrapProvider.overrideWithValue(
+        const AppBootstrap(serverUrl: 'https://anchor.example.com'),
+      ),
     ],
   );
   addTearDown(container.dispose);

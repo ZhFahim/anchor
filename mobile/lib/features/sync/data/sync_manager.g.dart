@@ -43,7 +43,7 @@ final class SyncManagerProvider extends $NotifierProvider<SyncManager, bool> {
   }
 }
 
-String _$syncManagerHash() => r'cc6c9b01018be4f967dab979597aad8923db10f8';
+String _$syncManagerHash() => r'0e42e5d0d0f05c2917cc6872d4caa11f07ba6bf1';
 
 /// Runs syncs one at a time.
 

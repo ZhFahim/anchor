@@ -33,7 +33,7 @@ final class ServerConfigProvider
   ServerConfig create() => ServerConfig();
 }
 
-String _$serverConfigHash() => r'3105fddd460f89532136f1e6bc5bb65cb752e6df';
+String _$serverConfigHash() => r'd61f5a7d42f7afe256805beac71665e765d2c764';
 
 abstract class _$ServerConfig extends $AsyncNotifier<String?> {
   FutureOr<String?> build();
@@ -119,7 +119,7 @@ final class AllowSelfSignedCertProvider
 }
 
 String _$allowSelfSignedCertHash() =>
-    r'e4e50e0b0f52511fec19be9a829aa94249abce7d';
+    r'779f00bfab7f1a5d7d9233e846a3c9e4b6112bc0';
 
 abstract class _$AllowSelfSignedCert extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
@@ -163,7 +163,7 @@ final class CustomHeadersProvider
   CustomHeaders create() => CustomHeaders();
 }
 
-String _$customHeadersHash() => r'8393a38b86d6fb1f9e104dc2676815e6a544fbea';
+String _$customHeadersHash() => r'31ec17a29ce9654154cb48a0e17d14c3cff3ee5e';
 
 abstract class _$CustomHeaders extends $AsyncNotifier<List<CustomHeader>> {
   FutureOr<List<CustomHeader>> build();

@@ -1,13 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:anchor/app/app_bootstrap.dart';
 import 'package:anchor/core/logging/app_logger.dart';
 import 'package:anchor/core/logging/logging_interceptor.dart';
 import 'package:anchor/core/network/custom_headers.dart';
 import 'package:anchor/core/network/dio_provider.dart';
+import 'package:anchor/core/session/session_expired_provider.dart';
 import 'package:anchor/core/storage/preferences_repository.dart';
 import 'package:anchor/core/storage/storage_keys.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +31,47 @@ class _FakeServer implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _RealHttp extends HttpOverrides {}
+
+/// A proxy that answers 401 without `X-Proxy-Key`, in front of a server whose
+/// access token has expired.
+Future<HttpServer> _proxiedServer(List<String> seen) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    await request.drain<void>();
+    final isAllowed = request.headers.value('X-Proxy-Key') == 'key-1';
+    seen.add(
+      '${request.method} ${request.uri.path} '
+      '${isAllowed ? 'with' : 'without'} the header',
+    );
+    final response = request.response;
+    if (!isAllowed) {
+      response
+        ..statusCode = HttpStatus.unauthorized
+        ..headers.contentType = ContentType.html
+        ..write('<h1>401 Unauthorized</h1>');
+    } else if (request.uri.path == '/api/auth/refresh') {
+      response
+        ..headers.contentType = ContentType.json
+        ..write(
+          jsonEncode({
+            'access_token': 'new-access',
+            'refresh_token': 'new-refresh',
+          }),
+        );
+    } else {
+      final isFresh =
+          request.headers.value('Authorization') == 'Bearer new-access';
+      response
+        ..statusCode = isFresh ? HttpStatus.ok : HttpStatus.unauthorized
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({'message': isFresh ? 'ok' : 'Unauthorized'}));
+    }
+    await response.close();
+  });
+  return server;
 }
 
 void main() {
@@ -150,6 +195,43 @@ void main() {
     expect(dio.options.headers.containsKey('bad name'), isFalse);
     expect(dio.options.headers.containsKey('Authorization'), isFalse);
     expect(dio.options.headers['Content-Type'], 'application/json');
+  });
+
+  test('the first request after launch and its refresh carry the saved '
+      'headers', () async {
+    final seen = <String>[];
+    final server = await _proxiedServer(seen);
+    addTearDown(() => server.close(force: true));
+    FlutterSecureStorage.setMockInitialValues({
+      StorageKeys.accessToken: 'old-access',
+      StorageKeys.refreshToken: 'old-refresh',
+    });
+    final container = ProviderContainer(
+      overrides: [
+        appBootstrapProvider.overrideWithValue(
+          AppBootstrap(
+            serverUrl: 'http://127.0.0.1:${server.port}',
+            customHeaders: const [
+              CustomHeader(name: 'X-Proxy-Key', value: 'key-1'),
+            ],
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final response = await HttpOverrides.runWithHttpOverrides(
+      () => container.read(dioProvider).get<Object?>('/api/health'),
+      _RealHttp(),
+    );
+
+    expect(response.statusCode, 200);
+    expect(seen, [
+      'GET /api/health with the header',
+      'POST /api/auth/refresh with the header',
+      'GET /api/health with the header',
+    ]);
+    expect(container.read(sessionExpiredProvider), isFalse);
   });
 
   group('storage', () {

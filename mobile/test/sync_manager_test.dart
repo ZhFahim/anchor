@@ -1,9 +1,8 @@
 import 'dart:async';
 
+import 'package:anchor/app/app_bootstrap.dart';
 import 'package:anchor/core/database/app_database.dart';
 import 'package:anchor/core/network/connectivity_provider.dart';
-import 'package:anchor/core/network/custom_headers.dart';
-import 'package:anchor/core/network/server_config_provider.dart';
 import 'package:anchor/core/session/active_user_id_provider.dart';
 import 'package:anchor/core/session/session_expired_provider.dart';
 import 'package:anchor/features/sync/data/sync_compatibility.dart';
@@ -42,21 +41,6 @@ class QuietSyncEvents extends SyncEvents {
   void disconnect() {}
 }
 
-class FixedServerConfig extends ServerConfig {
-  @override
-  Future<String?> build() async => 'https://anchor.example.com';
-}
-
-class NoSelfSignedCert extends AllowSelfSignedCert {
-  @override
-  Future<bool> build() async => false;
-}
-
-class NoCustomHeaders extends CustomHeaders {
-  @override
-  Future<List<CustomHeader>> build() async => const [];
-}
-
 class SignedIn extends ActiveUserId {
   @override
   String? build() => 'user-1';
@@ -89,9 +73,9 @@ void main() {
       overrides: [
         syncServiceProvider.overrideWithValue(service),
         syncEventsProvider.overrideWithValue(QuietSyncEvents()),
-        serverConfigProvider.overrideWith(FixedServerConfig.new),
-        allowSelfSignedCertProvider.overrideWith(NoSelfSignedCert.new),
-        customHeadersProvider.overrideWith(NoCustomHeaders.new),
+        appBootstrapProvider.overrideWithValue(
+          const AppBootstrap(serverUrl: 'https://anchor.example.com'),
+        ),
         syncCompatibilityProvider.overrideWith((ref) async => compatibility),
         connectivityStreamProvider.overrideWith(
           (ref) => const Stream<List<ConnectivityResult>>.empty(),

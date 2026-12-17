@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/logging/app_logger.dart';
 import '../core/logging/log_tags.dart';
+import '../core/network/custom_headers.dart';
 import '../core/storage/clear_storage_on_new_install.dart';
 import '../core/storage/preferences_repository.dart';
 import '../core/storage/storage_keys.dart';
@@ -113,6 +114,16 @@ Future<AppBootstrap> initializeApp({
   final notificationRoute = await _notificationLaunchRoute();
 
   final serverUrl = await storage.read(key: StorageKeys.serverUrl);
+  final allowSelfSignedCert = await _readSetting(
+    preferences.getAllowSelfSignedCert,
+    fallback: false,
+    name: 'the self-signed setting',
+  );
+  final customHeaders = await _readSetting(
+    preferences.getCustomHeaders,
+    fallback: const <CustomHeader>[],
+    name: 'the custom headers',
+  );
   final accessToken = await storage.read(key: StorageKeys.accessToken);
   final String initialRoute;
   if (serverUrl == null || serverUrl.isEmpty) {
@@ -132,7 +143,27 @@ Future<AppBootstrap> initializeApp({
     openArchivedTags: await preferences.getOpenArchivedTags(),
     userId: userId,
     initialRoute: initialRoute,
+    serverUrl: serverUrl,
+    allowSelfSignedCert: allowSelfSignedCert,
+    customHeaders: customHeaders,
   );
+}
+
+Future<T> _readSetting<T>(
+  Future<T> Function() read, {
+  required T fallback,
+  required String name,
+}) async {
+  try {
+    return await read();
+  } catch (error) {
+    AppLogger.instance.warn(
+      LogTags.settings,
+      'Reading $name failed',
+      error: error,
+    );
+    return fallback;
+  }
 }
 
 Future<String?> _notificationLaunchRoute() async {
