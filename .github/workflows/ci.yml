@@ -127,11 +127,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.1
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Install dependencies
         run: flutter pub get
@@ -169,10 +165,3 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/docker-build.yml
-    with:
-      push: false
-      tags: |
-        type=ref,event=branch
-        type=ref,event=pr
-        type=sha,prefix=
-        type=raw,value=latest,enable={{is_default_branch}}

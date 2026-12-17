@@ -135,7 +135,7 @@ volumes:
   anchor_data:
 ```
 
-> **Warning:** The `next` image is built from the `next` branch and may contain incomplete features or breaking changes. Do not use it in production. Back up your data before switching.
+> **Warning:** The `next` image is the newest release, including pre-releases, and may contain incomplete features or breaking changes. Do not use it in production. Back up your data before switching.
 
 ### Option 2: Building from Source
 

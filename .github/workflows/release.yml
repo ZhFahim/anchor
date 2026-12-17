@@ -1,28 +1,42 @@
 name: Release
 
+# Builds and publishes the images and APKs of a version tag, then drafts its GitHub release.
 on:
   push:
     tags:
       - 'v*'
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check that the tag matches the app versions
+        id: check
+        run: |
+          VERSION=$(sh .github/release/check-version.sh "$GITHUB_REF_NAME")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
   docker:
+    needs: version
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/docker-build.yml
     with:
-      push: true
-      tags: |
-        type=semver,pattern={{version}}
-        type=semver,pattern={{major}}.{{minor}}
-        type=semver,pattern={{major}},enable=${{ !contains(github.ref, '-') }}
-        type=raw,value=latest,enable=${{ !contains(github.ref, '-') }}
-        type=raw,value=next,enable=${{ contains(github.ref, '-') }}
+      tag: ${{ needs.version.outputs.version }}
 
   build-android:
+    needs: version
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
@@ -37,10 +51,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Get dependencies
         run: flutter pub get
@@ -65,12 +76,14 @@ jobs:
         run: flutter build apk --release --split-per-abi
 
       - name: Rename APKs
+        working-directory: mobile/build/app/outputs/flutter-apk
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
-          mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/anchor-${VERSION}.apk
-          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/anchor-${VERSION}-armeabi-v7a.apk
-          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/anchor-${VERSION}-arm64-v8a.apk
-          mv build/app/outputs/flutter-apk/app-x86_64-release.apk build/app/outputs/flutter-apk/anchor-${VERSION}-x86_64.apk
+          mv app-release.apk "anchor-$VERSION.apk"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            mv "app-$abi-release.apk" "anchor-$VERSION-$abi.apk"
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -78,9 +91,67 @@ jobs:
           name: android-apk
           path: mobile/build/app/outputs/flutter-apk/anchor-*.apk
 
-  create-release:
+  # Points the moving image tags at this version.
+  #   latest, 1, 1.2  the newest stable release
+  #   next            the newest release, pre-releases included
+  image-tags:
+    needs: [version, docker, build-android]
     runs-on: ubuntu-latest
-    needs: [docker, build-android]
+    timeout-minutes: 5
+    concurrency: image-tags
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Update image tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          # Prints the newest of the versions on stdin. "~" sorts 1.2.3-rc.1 before 1.2.3.
+          newest() { tr - '~' | sort -V | tail -n 1 | tr '~' -; }
+
+          PUBLISHED=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 \
+            --json tagName --jq '.[].tagName | ltrimstr("v")')
+          ALL=$(printf '%s\n' "$PUBLISHED" "$VERSION")
+          STABLE=$(grep -v - <<< "$ALL" || true)
+
+          TAGS=()
+          if [ "$VERSION" = "$(newest <<< "$ALL")" ]; then
+            TAGS+=(next)
+          fi
+          if [[ "$VERSION" != *-* ]]; then
+            TAGS+=("${VERSION%.*}")
+            if [ "$VERSION" = "$(newest <<< "$STABLE")" ]; then
+              TAGS+=("${VERSION%%.*}" latest)
+            fi
+          fi
+
+          if [ "${#TAGS[@]}" = 0 ]; then
+            echo "A newer release is already published."
+            exit 0
+          fi
+          docker buildx imagetools create "${TAGS[@]/#/--tag=$IMAGE:}" "$IMAGE:$VERSION"
+          echo "$VERSION is now: ${TAGS[*]}" >> "$GITHUB_STEP_SUMMARY"
+
+  draft-release:
+    needs: image-tags
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -93,24 +164,17 @@ jobs:
           name: android-apk
           path: artifacts
 
-      - name: Generate Release Notes
-        id: release_notes
-        uses: mikepenz/release-changelog-builder-action@v6
-        with:
-          mode: "COMMIT"
-          configuration: ".github/release-config.json"
-          outputFile: release-notes.md
-          ignorePreReleases: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Write release notes
+        run: node .github/release/notes.mjs "$TAG" > release-notes.md
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          draft: true
-          body_path: release-notes.md
-          prerelease: ${{ contains(github.ref, '-') }}
-          files: |
-            artifacts/anchor-*.apk
+      - name: Draft GitHub release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A rerun keeps the notes already written
+            gh release upload "$TAG" artifacts/anchor-*.apk --clobber
+          else
+            gh release create "$TAG" artifacts/anchor-*.apk --draft --verify-tag \
+              --title "$TAG" --notes-file release-notes.md --prerelease="$PRERELEASE"
+          fi

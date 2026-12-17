@@ -3,13 +3,9 @@ name: Docker Build
 on:
   workflow_call:
     inputs:
-      push:
-        description: Whether to push the image to the registry
-        required: true
-        type: boolean
-      tags:
-        description: Docker metadata tags configuration
-        required: true
+      tag:
+        description: Publishes the image under this tag. Leave empty to only build and test it.
+        required: false
         type: string
 
 env:
@@ -42,7 +38,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to Container Registry
-        if: inputs.push
+        if: inputs.tag
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -54,7 +50,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: ${{ inputs.tags }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=ref,event=branch
+            type=ref,event=pr
 
       - name: Build image
         uses: docker/build-push-action@v7
@@ -73,12 +72,12 @@ jobs:
         run: sh docker/test-image.sh anchor:test ghcr.io/zhfahim/anchor:latest
 
       - name: Set image name
-        if: inputs.push
+        if: inputs.tag
         run: echo "IMAGE=$REGISTRY/${IMAGE_NAME,,}" >> "$GITHUB_ENV"
 
       - name: Push image by digest
         id: build
-        if: inputs.push
+        if: inputs.tag
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -87,7 +86,7 @@ jobs:
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Save digest
-        if: inputs.push
+        if: inputs.tag
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
@@ -95,7 +94,7 @@ jobs:
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
 
       - name: Upload digest
-        if: inputs.push
+        if: inputs.tag
         uses: actions/upload-artifact@v7
         with:
           name: digest-${{ matrix.arch }}
@@ -104,7 +103,7 @@ jobs:
           retention-days: 1
 
   merge:
-    if: inputs.push
+    if: inputs.tag
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -129,16 +128,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags)
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: ${{ inputs.tags }}
-
       - name: Create multi-platform image
         working-directory: ${{ runner.temp }}/digests
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           IMAGE="$REGISTRY/${IMAGE_NAME,,}"
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools create -t "$IMAGE:$TAG" $(printf "$IMAGE@sha256:%s " *)
