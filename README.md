@@ -4,11 +4,13 @@
 
 # Anchor
 
-**An offline first, self hostable note taking application**
+**An offline-first, self-hostable note-taking application**
+
+[Features](#features) · [Install](#self-hosting-with-docker) · [Mobile App](#mobile-app) · [Contributing](#contributing)
 
 [![Version](https://img.shields.io/github/v/release/zhfahim/anchor?label=version&style=for-the-badge)](https://github.com/zhfahim/anchor/releases)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=for-the-badge)](LICENSE)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg?style=for-the-badge&logo=docker)](https://github.com/zhfahim/anchor)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg?style=for-the-badge&logo=docker)](https://github.com/zhfahim/anchor/pkgs/container/anchor)
 [![Discord](https://img.shields.io/discord/1487830114795257906?label=Discord&style=for-the-badge)](https://discord.gg/sAfqjy8EYK)
 
 <a href="https://trendshift.io/repositories/18646" target="_blank"><img src="https://trendshift.io/api/badge/repositories/18646" alt="ZhFahim%2Fanchor | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
@@ -21,46 +23,40 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
 
 </div>
 
-## Features
-
-- **Rich Text Editor** - Create and edit notes with powerful formatting (bold, italic, underline, highlights, headings, lists, checkboxes), or type / to pick a format
-- **Offline First** - All edits work offline with local database
-- **Note Sharing** - Share notes with other users (viewer or editor)
-- **Note History** - Read earlier versions of a note and put one back
-- **Tags System** - Organize notes with custom tags and colors
-- **Attachments** - Attach images and audio to notes
-- **Note Backgrounds** - Customize notes with solid colors and patterns
-- **Pin Notes** - Pin important notes for quick access
-- **Archive Notes** - Archive notes for later reference
-- **Reminders** - Set a time on any note and get a notification on your phone, once or repeating
-- **Search** - Search notes locally by title or content, archived notes included
-- **Share to Anchor** - Save text, links and pictures from other apps on your phone
-- **Trash** - Soft delete notes with recovery period
-- **Automatic Sync** - Sync changes across devices when online
-- **Import & Export** - Back up your full library, move notes in and out as plain Markdown, or bring them over from Google Keep
-- **Home Screen Widget** - Quick access to your notes from the Android home screen
-- **Admin Panel** - User management, registration control, and system statistics
-- **OIDC Authentication** - Sign in with OpenID Connect providers (Pocket ID, Authelia, Keycloak, etc.)
-- **Two-Factor Authentication** - Protect accounts with an authenticator app, and let admins require it
-- **AI Apps (MCP)** - Let an AI app such as Claude read and edit your notes, with read-only access if you prefer
-
 ## Screenshots
-
-### Web App
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/zhfahim/anchor/main/.github/assets/screenshot-web-light.png" alt="Web Light Mode" width="45%">
   <img src="https://raw.githubusercontent.com/zhfahim/anchor/main/.github/assets/screenshot-web-dark.png" alt="Web Dark Mode" width="45%">
 </div>
 
-### Mobile App
-
 <div align="center">
   <img src="https://raw.githubusercontent.com/zhfahim/anchor/main/.github/assets/screenshot-mobile-light.png" alt="Mobile Light Mode" width="45%">
   <img src="https://raw.githubusercontent.com/zhfahim/anchor/main/.github/assets/screenshot-mobile-dark.png" alt="Mobile Dark Mode" width="45%">
 </div>
 
-## Self Hosting With Docker
+## Features
+
+- **Offline First** - Read and edit your notes without a connection, and sync across devices when you are back online
+- **Rich Text Editor** - Format notes with headings, lists, checklists, highlights, links and code, or type / to pick a format
+- **Organization** - Organize notes with tags, colors and backgrounds, pin the important ones and archive the rest
+- **Search** - Find notes by title, content or tag, archived notes included
+- **Attachments** - Add images and audio to your notes
+- **Reminders** - Get a notification on your phone at a set time, once or repeating
+- **Note Sharing** - Share notes with other people on your server, as viewers or editors
+- **Note History** - Read earlier versions of a note and restore any of them
+- **Home Screen Widgets** - See your notes and reminders and check off items on iPhone and Android
+- **Share to Anchor** - Save text, links and pictures from other apps on your phone
+- **Import and Export** - Back up your full library, import and export Markdown, or bring notes over from Google Keep
+- **AI Apps (MCP)** - Let an AI app read or edit your notes, off by default
+- **Two-Factor Authentication** - Protect accounts with an authenticator app, and require it for admins or everyone
+- **OIDC Authentication** - Sign in with providers such as Pocket ID, Authelia and Keycloak
+- **Admin Panel** - Manage users, registration and sign-in settings
+- **Languages** - Use Anchor in your language, with [translations](#translations) from the community
+
+## Self-Hosting With Docker
+
+The image runs on `linux/amd64` and `linux/arm64`.
 
 ### Option 1: Using Pre-built Image (Recommended)
 
@@ -81,61 +77,14 @@ Anchor focuses on speed, privacy, simplicity, and reliability across mobile and 
      anchor_data:
    ```
 
-2. **(Optional) Configure environment:**
-   Add environment variables to the `environment` section. Most users can skip this step - defaults work out of the box.
-
-   Available options:
-   | Variable | Required | Default | Description |
-   |----------|----------|---------|-------------|
-   | `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served. OIDC and [AI apps](#ai-apps-mcp) need the address people really open |
-   | `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
-   | `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
-   | `DATA_DIR` | No | `/data` | Data directory inside the container. See [Data storage](#data-storage) |
-   | `CORS_ORIGINS` | No | (allow all) | Comma-separated allowlist of CORS origins |
-   | `PG_HOST` | No | (empty) | External Postgres host (leave empty for embedded) |
-   | `PG_PORT` | No | `5432` | Postgres port |
-   | `PG_USER` | No | `anchor` | Postgres username |
-   | `PG_PASSWORD` | No | `password` | Postgres password |
-   | `PG_DATABASE` | No | `anchor` | Database name |
-   | `USER_SIGNUP` | No | (not set) | Sign up mode: `disabled`, `enabled`, or `review`. If not set, admins can control it via the admin panel |
-   | `MCP_ENABLED` | No | (not set) | Let AI apps connect: `true` or `false`. If not set, admins can control it via the admin panel. See [AI apps (MCP)](#ai-apps-mcp) |
-   | `OIDC_ENABLED` | No | (not set) | Enable OIDC authentication |
-   | `OIDC_PROVIDER_NAME` | No | `"OIDC Provider"` | Display name for the login button |
-   | `OIDC_ISSUER_URL` | When OIDC enabled | (not set) | Base URL of your OIDC provider |
-   | `OIDC_CLIENT_ID` | When OIDC enabled | (not set) | OIDC client ID |
-   | `OIDC_CLIENT_SECRET` | No | (not set) | OIDC client secret. Omit for public client (PKCE) |
-   | `DISABLE_INTERNAL_AUTH` | No | `false` | Hide local login form when OIDC is enabled (OIDC-only mode) |
-   | `OIDC_SYNC_SIGN_OUT` | No | `false` | Sign out of Anchor and the OIDC provider together (see [Signing out with the provider](#signing-out-with-the-provider)) |
-
-3. **Start the container:**
+2. **Start the container:**
 
    ```bash
    docker compose up -d
    ```
 
-4. **Access the app:**
-   Open http://localhost:3000
-
-### Pre-release (Beta) Image
-
-To test upcoming features before they are officially released, use the `next` tag:
-
-```yaml
-services:
-  anchor:
-    image: ghcr.io/zhfahim/anchor:next
-    container_name: anchor
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    volumes:
-      - anchor_data:/data
-
-volumes:
-  anchor_data:
-```
-
-> **Warning:** The `next` image is the newest release, including pre-releases, and may contain incomplete features or breaking changes. Do not use it in production. Back up your data before switching.
+3. **Open the app:**
+   Open http://localhost:3000 and create your account. The first account becomes the admin.
 
 ### Option 2: Building from Source
 
@@ -155,6 +104,49 @@ If you want to build from source or customize the image:
    ```
 
    The `docker-compose.yml` file will build the image from source automatically.
+
+### Pre-release (Beta) Image
+
+To test upcoming features before they are released, use the `next` tag in place of `latest`:
+
+```yaml
+image: ghcr.io/zhfahim/anchor:next
+```
+
+> **Warning:** The `next` image is the newest release, including pre-releases, and may contain incomplete features or breaking changes. Do not use it in production. Back up your data before switching.
+
+### Configuration
+
+Anchor works without any configuration. To change a setting, add its variable to the `environment` section of your `docker-compose.yml`:
+
+```yaml
+services:
+  anchor:
+    environment:
+      - APP_URL=https://notes.example.com
+```
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `APP_URL` | No | `http://localhost:3000` | Base URL where Anchor is served. OIDC and [AI apps](#ai-apps-mcp) need the address people really open |
+| `JWT_SECRET` | No | (auto-generated) | Auth token secret. Min 16 characters when set |
+| `TOTP_ENCRYPTION_KEY` | No | (not set) | Turns on two-factor sign-in. Generate it with `openssl rand -base64 32`. See [Two-factor sign-in](#two-factor-sign-in) |
+| `DATA_DIR` | No | `/data` | Data directory inside the container. See [Data storage](#data-storage) |
+| `CORS_ORIGINS` | No | (allow all) | Comma-separated allowlist of CORS origins |
+| `PG_HOST` | No | (empty) | External Postgres host (leave empty for embedded) |
+| `PG_PORT` | No | `5432` | Postgres port |
+| `PG_USER` | No | `anchor` | Postgres username |
+| `PG_PASSWORD` | No | `password` | Postgres password |
+| `PG_DATABASE` | No | `anchor` | Database name |
+| `USER_SIGNUP` | No | (not set) | Sign up mode: `disabled`, `enabled`, or `review`. If not set, admins can control it via the admin panel |
+| `MCP_ENABLED` | No | (not set) | Let AI apps connect: `true` or `false`. If not set, admins can control it via the admin panel. See [AI apps (MCP)](#ai-apps-mcp) |
+| `OIDC_ENABLED` | No | (not set) | Enable OIDC authentication |
+| `OIDC_PROVIDER_NAME` | No | `OIDC Provider` | Name shown on the sign-in button |
+| `OIDC_ISSUER_URL` | When OIDC enabled | (not set) | Base URL of your OIDC provider |
+| `OIDC_CLIENT_ID` | When OIDC enabled | (not set) | OIDC client ID |
+| `OIDC_CLIENT_SECRET` | No | (not set) | OIDC client secret. Omit for public client (PKCE) |
+| `DISABLE_INTERNAL_AUTH` | No | `false` | Hide the password sign-in form when OIDC is enabled (OIDC-only mode) |
+| `OIDC_SYNC_SIGN_OUT` | No | `false` | Sign out of Anchor and the OIDC provider together (see [Signing out with the provider](#signing-out-with-the-provider)) |
 
 ### Data Storage
 
@@ -202,7 +194,7 @@ The mobile app works with your Anchor server. Set up the server first, then sign
 
 <a href="https://play.google.com/store/apps/details?id=com.zhfahim.anchor"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 <a href="https://github.com/zhfahim/anchor/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22:%22com%2Ezhfahim%2Eanchor%22,%22url%22:%22https://github%2Ecom/ZhFahim/anchor%22,%22author%22:%22ZhFahim%22,%22name%22:%22Anchor%20Notes%22,%22additionalSettings%22:%22%7B%5C%22about%5C%22:%5C%22Offline%20first,%20self%20hostable%20note%20taking%20application%2E%5C%22%7D%22%7D"><img src="/.github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22:%22com%2Ezhfahim%2Eanchor%22,%22url%22:%22https://github%2Ecom/ZhFahim/anchor%22,%22author%22:%22ZhFahim%22,%22name%22:%22Anchor%20Notes%22,%22additionalSettings%22:%22%7B%5C%22about%5C%22:%5C%22Offline%20first,%20self%20hostable%20note%20taking%20application%2E%5C%22%7D%22%7D"><img src="https://raw.githubusercontent.com/zhfahim/anchor/main/.github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
 
 Each GitHub release has these APK files:
 
@@ -211,47 +203,44 @@ Each GitHub release has these APK files:
 
 ### iPhone and iPad
 
-<a href="https://apps.apple.com/app/id6829012070"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="80"></a>
+<a href="https://apps.apple.com/app/id6829012070"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="162"></a>
 
 ## OIDC Authentication
 
-Anchor supports OpenID Connect (OIDC) authentication for simplified credential management and streamlined multi-user deployments.
+Anchor can sign people in through an OpenID Connect (OIDC) provider such as Pocket ID, Authelia, Authentik or Keycloak.
 
-### Features
+- Set it up with environment variables or in the admin panel
+- OIDC-only mode turns off password sign-in
+- Public and confidential clients both work
+- Accounts are created on first sign-in, unless sign-up is disabled
+- Existing accounts are linked by email when the provider marks the email as verified (`email_verified`)
+- Sign-out can be synced with the provider, in both directions
 
-- Support for standard OIDC providers (Pocket ID, Authelia, Authentik, Keycloak, etc.)
-- Configuration via environment variables or admin settings UI
-- OIDC only mode: disable local username/password login
-- Support for public and confidential OIDC clients
-- Auto create users on first login (if user signup is not disabled)
-- Auto link existing users by email, when the provider marks the email as verified (`email_verified`)
-- Optional sign-out sync with the provider, in both directions
+### Setup
 
-### Configuration
+#### Web Callback URL
 
-#### Mobile app
+Add this redirect URI in your OIDC provider for web sign-in:
 
-Add this redirect URI in your OIDC provider:
+```
+{APP_URL}/api/auth/oidc/callback
+```
+
+For example, if Anchor is at `https://notes.example.com`:
+
+```
+https://notes.example.com/api/auth/oidc/callback
+```
+
+#### Mobile Redirect URI
+
+Add this redirect URI for the mobile app:
 
 ```
 anchor://oidc/callback
 ```
 
 Both public and confidential clients work. If your provider requires a client secret, set it on the server. The phone sends its sign-in code to the server, which redeems it, so the secret never leaves the server.
-
-#### Required Callback URL (Web)
-
-When configuring your OIDC provider for web login, add this callback/redirect URL:
-
-```
-{APP_URL}/api/auth/oidc/callback
-```
-
-For example, if your Anchor instance is at `https://notes.example.com`, the callback URL would be:
-
-```
-https://notes.example.com/api/auth/oidc/callback
-```
 
 #### Environment Variables
 
@@ -272,11 +261,11 @@ services:
       - APP_URL=https://notes.example.com
 ```
 
-#### Admin UI Configuration
+#### Admin Panel
 
-Alternatively, configure OIDC in the admin panel (Admin → Sign-in → Single sign-on) when the three env vars are not all set.
+You can also set up OIDC in the admin panel (Admin → Sign-in → Single sign-on). When `OIDC_ENABLED`, `OIDC_ISSUER_URL` and `OIDC_CLIENT_ID` are all set, the environment variables are used instead.
 
-### Signing out with the provider
+### Signing Out With the Provider
 
 Off by default. Turn it on with the *Sign out with* switch in the admin panel (Admin → Sign-in → Single sign-on), or with `OIDC_SYNC_SIGN_OUT=true` when OIDC is set up with environment variables. Then:
 
@@ -305,7 +294,7 @@ On an iPhone, signing out shows the same system prompt as signing in, because th
 
 ### Troubleshooting
 
-#### Private CA certificates
+#### Private CA Certificates
 
 If your provider's certificate is issued by a private CA, add the CA to both the server and the phone. For the server, mount the certificate and point `NODE_EXTRA_CA_CERTS` at it, then recreate the container:
 
@@ -321,7 +310,7 @@ services:
 - **Android**: install the CA under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
 - **iOS**: install the profile via *Settings → General → VPN & Device Management*, then enable trust for it in *Settings → General → About → Certificate Trust Settings*.
 
-#### Mobile sign-in over `http://`
+#### Mobile Sign-In Over `http://`
 
 `http://` providers work in the mobile app. The phone opens the sign-in page at the address the provider lists in its discovery document, so that address must be reachable from the phone, not just from the server. The issuer URL must match the provider's own issuer value exactly.
 
@@ -329,11 +318,11 @@ services:
 
 Google does not accept custom-scheme redirect URIs. Create a *Web application* OAuth client in Google Cloud Console with `{APP_URL}/api/auth/oidc/callback` as the redirect URI, and sign in through the Anchor web app or the installed PWA.
 
-#### Multi-factor authentication
+#### Multi-Factor Authentication
 
 Set up MFA in your provider (TOTP, WebAuthn, push) and it applies to every sign-in through it. Accounts that also turned on Anchor's own [two-factor sign-in](#two-factor-sign-in) enter their code after the provider sign-in too.
 
-## Two-factor sign-in
+## Two-Factor Sign-In
 
 People who sign in with a password can turn on two-factor authentication in Settings with an authenticator app. Admins can require it for admins or for everyone (Admin → Sign-in → Two-factor).
 
@@ -342,7 +331,7 @@ People who sign in with a password can turn on two-factor authentication in Sett
 - API tokens don't ask for a code and keep working after a password change. Regenerate the token in Settings if it may have leaked.
 - Accounts that only sign in through OIDC rely on the provider's own two-factor.
 
-### If the key is lost or changed
+### If the Key Is Lost or Changed
 
 People with two-factor on can't sign in until the key is back. An admin can reset two-factor for them (Admin → People). If the admin can't sign in either, turn it off for that account in the database:
 
@@ -353,7 +342,7 @@ UPDATE "User" SET "totpSecretEnc" = NULL, "totpPendingSecretEnc" = NULL, "totpEn
 DELETE FROM "RecoveryCode" WHERE "userId" = (SELECT id FROM "User" WHERE email = 'admin@example.com');
 ```
 
-## AI apps (MCP)
+## AI Apps (MCP)
 
 Anchor has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI app such as Claude can search, read and edit your notes when you ask it to. It is off until an admin turns it on (Admin → Sign-in → AI apps) or `MCP_ENABLED=true` is set.
 
@@ -378,7 +367,7 @@ Good to know:
 
 ## Backup and Restore
 
-Log into your Anchor deployment, go to **Settings**, scroll to **Import and export**, click **Export** and choose **Anchor backup (.zip)**.
+Sign in to Anchor, go to **Settings**, scroll to **Import and export**, click **Export** and choose **Anchor backup (.zip)**.
 
 The resulting `anchor-export-YYYY-MM-DD.zip` contains:
 
@@ -397,7 +386,7 @@ docker cp anchor:/data/uploads ./uploads
 docker cp anchor:/data/.jwt_secret .
 ```
 
-To restore, start a new installation and run:
+To restore, start a new installation of the same Anchor version and run:
 
 ```bash
 docker exec -i anchor pg_restore -U anchor -d anchor --clean --if-exists < anchor.dump
@@ -408,11 +397,11 @@ docker compose restart
 
 If you use an external Postgres, back up that database instead. Keep `TOTP_ENCRYPTION_KEY` with your backup if you set one.
 
-## Troubleshooting & Collecting Logs
+## Collecting Logs
 
-Anchor never collects any data. When you need to report a bug, you can collect logs yourself and share them with the maintainer.
+Anchor never collects any data. To report a bug, collect the logs yourself and attach them to your report.
 
-**Mobile app**
+### From the Mobile App
 
 1. Reproduce the issue.
 2. Open Settings → Logs.
@@ -422,15 +411,23 @@ Anchor never collects any data. When you need to report a bug, you can collect l
 
 Logs are stored locally on the device only (rolling, ~2 MB max).
 
+### From the Server
+
+Run this right after the problem happens:
+
+```bash
+docker logs anchor --tail 200
+```
+
+Read the output before you share it and remove anything private.
+
 ## Roadmap
 
-Future planned features:
-
-- Real-time collaboration
+Real-time collaboration is planned. To suggest a feature or vote for one, see the [issues](https://github.com/zhfahim/anchor/issues).
 
 ## Tech Stack
 
-- **Backend**: Nest.js, PostgreSQL, Prisma
+- **Backend**: NestJS, PostgreSQL, Prisma
 - **Mobile**: Flutter (Android and iOS)
 - **Web**: Next.js, TypeScript
 
@@ -445,6 +442,8 @@ Anchor can be translated into your language. [TRANSLATIONS.md](TRANSLATIONS.md) 
 ## Community
 
 Questions? Join us on [Discord](https://discord.gg/sAfqjy8EYK). Found a bug or have an idea? [Open an issue](https://github.com/zhfahim/anchor/issues/new/choose).
+
+Found a security problem? Please report it privately, as the [security policy](.github/SECURITY.md) explains.
 
 ## Support
 
