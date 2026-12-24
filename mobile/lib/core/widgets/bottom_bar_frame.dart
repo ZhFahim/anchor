@@ -4,6 +4,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../theme/context_extensions.dart';
+import '../theme/tokens/anchor_tokens.dart';
+
 class BottomBarFrame extends SingleChildRenderObjectWidget {
   const BottomBarFrame({
     super.key,
@@ -72,6 +75,37 @@ class BottomBarFrame extends SingleChildRenderObjectWidget {
       ..bottom = bottom
       ..isShown = isShown
       ..onHeightChanged = onHeightChanged;
+  }
+}
+
+/// A page's bottom bar in a [Stack], 16 in from the safe sides.
+class PositionedBottomBar extends StatelessWidget {
+  const PositionedBottomBar({
+    super.key,
+    required this.bottom,
+    this.onHeightChanged,
+    required this.child,
+  });
+
+  final double bottom;
+
+  final ValueChanged<double>? onHeightChanged;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sides = context.safeSides;
+    return Positioned(
+      left: AnchorTokens.space16 + sides.left,
+      right: AnchorTokens.space16 + sides.right,
+      bottom: bottom,
+      child: BottomBarFrame(
+        bottom: bottom,
+        onHeightChanged: onHeightChanged,
+        child: child,
+      ),
+    );
   }
 }
 

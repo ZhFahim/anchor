@@ -8,7 +8,11 @@ import 'package:material_ui/material_ui.dart';
 final _english = lookupAppLocalizations(const Locale('en'));
 
 void main() {
-  Future<int> pullDown(WidgetTester tester, {required bool isSynced}) async {
+  Future<int> pullDown(
+    WidgetTester tester, {
+    required bool isSynced,
+    bool isOnline = true,
+  }) async {
     var syncs = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -21,7 +25,7 @@ void main() {
             parent: AlwaysScrollableScrollPhysics(),
           ),
           refreshSliver: PullToRefresh(
-            isOnline: () => true,
+            isOnline: () => isOnline,
             onSync: () async {
               syncs++;
               return isSynced;
@@ -62,6 +66,22 @@ void main() {
     await pullDown(tester, isSynced: false);
     expect(await shows(tester, _english.pullFailed), isTrue);
     expect(find.text(_english.pullUpToDate), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  // iPhone Duo closed: the status bar takes an 84 wide column on the right.
+  testWidgets('the message stays clear of a side inset', (tester) async {
+    tester.view
+      ..physicalSize = const Size(466 * 3, 678 * 3)
+      ..devicePixelRatio = 3
+      ..padding = const FakeViewPadding(right: 84 * 3, bottom: 34 * 3);
+    addTearDown(tester.view.reset);
+    await pullDown(tester, isSynced: true, isOnline: false);
+    expect(await shows(tester, _english.pullOffline), isTrue);
+
+    final message = tester.getRect(find.text(_english.pullOffline));
+    expect(message.left, greaterThanOrEqualTo(0));
+    expect(message.right, lessThanOrEqualTo(466 - 84));
     await tester.pump(const Duration(seconds: 3));
   });
 }

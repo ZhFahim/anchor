@@ -207,73 +207,68 @@ class _NoteRevisionScreenState extends ConsumerState<NoteRevisionScreen> {
               ),
             ),
           ),
-          Positioned(
-            left: 16,
-            right: 16,
+          PositionedBottomBar(
             bottom: context.safeBottom + 8,
-            child: BottomBarFrame(
-              bottom: context.safeBottom + 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  FrostedGlass(
-                    child: SizedBox(
-                      height: context.density.control,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            BarButton(
-                              icon: LucideIcons.chevronLeft,
-                              label: l10n.revisionNewer,
-                              onPressed: _index > 0 ? () => _step(-1) : null,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                FrostedGlass(
+                  child: SizedBox(
+                    height: context.density.control,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          BarButton(
+                            icon: LucideIcons.chevronLeft,
+                            label: l10n.revisionNewer,
+                            onPressed: _index > 0 ? () => _step(-1) : null,
+                          ),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 58, // off-scale: room for "12 of 12"
                             ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 58, // off-scale: room for "12 of 12"
-                              ),
-                              child: Text(
-                                l10n.revisionPosition(_index + 1, _count),
-                                maxLines: 1,
-                                softWrap: false,
-                                textAlign: TextAlign.center,
-                                style: AppTypography.footnote.tabular.copyWith(
-                                  color: colors.appMuted,
-                                ),
+                            child: Text(
+                              l10n.revisionPosition(_index + 1, _count),
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.footnote.tabular.copyWith(
+                                color: colors.appMuted,
                               ),
                             ),
-                            BarButton(
-                              icon: LucideIcons.chevronRight,
-                              label: l10n.revisionOlder,
-                              onPressed: _index < _count - 1
-                                  ? () => _step(1)
-                                  : null,
-                            ),
-                          ],
-                        ),
+                          ),
+                          BarButton(
+                            icon: LucideIcons.chevronRight,
+                            label: l10n.revisionOlder,
+                            onPressed: _index < _count - 1
+                                ? () => _step(1)
+                                : null,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  Flexible(
-                    child: AnimatedSwitcher(
-                      duration: context.motion(AnchorTokens.motionDurationFade),
-                      child: revision != null && _canRestore
-                          ? AppButton(
-                              key: const ValueKey('restore'),
-                              label: l10n.actionRestore,
-                              busyLabel: l10n.revisionRestoring,
-                              isBusy: _restoring,
-                              icon: LucideIcons.rotateCcw,
-                              isExpanded: false,
-                              hasShadow: true,
-                              onPressed: () => _restore(revision),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
+                ),
+                Flexible(
+                  child: AnimatedSwitcher(
+                    duration: context.motion(AnchorTokens.motionDurationFade),
+                    child: revision != null && _canRestore
+                        ? AppButton(
+                            key: const ValueKey('restore'),
+                            label: l10n.actionRestore,
+                            busyLabel: l10n.revisionRestoring,
+                            isBusy: _restoring,
+                            icon: LucideIcons.rotateCcw,
+                            isExpanded: false,
+                            hasShadow: true,
+                            onPressed: () => _restore(revision),
+                          )
+                        : const SizedBox.shrink(),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -344,12 +339,14 @@ class _NoteRevisionScreenState extends ConsumerState<NoteRevisionScreen> {
       color: appearance.colors.muted,
     );
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        AnchorTokens.space16,
-        media.padding.top + PageBar.heightOf(context) + density.space8,
-        AnchorTokens.space16,
-        context.safeBottom + density.control * 2 + AnchorTokens.space16,
-      ),
+      padding:
+          EdgeInsets.fromLTRB(
+            AnchorTokens.space16,
+            media.padding.top + PageBar.heightOf(context) + density.space8,
+            AnchorTokens.space16,
+            context.safeBottom + density.control * 2 + AnchorTokens.space16,
+          ) +
+          context.safeSides,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

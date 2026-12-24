@@ -96,6 +96,35 @@ void main() {
     expect(tester.getTopLeft(find.byType(AppDrawer)).dx, 0);
   }
 
+  // An iPhone held sideways: the Dynamic Island takes 62 on each side.
+  testWidgets('the drawer follows the finger with room on the left', (
+    tester,
+  ) async {
+    await pumpList(tester);
+    tester.view
+      ..physicalSize = const Size(874 * 3, 402 * 3)
+      ..padding = const FakeViewPadding(
+        left: 62 * 3,
+        right: 62 * 3,
+        bottom: 21 * 3,
+      );
+    await tester.pump();
+    await openDrawer(tester);
+
+    final drawer = find.byType(AppDrawer);
+    final gesture = await tester.startGesture(tester.getCenter(drawer));
+    await gesture.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    final start = tester.getTopRight(drawer).dx;
+    await gesture.moveBy(const Offset(-100, 0));
+    await tester.pump();
+
+    // A little further than the finger, so the shadow clears the edge.
+    expect(start - tester.getTopRight(drawer).dx, inInclusiveRange(100, 105));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('picking a folder closes the drawer at once', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpList(tester);

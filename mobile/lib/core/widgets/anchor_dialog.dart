@@ -136,9 +136,10 @@ class _AnchorDialogState extends State<_AnchorDialog> {
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.start;
     final textAlign = cupertino ? TextAlign.center : TextAlign.start;
+    final sides = context.safeSides;
     final dialog = Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24) + sides,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             maxWidth: 320, // off-scale: a dialog's widest

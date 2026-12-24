@@ -103,7 +103,10 @@ class ChecklistDragGhost extends StatelessWidget {
         return IgnorePointer(
           child: ExcludeSemantics(
             child: CustomSingleChildLayout(
-              delegate: _GhostPositionDelegate(overlay.globalToLocal(finger)),
+              delegate: _GhostPositionDelegate(
+                overlay.globalToLocal(finger),
+                sides: context.safeSides,
+              ),
               child: _Ghost(
                 key: const Key('checklist-drag-ghost'),
                 text: drag.text,
@@ -119,9 +122,11 @@ class ChecklistDragGhost extends StatelessWidget {
 }
 
 class _GhostPositionDelegate extends SingleChildLayoutDelegate {
-  _GhostPositionDelegate(this.finger);
+  _GhostPositionDelegate(this.finger, {required this.sides});
 
   final Offset finger;
+
+  final EdgeInsets sides;
 
   static const double _side = AnchorTokens.space8;
   static const double _left = AnchorTokens.space24;
@@ -132,16 +137,20 @@ class _GhostPositionDelegate extends SingleChildLayoutDelegate {
       constraints.loosen();
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) => Offset(
-    (finger.dx - _left).clamp(
-      _side,
-      math.max(_side, size.width - _side - childSize.width),
-    ),
-    finger.dy - _aboveFinger,
-  );
+  Offset getPositionForChild(Size size, Size childSize) {
+    final minLeft = _side + sides.left;
+    return Offset(
+      (finger.dx - _left).clamp(
+        minLeft,
+        math.max(minLeft, size.width - _side - sides.right - childSize.width),
+      ),
+      finger.dy - _aboveFinger,
+    );
+  }
 
   @override
-  bool shouldRelayout(_GhostPositionDelegate old) => old.finger != finger;
+  bool shouldRelayout(_GhostPositionDelegate old) =>
+      old.finger != finger || old.sides != sides;
 }
 
 class _Ghost extends StatelessWidget {

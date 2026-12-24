@@ -39,81 +39,94 @@ class _ViewOptionsSheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHeader(title: l10n.listViewOptions, showDone: true),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Section.gapOf(context),
-            children: [
-              Section(
-                label: l10n.viewLayout,
-                child: SegmentedControl<ViewType>(
-                  semanticLabel: l10n.viewLayout,
-                  value: options.viewType,
-                  onChanged: notifier.setViewType,
-                  segments: [
-                    Segment(
-                      value: ViewType.masonry,
-                      label: l10n.viewMasonry,
-                      icon: LucideIcons.layoutDashboard,
-                    ),
-                    Segment(
-                      value: ViewType.grid,
-                      label: l10n.viewGrid,
-                      icon: LucideIcons.layoutGrid,
-                    ),
-                    Segment(
-                      value: ViewType.list,
-                      label: l10n.viewList,
-                      icon: LucideIcons.rows3,
-                    ),
-                  ],
-                ),
-              ),
-              Section(
-                label: l10n.viewSortBy,
-                child: GroupedList(
-                  semanticLabel: l10n.viewSortBy,
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Section.gapOf(context),
                   children: [
-                    sortTile(
-                      SortOption.dateModified,
-                      LucideIcons.pencilLine,
-                      l10n.viewDateEdited,
+                    Section(
+                      label: l10n.viewLayout,
+                      child: SegmentedControl<ViewType>(
+                        semanticLabel: l10n.viewLayout,
+                        value: options.viewType,
+                        onChanged: notifier.setViewType,
+                        segments: [
+                          Segment(
+                            value: ViewType.masonry,
+                            label: l10n.viewMasonry,
+                            icon: LucideIcons.layoutDashboard,
+                          ),
+                          Segment(
+                            value: ViewType.grid,
+                            label: l10n.viewGrid,
+                            icon: LucideIcons.layoutGrid,
+                          ),
+                          Segment(
+                            value: ViewType.list,
+                            label: l10n.viewList,
+                            icon: LucideIcons.rows3,
+                          ),
+                        ],
+                      ),
                     ),
-                    sortTile(
-                      SortOption.dateCreated,
-                      LucideIcons.calendarPlus,
-                      l10n.viewDateCreated,
+                    Section(
+                      label: l10n.viewSortBy,
+                      child: GroupedList(
+                        semanticLabel: l10n.viewSortBy,
+                        children: [
+                          sortTile(
+                            SortOption.dateModified,
+                            LucideIcons.pencilLine,
+                            l10n.viewDateEdited,
+                          ),
+                          sortTile(
+                            SortOption.dateCreated,
+                            LucideIcons.calendarPlus,
+                            l10n.viewDateCreated,
+                          ),
+                          sortTile(
+                            SortOption.title,
+                            LucideIcons.aLargeSmall,
+                            l10n.viewTitle,
+                          ),
+                        ],
+                      ),
                     ),
-                    sortTile(
-                      SortOption.title,
-                      LucideIcons.aLargeSmall,
-                      l10n.viewTitle,
+                    Section(
+                      label: l10n.viewOrder,
+                      child: SegmentedControl<bool>(
+                        semanticLabel: l10n.viewOrder,
+                        value: options.isAscending,
+                        onChanged: notifier.setSortDirection,
+                        segments: byTitle
+                            ? [
+                                Segment(value: true, label: l10n.viewAtoZ),
+                                Segment(value: false, label: l10n.viewZtoA),
+                              ]
+                            : [
+                                Segment(
+                                  value: false,
+                                  label: l10n.viewNewestFirst,
+                                ),
+                                Segment(
+                                  value: true,
+                                  label: l10n.viewOldestFirst,
+                                ),
+                              ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Section(
-                label: l10n.viewOrder,
-                child: SegmentedControl<bool>(
-                  semanticLabel: l10n.viewOrder,
-                  value: options.isAscending,
-                  onChanged: notifier.setSortDirection,
-                  segments: byTitle
-                      ? [
-                          Segment(value: true, label: l10n.viewAtoZ),
-                          Segment(value: false, label: l10n.viewZtoA),
-                        ]
-                      : [
-                          Segment(value: false, label: l10n.viewNewestFirst),
-                          Segment(value: true, label: l10n.viewOldestFirst),
-                        ],
-                ),
-              ),
-            ],
+                const SheetBottomSpace(),
+              ],
+            ),
           ),
         ),
-        const SheetBottomSpace(),
       ],
     );
   }

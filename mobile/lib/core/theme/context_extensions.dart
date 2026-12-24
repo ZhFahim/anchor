@@ -34,6 +34,30 @@ extension ThemeContextX on BuildContext {
   double get safeBottomAtRest =>
       math.max(MediaQuery.viewPaddingOf(this).bottom, 4);
 
+  EdgeInsets get safeSides {
+    final padding = MediaQuery.paddingOf(this);
+    return EdgeInsets.only(left: padding.left, right: padding.right);
+  }
+
+  TooltipPositionDelegate get safeTooltipPosition {
+    final sides = safeSides;
+    return (tooltip) {
+      final position = positionDependentBox(
+        size: tooltip.overlaySize,
+        childSize: tooltip.tooltipSize,
+        target: tooltip.target,
+        verticalOffset: tooltip.verticalOffset,
+        preferBelow: tooltip.preferBelow,
+      );
+      final maxLeft =
+          tooltip.overlaySize.width - sides.right - tooltip.tooltipSize.width;
+      return Offset(
+        position.dx.clamp(sides.left, math.max(sides.left, maxLeft)),
+        position.dy,
+      );
+    };
+  }
+
   SystemUiOverlayStyle get systemBars => systemBarsStyle(dark: isDark);
 
   bool get isCupertino => switch (Theme.of(this).platform) {

@@ -12,6 +12,7 @@ import '../../../../core/motion/haptics.dart';
 import '../../../../core/motion/springs.dart';
 import '../../../../core/network/connectivity_provider.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/system_bars.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
@@ -432,7 +433,9 @@ class _ViewerState extends ConsumerState<_Viewer>
                 child: Container(
                   height:
                       media.padding.bottom + 64, // off-scale: buttons' scrim
-                  padding: EdgeInsets.only(bottom: media.padding.bottom),
+                  padding: context.safeSides.copyWith(
+                    bottom: media.padding.bottom,
+                  ),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,

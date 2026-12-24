@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/links/link_utils.dart';
 import '../../../../core/motion/springs.dart';
+import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/bottom_bar_frame.dart';
@@ -439,7 +440,7 @@ class _SlashMenuLayer extends StatelessWidget {
         return Stack(
           children: [
             Positioned(
-              left: AnchorTokens.spaceGutterPhone,
+              left: AnchorTokens.spaceGutterPhone + context.safeSides.left,
               bottom: bottom,
               child: _SlashMenuSlot(
                 editor: editor,

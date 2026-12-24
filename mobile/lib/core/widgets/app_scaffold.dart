@@ -113,6 +113,7 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget build(BuildContext context) {
     final colors = context.anchor;
     final top = MediaQuery.paddingOf(context).top;
+    final sides = context.safeSides;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final canPop = widget.showBack && Navigator.of(context).canPop();
     final leading = widget.leading ?? (canPop ? const PageBackButton() : null);
@@ -148,7 +149,8 @@ class _AppScaffoldState extends State<AppScaffold> {
       if (widget.refreshSliver case final refresh?)
         RefreshInset(top: barSpace, child: refresh),
       SliverToBoxAdapter(child: widget.cover ?? SizedBox(height: barSpace)),
-      ...widget.slivers,
+      for (final sliver in widget.slivers)
+        SliverPadding(padding: sides, sliver: sliver),
       SliverToBoxAdapter(child: SizedBox(height: endSpace)),
     ];
 
@@ -204,15 +206,10 @@ class _AppScaffoldState extends State<AppScaffold> {
             ),
           ),
           if (widget.bottomBar case final bottomBar?)
-            Positioned(
-              left: 16,
-              right: 16,
+            PositionedBottomBar(
               bottom: bottomBarOffset,
-              child: BottomBarFrame(
-                bottom: bottomBarOffset,
-                onHeightChanged: _bottomBarHeightChanged,
-                child: bottomBar,
-              ),
+              onHeightChanged: _bottomBarHeightChanged,
+              child: bottomBar,
             ),
         ],
       ),

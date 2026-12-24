@@ -92,11 +92,12 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
         ? (tagId ?? 'notes')
         : folder.name;
     _measure(current);
+    final sides = context.safeSides;
 
     return Material(
       type: MaterialType.transparency,
       child: Container(
-        width: AppDrawer.width,
+        width: AppDrawer.width + sides.left,
         decoration: BoxDecoration(
           color: colors.appSidebar,
           borderRadius: const BorderRadius.horizontal(
@@ -105,7 +106,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           boxShadow: colors.shadowDialog,
         ),
         padding: EdgeInsets.fromLTRB(
-          8,
+          8 + sides.left,
           MediaQuery.paddingOf(context).top + density.space8,
           8,
           context.safeBottom + 8,

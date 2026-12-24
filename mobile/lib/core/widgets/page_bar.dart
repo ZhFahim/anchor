@@ -153,6 +153,7 @@ class _PageBarState extends State<PageBar> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final sides = context.safeSides;
     final hasLarge = widget.largeTitle != null;
     final isEmpty =
         widget.leading == null &&
@@ -223,6 +224,7 @@ class _PageBarState extends State<PageBar> {
               delegate: _BarLayout(
                 top: top,
                 height: height,
+                sides: sides,
                 titleLeft: titleLeft,
                 titleRight: PageBar._titleSide,
               ),
@@ -262,22 +264,28 @@ class _BarLayout extends MultiChildLayoutDelegate {
   _BarLayout({
     required this.top,
     required this.height,
+    required this.sides,
     required this.titleLeft,
     required this.titleRight,
   });
 
   final double top;
   final double height;
+  final EdgeInsets sides;
   final double titleLeft;
   final double titleRight;
 
   @override
   void performLayout(Size size) {
-    final row = BoxConstraints.loose(Size(size.width, height));
+    final width = size.width - sides.horizontal;
+    final row = BoxConstraints.loose(Size(width, height));
     double centered(Size child) => top + (height - child.height) / 2;
     if (hasChild(_Slot.leading)) {
       final leading = layoutChild(_Slot.leading, row);
-      positionChild(_Slot.leading, Offset(PageBar.inset, centered(leading)));
+      positionChild(
+        _Slot.leading,
+        Offset(sides.left + PageBar.inset, centered(leading)),
+      );
     }
     var actionsWidth = 0.0;
     if (hasChild(_Slot.actions)) {
@@ -285,28 +293,31 @@ class _BarLayout extends MultiChildLayoutDelegate {
       actionsWidth = actions.width;
       positionChild(
         _Slot.actions,
-        Offset(size.width - PageBar.inset - actions.width, centered(actions)),
+        Offset(
+          size.width - sides.right - PageBar.inset - actions.width,
+          centered(actions),
+        ),
       );
     }
     if (hasChild(_Slot.title)) {
       layoutChild(
         _Slot.title,
         BoxConstraints.tight(
-          Size(math.max(0, size.width - titleLeft - titleRight), height),
+          Size(math.max(0, width - titleLeft - titleRight), height),
         ),
       );
-      positionChild(_Slot.title, Offset(titleLeft, top));
+      positionChild(_Slot.title, Offset(sides.left + titleLeft, top));
     }
     if (hasChild(_Slot.large)) {
       layoutChild(
         _Slot.large,
         BoxConstraints(
-          maxWidth: math.max(0, size.width - 16 - PageBar.inset - actionsWidth),
+          maxWidth: math.max(0, width - 16 - PageBar.inset - actionsWidth),
           minHeight: size.height,
           maxHeight: size.height,
         ),
       );
-      positionChild(_Slot.large, const Offset(16, 0));
+      positionChild(_Slot.large, Offset(sides.left + 16, 0));
     }
   }
 
@@ -314,6 +325,7 @@ class _BarLayout extends MultiChildLayoutDelegate {
   bool shouldRelayout(_BarLayout old) =>
       old.top != top ||
       old.height != height ||
+      old.sides != sides ||
       old.titleLeft != titleLeft ||
       old.titleRight != titleRight;
 }

@@ -146,14 +146,18 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
         minWidth: 210, // off-scale: a menu's narrowest
-        maxWidth: constraints.maxWidth - 24,
+        maxWidth: constraints.maxWidth - 24 - padding.horizontal,
         maxHeight: constraints.maxHeight - padding.vertical - 24,
       );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final minLeft = 12 + padding.left;
     final x = (fromLeft ? anchor.left : anchor.right - childSize.width)
-        .clamp(12.0, math.max(12.0, size.width - childSize.width - 12))
+        .clamp(
+          minLeft,
+          math.max(minLeft, size.width - childSize.width - 12 - padding.right),
+        )
         .toDouble();
     final y = below
         ? anchor.bottom + 6
@@ -163,7 +167,10 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_MenuLayout old) =>
-      old.anchor != anchor || old.fromLeft != fromLeft || old.below != below;
+      old.anchor != anchor ||
+      old.fromLeft != fromLeft ||
+      old.below != below ||
+      old.padding != padding;
 }
 
 class _Menu<T> extends StatelessWidget {

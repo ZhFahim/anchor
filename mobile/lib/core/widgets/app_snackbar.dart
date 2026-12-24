@@ -209,11 +209,12 @@ class _SnackbarViewState extends State<_SnackbarView>
         final bottom = keyboard > 0
             ? math.max(keyboard, bottomBarInset) + density.space8
             : math.max(context.safeBottom, bottomBarInset) + density.space12;
+        final sides = context.safeSides;
         return AnimatedPositioned(
           duration: context.motion(Spring.keyboard.duration),
           curve: Spring.keyboard.curve,
-          left: 16,
-          right: 16,
+          left: 16 + sides.left,
+          right: 16 + sides.right,
           bottom: bottom,
           child: AnimatedBuilder(
             animation: _show,
