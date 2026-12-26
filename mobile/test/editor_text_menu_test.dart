@@ -475,8 +475,8 @@ void main() {
       expect(platform.appleMenus, hasLength(2));
     }, variant: iOS);
 
-    testWidgets('a touch that leaves the selection as it was, such as on the '
-        'formatting bar, leaves the menu closed', (tester) async {
+    testWidgets('a touch that does not scroll, such as on the formatting bar, '
+        'leaves the menu closed', (tester) async {
       var selection = const TextSelection(baseOffset: 2, extentOffset: 6);
       var opened = 0;
       final reopener = EditorMenuReopener(
@@ -498,7 +498,7 @@ void main() {
       await touch(const TextSelection.collapsed(offset: 3));
       expect(opened, 0);
       await touch(const TextSelection(baseOffset: 3, extentOffset: 9));
-      expect(opened, 1);
+      expect(opened, 0);
     }, variant: iOS);
 
     testWidgets(

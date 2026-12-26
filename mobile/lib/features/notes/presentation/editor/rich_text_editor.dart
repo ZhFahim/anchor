@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:dart_quill_delta/dart_quill_delta.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -18,6 +17,8 @@ import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/note_blocks.dart';
 import 'block_spacing.dart';
+import 'caret_handle_controller.dart';
+import 'caret_scroller.dart';
 import 'checklist_drag_controller.dart';
 import 'checklist_drag_overlay.dart';
 import 'checklist_fold.dart';
@@ -25,16 +26,24 @@ import 'checklist_lines.dart';
 import 'checklist_sorter.dart';
 import 'document_lines.dart';
 import 'editor_format.dart';
+import 'editor_geometry.dart';
+import 'editor_handles.dart';
 import 'editor_link.dart';
+import 'editor_long_press.dart';
 import 'editor_palette.dart';
 import 'editor_styles.dart';
 import 'editor_text_menu.dart';
+import 'editor_typing.dart';
 import 'highlight_underlay.dart';
 import 'line_kind.dart';
 import 'list_markers.dart';
 import 'markdown_shortcuts.dart';
+import 'note_text_controller.dart';
 import 'plain_insert_rule.dart';
+import 'selection_handles_controller.dart';
 import 'slash_hint.dart';
+import 'text_handle.dart';
+import 'undoable_edit.dart';
 
 /// Doesn't scroll by itself; the note page scrolls it.
 class RichTextEditor extends StatefulWidget {
@@ -104,9 +113,15 @@ class RichTextEditor extends StatefulWidget {
 
 class RichTextEditorState extends State<RichTextEditor>
     with TickerProviderStateMixin {
-  late QuillController _controller;
+  late NoteTextController _controller;
   late final ChecklistSorter _sorter;
   late final ChecklistDragController _drag;
+  late final CaretHandleController _caretHandle;
+  late final SelectionHandlesController _selectionHandles;
+  late final EditorLongPress _longPress;
+  late final EditorTyping _typing;
+  late final UndoableEdits _undoableEdits;
+  late final CaretScroller _caretScroller;
   StreamSubscription<DocChange>? _onChangedSub;
   final GlobalKey<EditorState> _editorKey = GlobalKey<EditorState>();
   late final EditorMenuReopener _menuReopener;
@@ -114,28 +129,44 @@ class RichTextEditorState extends State<RichTextEditor>
   final ValueNotifier<int> _paintTick = ValueNotifier(0);
   final ValueNotifier<String?> _slashQuery = ValueNotifier(null);
 
+  late final Listenable _handleMoves = Listenable.merge([
+    _controller,
+    _paintTick,
+    _caretHandle,
+    _selectionHandles,
+  ]);
+  bool _isHandleRefreshScheduled = false;
+
+  late final EditorGeometry _geometry = EditorGeometry(
+    editor: () => _renderEditor,
+    visibleArea: _visibleArea,
+    screenHeight: () {
+      final view = View.of(context);
+      return view.physicalSize.height / view.devicePixelRatio;
+    },
+    scrollController: () => widget.scrollController,
+    visibleOffset: (offset) {
+      final nearest = _nearestVisibleOffset(offset);
+      return _lists.isFolded(nearest) ? null : nearest;
+    },
+  );
+
   int? _typedSlashOffset;
   late TextSelection _selection;
   bool _isEditing = false;
   bool _consumeEditorTapUp = false;
-  bool _isApplying = false;
   late bool _isBlank;
   SlashHint? _slashHint;
 
   final Map<Line, Timer> _justCheckedTimers = {};
   final OverlayPortalController _ghost = OverlayPortalController();
+  final _hiddenControls = HiddenSelectionControls();
   final ListMarkerCache _markers = ListMarkerCache();
   ListLines _lists = ListLines.empty;
   late bool _isFolded = widget.isCheckedFolded;
-  UndoableEdit? _undoable;
 
   /// Quill keeps this much under the caret on its own.
   static const double _caretMargin = AnchorTokens.space8;
-
-  late final AnimationController _caretScroll = AnimationController.unbounded(
-    vsync: this,
-  )..addListener(_followCaretScroll);
-  double _caretScrollTarget = 0;
 
   QuillController get controller => _controller;
 
@@ -167,13 +198,50 @@ class RichTextEditorState extends State<RichTextEditor>
       scrollController: () => widget.scrollController,
       vsync: this,
       onDrop: _composeWithoutFocus,
-      visibleArea: () => widget.visibleArea?.call(),
+      visibleArea: _visibleArea,
       isFolded: (offset) => _lists.isFolded(offset),
       listEndGap: () => context.noteTypography.listEndGap,
     )..dragged.addListener(_dragChanged);
+    _caretHandle = CaretHandleController(
+      controller: _controller,
+      geometry: _geometry,
+      vsync: this,
+      onDragStart: _hideTextMenu,
+      onTap: _toggleTextMenu,
+    );
+    _selectionHandles = SelectionHandlesController(
+      controller: _controller,
+      geometry: _geometry,
+      vsync: this,
+      onDragStart: _hideTextMenu,
+      onDragEnd: () => _editorKey.currentState?.showToolbar(),
+      onTap: _toggleTextMenu,
+    );
+    _longPress = EditorLongPress(
+      controller: _controller,
+      editor: () => _renderEditor,
+      caret: _caretHandle,
+    );
+    _typing = EditorTyping(
+      controller: _controller,
+      keyboardValue: () => switch (_editorKey.currentState) {
+        final TextInputClient client => client.currentTextEditingValue,
+        _ => null,
+      },
+      onSlash: (offset) => _typedSlashOffset = offset,
+    );
+    _undoableEdits = UndoableEdits(
+      controller: _controller,
+      compose: _composeWithoutFocus,
+    );
+    _caretScroller = CaretScroller(
+      scrollController: () => widget.scrollController,
+      vsync: this,
+    );
     _refreshLists();
     _listen();
     widget.focusNode.addListener(_onFocusChanged);
+    widget.scrollController.addListener(_refreshHandles);
     _repaintMarks();
     unawaited(EditorTextMenu.prepare());
     _menuReopener = EditorMenuReopener(
@@ -191,8 +259,9 @@ class RichTextEditorState extends State<RichTextEditor>
   /// `changes` belongs to the document: listen again after `document =`.
   void _listen() {
     _onChangedSub = _controller.changes.listen((change) {
-      _followUndoable(change);
+      _undoableEdits.follow(change);
       _refreshLists();
+      _caretHandle.hide();
       widget.onChanged?.call();
       _repaintMarks();
       _sorter.handleChange(change);
@@ -213,7 +282,9 @@ class RichTextEditorState extends State<RichTextEditor>
   void _checkSelection() {
     final selection = _controller.selection;
     if (selection == _selection) return;
+    _caretHandle.selectionChanged(_selection, selection);
     _selection = selection;
+    _selectionHandles.update(hasFocus: hasFocus);
     if (_overlapsFoldedLines(selection)) _unfoldSoon();
     widget.onSelectionChanged?.call(selection);
   }
@@ -248,6 +319,7 @@ class RichTextEditorState extends State<RichTextEditor>
 
   void _toggleFold() {
     _consumeNextEditorTap();
+    _hideTextMenu();
     _setFolded(!_isFolded);
   }
 
@@ -290,7 +362,21 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   /// Paint runs after layout in the same frame: the marks read the new lines.
-  void _repaintMarks() => _paintTick.value++;
+  void _repaintMarks() {
+    _paintTick.value++;
+    _refreshHandles();
+  }
+
+  void _refreshHandles() {
+    if (_isHandleRefreshScheduled) return;
+    _isHandleRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isHandleRefreshScheduled = false;
+      if (!mounted) return;
+      _caretHandle.refresh();
+      _selectionHandles.refresh();
+    });
+  }
 
   @override
   void didUpdateWidget(covariant RichTextEditor oldWidget) {
@@ -299,8 +385,14 @@ class RichTextEditorState extends State<RichTextEditor>
       oldWidget.focusNode.removeListener(_onFocusChanged);
       widget.focusNode.addListener(_onFocusChanged);
     }
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController.removeListener(_refreshHandles);
+      widget.scrollController.addListener(_refreshHandles);
+    }
+    _refreshHandles();
     if (oldWidget.canEdit != widget.canEdit) {
       _controller.readOnly = !widget.canEdit;
+      if (!widget.canEdit) _caretHandle.hide();
     }
     if (widget.isCheckedFolded != oldWidget.isCheckedFolded) {
       _isFolded = widget.isCheckedFolded;
@@ -323,8 +415,9 @@ class RichTextEditorState extends State<RichTextEditor>
     if (incoming.toDelta() == _controller.document.toDelta()) return;
     final previousOffset = _controller.selection.extentOffset;
     _drag.cancel();
+    _caretHandle.hide();
     _sorter.cancelAll();
-    _undoable = null;
+    _undoableEdits.forget();
     _unlisten();
     _editWithoutFocus(() {
       _controller.document = incoming;
@@ -359,16 +452,20 @@ class RichTextEditorState extends State<RichTextEditor>
   @override
   void dispose() {
     _menuReopener.dispose();
-    _caretScroll.dispose();
+    _caretScroller.dispose();
+    _typing.dispose();
     for (final timer in _justCheckedTimers.values) {
       timer.cancel();
     }
     _drag
       ..dragged.removeListener(_dragChanged)
       ..dispose();
+    widget.scrollController.removeListener(_refreshHandles);
+    _caretHandle.dispose();
+    _selectionHandles.dispose();
     _sorter.dispose();
     _unlisten();
-    _undoable?._closedAs = _controller.document.toDelta();
+    _undoableEdits.close();
     widget.focusNode.removeListener(_onFocusChanged);
     _controller.dispose();
     _slashHint?.dispose();
@@ -388,233 +485,28 @@ class RichTextEditorState extends State<RichTextEditor>
     if (wasEditing != _isEditing && widget.canEdit) {
       widget.onEditingChanged?.call(_isEditing);
     }
+    if (!hasFocus) _caretHandle.hide();
+    _selectionHandles.update(hasFocus: hasFocus);
     _checkSlash();
   }
 
-  QuillController _createController(String? content) {
+  NoteTextController _createController(String? content) {
     // ignore: experimental_member_use
     final config = QuillControllerConfig(
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
-        onClipboardPaste: _pasteClipboardAddress,
+        onClipboardPaste: () => _typing.pasteClipboardAddress(),
       ),
     );
-    return QuillController(
+    return NoteTextController(
       document: _parseDocument(content)
         ..setCustomRules(const [PlainInsertRule()]),
       selection: const TextSelection.collapsed(offset: 0),
       config: config,
-      onReplaceText: _noteTyping,
+      onReplaceText: (index, length, data) =>
+          _typing.replaceText(index, length, data),
     );
-  }
-
-  /// Quill sends typing here one character at a time, a paste all at once,
-  /// and a word the keyboard corrects as the part that changed.
-  bool _noteTyping(int index, int length, Object? data) {
-    if (data == '' && length == 1 && _isBackspaceAtLineStart(index)) {
-      if (!_controller.handleBackspaceAtLineStart(index + 1)) return true;
-      _controller.updateSelection(
-        TextSelection.collapsed(offset: index + 1),
-        ChangeSource.local,
-      );
-      return false;
-    }
-    if (_isApplying || data is! String || data.isEmpty) return true;
-    if (length > 0 && index + length == _controller.document.length) {
-      _replaceKeepingLastBreak(index, length, data);
-      return false;
-    }
-    if (data.length > 1 && _pasteTyped(index, length, data)) return false;
-    final isRewrite =
-        data.length > 1 && length > 0 && _replaceChanged(index, length, data);
-    if (data == '/') _typedSlashOffset = index;
-    if (data == '`') {
-      final caret = index + 1;
-      scheduleMicrotask(() => _afterBacktick(caret));
-    }
-    if (_typedBreak.hasMatch(data)) {
-      final caret = index + data.length;
-      final isTyped = data.length == 1 || length > 0;
-      scheduleMicrotask(() => _afterTyping(caret, isTyped: isTyped));
-    }
-    return !isRewrite;
-  }
-
-  /// Keeps the line break every note ends with, which Quill can't take out,
-  /// when a keyboard replaces text up to the end.
-  void _replaceKeepingLastBreak(int index, int length, String data) {
-    final text = data.endsWith('\n')
-        ? data.substring(0, data.length - 1)
-        : data;
-    _controller.replaceText(
-      index,
-      length - 1,
-      text,
-      TextSelection.collapsed(offset: index + text.length),
-    );
-  }
-
-  /// The keyboard's text and caret when the change is the keyboard's own,
-  /// null for one the app or Quill makes, such as a paste.
-  TextEditingValue? _keyboardChange(int index, int length, String data) {
-    final value = switch (_editorKey.currentState) {
-      final TextInputClient client => client.currentTextEditingValue,
-      _ => null,
-    };
-    if (value == null) return null;
-    final after = _controller.document.toPlainText().replaceRange(
-      index,
-      index + length,
-      data,
-    );
-    // Without the last line break when the keyboard replaced that too.
-    return value.text == after || '${value.text}\n' == after ? value : null;
-  }
-
-  /// Replaces only the words that differ, so the others keep their
-  /// formatting. False when nothing is kept.
-  bool _replaceChanged(int index, int length, String data) {
-    final keyboard = _keyboardChange(index, length, data);
-    if (keyboard == null) return false;
-    final old = _controller.document.getPlainText(index, length);
-    final caret = keyboard.selection;
-    if (old == data) {
-      _controller.updateSelection(caret, ChangeSource.local);
-      return true;
-    }
-    final changes = (Delta()..insert(old)).diff(Delta()..insert(data));
-    if (!changes.toList().any((op) => op.isRetain)) return false;
-    final edits = <({int at, int deleted, String inserted})>[];
-    var at = 0;
-    for (final op in changes.toList()) {
-      if (op.isRetain) {
-        at += op.length!;
-        continue;
-      }
-      final deleted = op.isDelete ? op.length! : 0;
-      final inserted = op.isInsert ? op.data! as String : '';
-      final last = edits.lastOrNull;
-      if (last != null && last.at + last.deleted == at) {
-        edits.last = (
-          at: last.at,
-          deleted: last.deleted + deleted,
-          inserted: last.inserted + inserted,
-        );
-      } else {
-        edits.add((at: at, deleted: deleted, inserted: inserted));
-      }
-      at += deleted;
-    }
-    // From the end, so earlier offsets stay valid.
-    for (final (order, edit) in edits.reversed.indexed) {
-      final start = index + edit.at;
-      _apply(
-        () => _controller.replaceText(
-          start,
-          edit.deleted,
-          edit.inserted,
-          order == edits.length - 1
-              ? caret
-              : TextSelection.collapsed(offset: start + edit.inserted.length),
-        ),
-      );
-    }
-    return true;
-  }
-
-  /// The menu's Paste: an address goes in as a link.
-  Future<bool> _pasteClipboardAddress() async {
-    final clip = await Clipboard.getData(Clipboard.kTextPlain);
-    final selection = _controller.selection;
-    if (!mounted || !selection.isValid) return false;
-    return _pasteAddress(
-      selection.start,
-      selection.end - selection.start,
-      clip?.text ?? '',
-    );
-  }
-
-  /// Apple's Paste and a keyboard's clipboard put text in as if typed. As
-  /// with the menu's Paste, an address goes in as a link, and words copied
-  /// from a note keep their formatting.
-  bool _pasteTyped(int index, int length, String data) {
-    final selection = _controller.selection;
-    // Quill sends only what changed: over a selection, the start the pasted
-    // text shares with it is left out.
-    final isOverSelection =
-        !selection.isCollapsed &&
-        index >= selection.start &&
-        index + length == selection.end;
-    final start = isOverSelection ? selection.start : index;
-    final end = index + length;
-    final text = isOverSelection
-        ? _controller.document.getPlainText(start, index - start) + data
-        : data;
-    final formatting = EditorTextMenu.copiedFormatting(text);
-    if (formatting == null) return _pasteAddress(start, end - start, text);
-    _apply(
-      () => _controller.replaceText(
-        start,
-        end - start,
-        formatting,
-        TextSelection.collapsed(offset: start + text.length),
-      ),
-    );
-    return true;
-  }
-
-  bool _pasteAddress(int start, int length, String text) {
-    var isLinked = false;
-    _apply(() => isLinked = _controller.pasteAddress(start, length, text));
-    return isLinked;
-  }
-
-  bool _isBackspaceAtLineStart(int index) {
-    final selection = _controller.selection;
-    return !_isApplying &&
-        widget.canEdit &&
-        selection.end == index + 1 &&
-        (selection.isCollapsed || selection.start == index) &&
-        _controller.document.getPlainText(index, 1) == '\n';
-  }
-
-  /// Runs once Quill has moved the caret past what was typed.
-  void _afterTyping(int caret, {required bool isTyped}) {
-    if (!mounted) return;
-    final selection = _controller.selection;
-    if (!selection.isCollapsed || selection.baseOffset != caret) return;
-    if (_ownUndoStep(_controller.applyMarkdownShortcut)) {
-      Haptics.selection();
-    } else if (isTyped) {
-      _ownUndoStep(() => _controller.linkTypedAddress(caret - 1));
-    }
-  }
-
-  void _afterBacktick(int caret) {
-    if (!mounted) return;
-    final selection = _controller.selection;
-    if (!selection.isCollapsed || selection.baseOffset != caret) return;
-    if (_ownUndoStep(_controller.applyInlineCodeShortcut)) Haptics.selection();
-  }
-
-  /// Quill merges edits made close together into one Undo step.
-  bool _ownUndoStep(bool Function() edit) {
-    final history = _controller.document.history;
-    final lastRecorded = history.lastRecorded;
-    history.lastRecorded = 0;
-    final didEdit = edit();
-    history.lastRecorded = didEdit ? 0 : lastRecorded;
-    return didEdit;
-  }
-
-  void _apply(VoidCallback edit) {
-    _isApplying = true;
-    try {
-      edit();
-    } finally {
-      _isApplying = false;
-    }
   }
 
   Document _parseDocument(String? content) {
@@ -661,6 +553,7 @@ class RichTextEditorState extends State<RichTextEditor>
       ),
       ChangeSource.local,
     );
+    _showCaret();
   }
 
   int _nearestVisibleOffset(int offset) {
@@ -673,15 +566,7 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   /// In global coordinates; null until the caret's line is laid out.
-  Rect? caretRect() {
-    final editor = _renderEditor;
-    if (editor == null || !editor.attached) return null;
-    final caret = _controller.selection.extent;
-    final line = editor.childAtPosition(caret).container;
-    if (!line.containsOffset(caret.offset)) return null;
-    final local = editor.getLocalRectForCaret(caret);
-    return editor.localToGlobal(local.topLeft) & local.size;
-  }
+  Rect? caretRect() => _geometry.caretAt(_controller.selection.extent);
 
   double get scrollSpace {
     final scroll = widget.scrollController;
@@ -689,35 +574,10 @@ class RichTextEditorState extends State<RichTextEditor>
     return math.max(0, scroll.position.maxScrollExtent - scroll.offset);
   }
 
-  /// Scrolls the caret's line above [y] on the screen. Runs frame by frame:
-  /// Quill's own scroll to the caret cuts an animateTo short.
+  /// Scrolls the caret's line above [y] on the screen.
   void keepCaretAbove(double y) {
     final caret = caretRect();
-    final scroll = widget.scrollController;
-    if (caret == null || !scroll.hasClients) return;
-    final position = scroll.position;
-    final overlap = caret.bottom - y;
-    if (overlap < 0.5) return;
-    final target = math.min(
-      position.pixels + overlap,
-      position.maxScrollExtent,
-    );
-    final isRunning = _caretScroll.isAnimating;
-    if (isRunning && (target - _caretScrollTarget).abs() < 0.5) return;
-    final velocity = isRunning ? _caretScroll.velocity : 0.0;
-    _caretScrollTarget = target;
-    _caretScroll.value = position.pixels;
-    _caretScroll.springTo(target, spring: Spring.keyboard, velocity: velocity);
-  }
-
-  void _followCaretScroll() {
-    final scroll = widget.scrollController;
-    if (!scroll.hasClients ||
-        scroll.position.userScrollDirection != ScrollDirection.idle) {
-      _caretScroll.stop();
-      return;
-    }
-    scroll.position.jumpTo(_caretScroll.value);
+    if (caret != null) _caretScroller.keepAbove(caret, y);
   }
 
   /// Without focus, adds a new line of [kind] at the end.
@@ -726,7 +586,7 @@ class RichTextEditorState extends State<RichTextEditor>
       _controller.setLineKind(kind);
     } else {
       widget.focusNode.requestFocus();
-      _apply(() => _controller.appendLine(kind));
+      _typing.apply(() => _controller.appendLine(kind));
     }
   }
 
@@ -739,7 +599,7 @@ class RichTextEditorState extends State<RichTextEditor>
 
   void addFirstLine(String text) {
     widget.focusNode.requestFocus();
-    _ownUndoStep(() {
+    _controller.ownUndoStep(() {
       _controller.addFirstLine(text);
       return true;
     });
@@ -753,7 +613,7 @@ class RichTextEditorState extends State<RichTextEditor>
     if (hasSelection) _controller.setHighlight(null);
   }
 
-  void setLink(TextRange range, String text, String url) => _apply(() {
+  void setLink(TextRange range, String text, String url) => _typing.apply(() {
     if (range.isCollapsed) {
       _controller.insertLink(range.start, text, url);
     } else {
@@ -786,52 +646,10 @@ class RichTextEditorState extends State<RichTextEditor>
     final change = build(lines);
     if (change == null) return null;
     _sorter.cancelAll();
-    final edit = UndoableEdit._(
-      this,
-      lines.where((line) => line.isChecked).length,
+    return _undoableEdits.make(
       change,
-      _controller.document.toDelta(),
+      count: lines.where((line) => line.isChecked).length,
     );
-    _ownUndoStep(() {
-      _composeWithoutFocus(change);
-      return true;
-    });
-    edit._steps = _controller.document.history.stack.undo.length;
-    return _undoable = edit;
-  }
-
-  void _followUndoable(DocChange change) {
-    final edit = _undoable;
-    if (edit == null) return;
-    if (!edit._hasSeenOwnChange) {
-      edit._hasSeenOwnChange = change.change == edit._change;
-    } else if (_controller.document.history.stack.undo.length < edit._steps) {
-      _undoable = null;
-    } else {
-      edit._since = edit._since.compose(change.change);
-    }
-  }
-
-  bool _undo(UndoableEdit edit) {
-    if (!mounted || _undoable != edit) return false;
-    _undoable = null;
-    final history = _controller.document.history;
-    final inverse = edit._inverse;
-    if (edit._since.isNotEmpty || history.stack.undo.length != edit._steps) {
-      _ownUndoStep(() {
-        _composeWithoutFocus(inverse);
-        return true;
-      });
-      return true;
-    }
-    history.ignoreChange = true;
-    _composeWithoutFocus(inverse);
-    history
-      ..ignoreChange = false
-      ..lastRecorded = 0;
-    history.stack.undo.removeLast();
-    history.stack.redo.add(edit._change);
-    return true;
   }
 
   void clearSlash() {
@@ -1007,64 +825,45 @@ class RichTextEditorState extends State<RichTextEditor>
     }
     final position = getPosition(details.globalPosition);
     // True ends the tap here: Quill won't move the caret or raise the keyboard.
-    if (_showLinkAt(position.offset)) return !_isEditing;
-    if (!widget.canEdit) widget.onReadOnlyTap?.call();
+    if (_showLinkAt(position.offset)) {
+      _caretHandle.hide();
+      return !_isEditing;
+    }
+    if (widget.canEdit) {
+      // Quill moves the caret to the tap once this returns.
+      scheduleMicrotask(_showCaret);
+    } else {
+      widget.onReadOnlyTap?.call();
+    }
     return false;
   }
 
-  /// A long press selects words, except on iOS in a note being edited, where
-  /// it moves the caret.
-  bool _isLongPressOnWords = false;
+  /// Call after a tap in the text. Unfolds the item the caret is in.
+  void _showCaret() {
+    if (!mounted || !widget.canEdit) return;
+    if (_overlapsFoldedLines(_controller.selection)) _unfoldSoon();
+    if (!context.isCupertino) _caretHandle.show();
+  }
+
+  void _toggleTextMenu() {
+    final editor = _editorKey.currentState;
+    if (editor == null || editor.showToolbar()) return;
+    _hideTextMenu();
+  }
+
+  void _hideTextMenu() => _editorKey.currentState?.hideToolbar(false);
 
   bool _onLongPressStart(
     LongPressStartDetails details,
     TextPosition Function(Offset offset) getPosition,
   ) {
-    final isEditing = widget.canEdit && widget.focusNode.hasFocus;
-    if (widget.canEdit && !widget.focusNode.hasFocus) {
-      widget.focusNode.requestFocus();
-    }
-    _isLongPressOnWords = !context.isCupertino || !isEditing;
-    final editor = _renderEditor;
-    // Quill selects the word itself everywhere but on iOS.
-    if (editor == null || !context.isCupertino || !_isLongPressOnWords) {
-      return false;
-    }
-    editor.onSelectionChanged(
-      editor.selectWordAtPosition(getPosition(details.globalPosition)),
-      SelectionChangedCause.longPress,
-    );
-    return true;
+    final isEditing = widget.canEdit && hasFocus;
+    // Quill opens the text menu only with the focus.
+    if (!hasFocus) widget.focusNode.requestFocus();
+    return _longPress.start(details, getPosition, isEditing: isEditing);
   }
 
-  bool _onLongPressMove(
-    LongPressMoveUpdateDetails details,
-    TextPosition Function(Offset offset) getPosition,
-  ) {
-    final editor = _renderEditor;
-    if (editor == null || !_isLongPressOnWords) return false;
-    final pressed = editor.selectWordAtPosition(
-      getPosition(details.globalPosition - details.offsetFromOrigin),
-    );
-    final underFinger = editor.selectWordAtPosition(
-      getPosition(details.globalPosition),
-    );
-    final selection = underFinger.start < pressed.start
-        ? TextSelection(
-            baseOffset: pressed.end,
-            extentOffset: underFinger.start,
-          )
-        : TextSelection(
-            baseOffset: pressed.start,
-            extentOffset: underFinger.end,
-          );
-    if (selection != _controller.selection) {
-      editor.onSelectionChanged(selection, SelectionChangedCause.longPress);
-    }
-    return true;
-  }
-
-  /// Where the note shows, for the text menu.
+  /// Where the note shows, in global coordinates.
   Rect _visibleArea() {
     final area = widget.visibleArea?.call();
     if (area != null) return area;
@@ -1089,6 +888,9 @@ class RichTextEditorState extends State<RichTextEditor>
     final position = editor.getPositionForOffset(
       editor.localToGlobal(besideLine),
     );
+    if (local.dx < 0 && _toggleCheckboxBeside(position.offset, local.dy)) {
+      return;
+    }
     final offset = _nearestVisibleOffset(position.offset);
     _editorKey.currentState?.hideToolbar();
     _controller.updateSelection(
@@ -1098,6 +900,26 @@ class RichTextEditorState extends State<RichTextEditor>
       ChangeSource.local,
     );
     _editorKey.currentState?.requestKeyboard();
+    _showCaret();
+  }
+
+  /// False when there is no checkbox at [y] in the editor.
+  bool _toggleCheckboxBeside(int offset, double y) {
+    final line = _controller.document.queryChild(offset).node;
+    if (line is! Line || isFoldedLine(line)) return false;
+    final attributes = line.style.attributes;
+    final kind = attributes[Attribute.list.key]?.value;
+    final isChecked = kind == Attribute.checked.value;
+    if (attributes.containsKey(Attribute.indent.key) ||
+        !isChecked && kind != Attribute.unchecked.value) {
+      return false;
+    }
+    final firstRow = _renderEditor!.getLocalRectForCaret(
+      TextPosition(offset: line.documentOffset),
+    );
+    if ((y - firstRow.center.dy).abs() > firstRow.height) return false;
+    _toggleCheckbox(line, !isChecked);
+    return true;
   }
 
   /// With this recognizer, Quill neither shows its link menu nor opens links.
@@ -1195,8 +1017,10 @@ class RichTextEditorState extends State<RichTextEditor>
               editorKey: _editorKey,
               onTapUp: _onEditorTapUp,
               onSingleLongTapStart: _onLongPressStart,
-              onSingleLongTapMoveUpdate: _onLongPressMove,
+              onSingleLongTapMoveUpdate: _longPress.move,
+              onSingleLongTapEnd: _longPress.end,
               customRecognizerBuilder: _buildLinkRecognizer,
+              textSelectionControls: _hiddenControls,
               contextMenuBuilder: (context, editor) => EditorTextMenu(
                 editor: editor,
                 visibleArea: _visibleArea,
@@ -1208,107 +1032,36 @@ class RichTextEditorState extends State<RichTextEditor>
         Positioned.fill(
           child: IgnorePointer(child: ChecklistDragOverlay(drag: _drag)),
         ),
+        _buildHandleAnchor(_caretHandle.link, () => _caretHandle.tip),
+        for (final edge in SelectionEdge.values)
+          _buildHandleAnchor(
+            _selectionHandles.linkOf(edge),
+            () => _selectionHandles.tipOf(edge),
+          ),
       ],
     );
-    return OverlayPortal(
-      controller: _ghost,
-      overlayChildBuilder: (context) => ChecklistDragGhost(drag: _drag),
-      child: editor,
+    return EditorHandles(
+      caret: _caretHandle,
+      selection: _selectionHandles,
+      child: OverlayPortal(
+        controller: _ghost,
+        overlayChildBuilder: (context) => ChecklistDragGhost(drag: _drag),
+        child: Listener(
+          // Quill reports no end for a long press that iOS takes away.
+          onPointerCancel: (_) => _caretHandle.endDrag(),
+          child: editor,
+        ),
+      ),
     );
   }
+
+  Widget _buildHandleAnchor(LayerLink link, Offset? Function() tip) =>
+      Positioned.fill(
+        child: IgnorePointer(
+          child: TextHandleAnchor(link: link, tip: tip, repaint: _handleMoves),
+        ),
+      );
 }
-
-/// An edit made from outside the text, for a snackbar's Undo.
-class UndoableEdit {
-  UndoableEdit._(this._editor, this.count, this._change, this._before);
-
-  final RichTextEditorState _editor;
-
-  final int count;
-
-  final Delta _change;
-  final Delta _before;
-  late final int _steps;
-  Delta _since = Delta();
-  bool _hasSeenOwnChange = false;
-  Delta? _closedAs;
-
-  Delta get _inverse {
-    final after = _before.compose(_change);
-    final text = _textOf(_before);
-    final hasTypedInEmptiedNote =
-        _textOf(after) == '\n' &&
-        text != '\n' &&
-        _textOf(after.compose(_since)) != '\n';
-    if (hasTypedInEmptiedNote) {
-      final item = after.toList().last.attributes ?? const {};
-      final restore = Delta()..insert('\n', item.isEmpty ? null : item);
-      _before.slice(0, text.length - 1).toList().forEach(restore.push);
-      restore.retain(1, {
-        for (final key in item.keys) key: null,
-        ...?_before.toList().last.attributes,
-      });
-      return _transformLines(_since, restore);
-    }
-    return _transformLines(_since, _change.invert(_before));
-  }
-
-  /// False once the note is closed or the edit was undone in the text.
-  bool undo() => _editor._undo(this);
-
-  /// Null when the note changed after it was closed.
-  String? undoneContent(String? content) {
-    final closedAs = _closedAs;
-    if (closedAs == null) return null;
-    try {
-      final saved = Document.fromJson(decodeNoteOps(content)).toDelta();
-      if (saved != closedAs) return null;
-    } catch (_) {
-      return null;
-    }
-    return jsonEncode({'ops': closedAs.compose(_inverse).toJson()});
-  }
-}
-
-String _textOf(Delta document) => [
-  for (final op in document.toList())
-    if (op.data case final String text) text else '\ufffc',
-].join();
-
-/// Moves each insert of [change] past [since]; one starting with a line
-/// break goes after what was typed at its place.
-Delta _transformLines(Delta since, Delta change) {
-  var result = Delta();
-  var position = 0;
-  final ops = change.toList();
-  for (var i = 0; i < ops.length;) {
-    final op = ops[i];
-    if (op.isRetain && op.isPlain) {
-      position += op.length!;
-      i++;
-      continue;
-    }
-    final part = Delta();
-    if (position > 0) part.retain(position);
-    var isTypedFirst = false;
-    if (op.isInsert) {
-      isTypedFirst = op.data is String && (op.data! as String).startsWith('\n');
-      for (; i < ops.length && ops[i].isInsert; i++) {
-        part.push(ops[i]);
-        position += ops[i].length!;
-      }
-    } else {
-      part.push(op);
-      if (op.isRetain) position += op.length!;
-      i++;
-    }
-    result = result.compose(since.transform(part, isTypedFirst));
-    since = part.transform(since, !isTypedFirst);
-  }
-  return result;
-}
-
-final _typedBreak = RegExp(r'^\S*[ \u00a0\n]$');
 
 bool _isBlankNote(Document document) {
   for (final node in document.root.children) {

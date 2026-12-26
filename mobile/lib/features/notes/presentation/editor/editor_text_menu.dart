@@ -313,9 +313,8 @@ class _EditorTextMenuState extends State<EditorTextMenu> {
   }
 }
 
-/// Opens Apple's menu again once the touch that closed it is up and the note
-/// has stopped: after a scroll that kept the selection, or a handle drag that
-/// changed it. iOS closes the menu at any touch outside it.
+/// Opens Apple's menu again after a scroll that kept the selection, once the
+/// touch that closed it is up and the note has stopped.
 class EditorMenuReopener {
   EditorMenuReopener({
     required this.isScrolling,
@@ -369,10 +368,7 @@ class EditorMenuReopener {
     if (closed == null || _touches > 0 || (_scrolling?.value ?? false)) return;
     final hasScrolled = _hasScrolled;
     _forget();
-    final now = selection();
-    // A tap that moves the caret leaves no range.
-    final isHandleDrag = !now.isCollapsed && now != closed;
-    if (isHandleDrag || (hasScrolled && now == closed)) open();
+    if (hasScrolled && selection() == closed) open();
   }
 
   void _forget() {

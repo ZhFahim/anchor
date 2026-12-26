@@ -12,6 +12,7 @@ import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/app_text_magnifier.dart';
 import '../../../../core/widgets/code_boxes.dart';
 import '../../../../core/widgets/form_page.dart';
 import '../../../../core/widgets/form_submit.dart';
@@ -250,6 +251,7 @@ class _KeyBox extends StatelessWidget {
                   secret,
                   style: AppTypography.code.copyWith(color: colors.appText),
                   contextMenuBuilder: textMenuBuilder,
+                  magnifierConfiguration: AppTextMagnifier.configuration,
                 ),
               ),
             ),

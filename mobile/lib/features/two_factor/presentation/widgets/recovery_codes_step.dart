@@ -9,6 +9,7 @@ import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/app_text_magnifier.dart';
 import '../../../../core/widgets/button_row.dart';
 import '../../../../core/widgets/check_circle.dart';
 import '../../../../core/widgets/form_page.dart';
@@ -163,6 +164,7 @@ class _CodeGrid extends StatelessWidget {
       for (var i = 0; i < codes.length; i += 2) codes.skip(i).take(2).toList(),
     ];
     return SelectionArea(
+      magnifierConfiguration: AppTextMagnifier.configuration,
       child: Column(
         spacing: AnchorTokens.space12,
         children: [

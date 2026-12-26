@@ -66,6 +66,9 @@ Map<String, dynamic> lineAttributesOf(LineKind kind) => {
   if (!kind.isList) Attribute.indent.key: null,
 };
 
+bool _isBlankText(ParsedLine line) =>
+    line.length == 1 && lineKindOf(line.newlineAttributes) == LineKind.text;
+
 extension EditorFormat on QuillController {
   Style get _style => getSelectionStyle();
 
@@ -102,11 +105,7 @@ extension EditorFormat on QuillController {
   }
 
   void startLineAtTop(LineKind kind) {
-    final first = parseDocumentLines(document).first;
-    final isBlank =
-        first.length == 1 &&
-        lineKindOf(first.newlineAttributes) == LineKind.text;
-    if (!isBlank) {
+    if (!_isBlankText(parseDocumentLines(document).first)) {
       // Composed as is: Quill's insert rules would copy line 1's style.
       compose(Delta()..insert('\n'), selection, ChangeSource.local);
     }
@@ -150,7 +149,8 @@ extension EditorFormat on QuillController {
     return text.substring(0, text.length - 1);
   }
 
-  /// False when Backspace should join the line to the one above.
+  /// False when Backspace should join the line to the one above. Puts the caret
+  /// at the start of the line otherwise.
   bool handleBackspaceAtLineStart(int offset) {
     final query = document.queryChild(offset);
     if (query.node is! Line || query.offset != 0) return false;
@@ -161,7 +161,12 @@ extension EditorFormat on QuillController {
     final kind = lineKindOf(line.newlineAttributes);
     if (kind == LineKind.text) return false;
     final Delta change;
-    if (kind.isList && line.indent > 0) {
+    var caret = offset;
+    if (index == 1 && _isBlankText(lines.first)) {
+      // Phone keyboards may send nothing for Backspace on the first line.
+      change = Delta()..delete(1);
+      caret = 0;
+    } else if (kind.isList && line.indent > 0) {
       change = buildListIndentDelta(lines, offset, offset, increase: false)!;
     } else if (kind == LineKind.code &&
         index > 0 &&
@@ -176,6 +181,7 @@ extension EditorFormat on QuillController {
         );
     }
     compose(change, selection, ChangeSource.local);
+    updateSelection(TextSelection.collapsed(offset: caret), ChangeSource.local);
     return true;
   }
 

@@ -470,7 +470,7 @@ void main() {
           )
           .first,
     );
-    await tester.tapAt(Offset(glyph.right + 4, glyph.center.dy));
+    await tester.tapAt(Offset(glyph.left - 1, glyph.center.dy));
     await tester.pump();
 
     expect(state.getContent(), contains('"list":"checked"'));
@@ -484,8 +484,93 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('the box takes taps 44 wide over its whole line, and a tick '
-      'pops only the check mark', (tester) async {
+  testWidgets('a tap at the start of an item goes to its words, not to the '
+      'checkbox', (tester) async {
+    for (final indent in [0, 1]) {
+      final (state, focusNode) = await pumpEditor(
+        tester,
+        content: jsonEncode({
+          'ops': [
+            {'insert': 'milk'},
+            {
+              'insert': '\n',
+              'attributes': {
+                'list': 'unchecked',
+                if (indent > 0) 'indent': indent,
+              },
+            },
+          ],
+        }),
+      );
+      final editor = tester.allRenderObjects.whereType<RenderEditor>().first;
+      final start = editor.localToGlobal(
+        editor.getLocalRectForCaret(const TextPosition(offset: 0)).center,
+      );
+
+      for (final dx in [-3.0, 0.0, 3.0]) {
+        state.controller.updateSelection(
+          const TextSelection.collapsed(offset: 4),
+          ChangeSource.local,
+        );
+        await tester.pump();
+        await tester.tapAt(start + Offset(dx, 0));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(state.checklistCount.checked, 0, reason: '$indent, $dx');
+        expect(state.selection.baseOffset, 0, reason: '$indent, $dx');
+        expect(focusNode.hasFocus, isTrue);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a tap in the page margin beside a checkbox ticks it, and only '
+      'on its first row', (tester) async {
+    final (state, focusNode) = await pumpEditor(
+      tester,
+      sortChecklistItems: false,
+      content: jsonEncode({
+        'ops': [
+          {'insert': 'words ' * 40},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+          {'insert': 'inner'},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked', 'indent': 1},
+          },
+          {'insert': 'plain\n'},
+        ],
+      }),
+    );
+    final editor = tester.allRenderObjects.whereType<RenderEditor>().first;
+    Offset besideRow(int offset) => editor.localToGlobal(
+      Offset(
+        -8,
+        editor.getLocalRectForCaret(TextPosition(offset: offset)).center.dy,
+      ),
+    );
+
+    state.tapBeside(besideRow(0));
+    await tester.pump(const Duration(seconds: 1));
+    expect(state.checklistCount.checked, 1);
+    expect(focusNode.hasFocus, isFalse);
+    state.tapBeside(besideRow(0));
+    await tester.pump(const Duration(seconds: 1));
+    expect(state.checklistCount.checked, 0);
+
+    for (final offset in [200, 242, 248]) {
+      state.tapBeside(besideRow(offset));
+      await tester.pump(const Duration(seconds: 1));
+      expect(state.checklistCount.checked, 0, reason: '$offset');
+      expect(focusNode.hasFocus, isTrue);
+    }
+  });
+
+  testWidgets('the box takes taps 44 wide, the page margin included, over its '
+      'whole line, and a tick pops only the check mark', (tester) async {
     const checklist =
         '{"ops":[{"insert":"a"},{"insert":"\\n","attributes":{"list":"unchecked"}},'
         '{"insert":"b"},{"insert":"\\n","attributes":{"list":"unchecked"}}]}';
@@ -497,7 +582,10 @@ void main() {
 
     final target = tester.getRect(checkboxSlot(1));
     final first = tester.getRect(checkboxSlot(0));
-    expect(target.width, AnchorTokens.sizeControlMedium);
+    expect(
+      target.width + AnchorTokens.spaceGutterPhone,
+      AnchorTokens.sizeTargetTouch,
+    );
     expect(target.top, moreOrLessEquals(first.bottom, epsilon: 0.1));
 
     await tester.tapAt(Offset(target.right - 2, target.top + 1));
@@ -1284,6 +1372,113 @@ void main() {
       await tester.pump();
       return state;
     }
+
+    group('after inline code is closed', () {
+      Future<QuillController> closeCode(WidgetTester tester) async {
+        final state = await startTyping(tester);
+        await type(tester, '`npm`');
+        return state.controller;
+      }
+
+      const code = {
+        'insert': 'npm',
+        'attributes': {'code': true},
+      };
+
+      testWidgets('Enter starts a plain line', (tester) async {
+        final controller = await closeCode(tester);
+
+        await type(tester, '\nx');
+
+        expect(controller.document.toDelta().toJson(), [
+          code,
+          {'insert': '\nx\n'},
+        ]);
+      });
+
+      testWidgets('Enter inside the code keeps both parts as code', (
+        tester,
+      ) async {
+        final controller = await closeCode(tester);
+        controller.updateSelection(
+          const TextSelection.collapsed(offset: 1),
+          ChangeSource.local,
+        );
+        await tester.pump();
+
+        await type(tester, '\nx');
+
+        expect(controller.document.toDelta().toJson(), [
+          {
+            'insert': 'n',
+            'attributes': {'code': true},
+          },
+          {'insert': '\n'},
+          {
+            'insert': 'xpm',
+            'attributes': {'code': true},
+          },
+          {'insert': '\n'},
+        ]);
+      });
+
+      testWidgets('Undo and Redo leave plain text to type', (tester) async {
+        final controller = await closeCode(tester);
+
+        controller
+          ..undo()
+          ..redo();
+        await tester.pump();
+        await type(tester, 'x');
+
+        expect(controller.document.toDelta().toJson(), [
+          code,
+          {'insert': 'x\n'},
+        ]);
+      });
+
+      testWidgets('Undo of the plain text after it leaves plain text to type', (
+        tester,
+      ) async {
+        final controller = await closeCode(tester);
+        await type(tester, ' z');
+
+        controller.undo();
+        await tester.pump();
+        await type(tester, 'x');
+
+        expect(controller.document.toDelta().toJson(), [
+          code,
+          {'insert': 'x\n'},
+        ]);
+      });
+    });
+
+    testWidgets('Undo of text typed as code goes on as code', (tester) async {
+      final state = await startTyping(
+        tester,
+        content:
+            '{"ops":[{"insert":"npm","attributes":{"code":true}},'
+            '{"insert":"\\n"}]}',
+      );
+      final controller = state.controller
+        ..updateSelection(
+          const TextSelection.collapsed(offset: 3),
+          ChangeSource.local,
+        );
+      await tester.pump();
+      await type(tester, 'z');
+
+      controller.undo();
+      await tester.pump();
+      await type(tester, 'x');
+
+      expect(controller.document.toPlainText(), 'npmx\n');
+      expect(controller.document.toDelta().toJson().first, {
+        'insert': 'npmx',
+        'attributes': {'code': true},
+      });
+    });
 
     List<Map<String, dynamic>> opsOf(RichTextEditorState state) => [
       for (final op in state.controller.document.toDelta().toList())
@@ -2104,6 +2299,88 @@ void main() {
       await tester.pump();
 
       expect(linesOf(state), [('Milk', 'bullet', null), ('Bread', null, null)]);
+    });
+
+    group('under a blank first line', () {
+      final presses = <String, Future<void> Function(WidgetTester)>{
+        'a deleted line break': backspace,
+        'a line break selected first': (tester) =>
+            backspace(tester, selectsFirst: true),
+        'a key press': (tester) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+          await tester.pump();
+        },
+      };
+      for (final MapEntry(key: name, value: press) in presses.entries) {
+        testWidgets('takes the blank line out and keeps the bullet, sent as '
+            '$name', (tester) async {
+          final state = await pumpWithCaretAt(tester, [
+            ('', null),
+            ('Milk', bullet),
+            ('Bread', bullet),
+          ], 1);
+
+          await press(tester);
+          expect(linesOf(state), [
+            ('Milk', 'bullet', null),
+            ('Bread', 'bullet', null),
+          ]);
+          expect(state.selection, const TextSelection.collapsed(offset: 0));
+
+          state.controller.undo();
+          await tester.pump();
+          expect(linesOf(state), [
+            ('', null, null),
+            ('Milk', 'bullet', null),
+            ('Bread', 'bullet', null),
+          ]);
+        });
+      }
+
+      testWidgets('keeps a checked item, its level, a heading, a quote and '
+          'code', (tester) async {
+        for (final attributes in <Map<String, dynamic>>[
+          {'list': 'checked', 'indent': 1},
+          {'header': 2},
+          {'blockquote': true},
+          {'code-block': true},
+        ]) {
+          final state = await pumpWithCaretAt(tester, [
+            ('', null),
+            ('Milk', attributes),
+          ], 1);
+
+          await backspace(tester);
+          expect(state.controller.document.toDelta().toJson(), [
+            {'insert': 'Milk'},
+            {'insert': '\n', 'attributes': attributes},
+          ]);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('takes the bullet off first under a blank bullet or a '
+          'later blank line', (tester) async {
+        var state = await pumpWithCaretAt(tester, [
+          ('', bullet),
+          ('Milk', bullet),
+        ], 1);
+        await backspace(tester);
+        expect(linesOf(state), [('', 'bullet', null), ('Milk', null, null)]);
+        await tester.pumpWidget(const SizedBox());
+
+        state = await pumpWithCaretAt(tester, [
+          ('Shop', null),
+          ('', null),
+          ('Milk', bullet),
+        ], 6);
+        await backspace(tester);
+        expect(linesOf(state), [
+          ('Shop', null, null),
+          ('', null, null),
+          ('Milk', null, null),
+        ]);
+      });
     });
 
     testWidgets('one Undo gives the bullet back', (tester) async {

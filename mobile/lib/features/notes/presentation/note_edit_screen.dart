@@ -18,6 +18,7 @@ import '../../../core/text_menu/text_menu_builder.dart';
 import '../../../core/theme/context_extensions.dart';
 import '../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_text_magnifier.dart';
 import '../../../core/widgets/bottom_bar_frame.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../l10n/l10n.dart';
@@ -41,6 +42,7 @@ import 'editor/editor_overlay_controller.dart';
 import 'editor/editor_palette.dart';
 import 'editor/line_kind.dart';
 import 'editor/rich_text_editor.dart';
+import 'editor/undoable_edit.dart';
 import 'note_actions.dart';
 import 'note_editor_controller.dart';
 import 'note_labels.dart';
@@ -625,15 +627,21 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     final scale = view.devicePixelRatio;
     final size = view.physicalSize / scale;
     final keyboard = view.viewInsets.bottom / scale;
+    final covered = _isReadOnly
+        ? _readOnlyBarSpace
+        : keyboard > 0
+        ? keyboard + _editorOverlay.barHeight
+        : 0;
     return Rect.fromLTRB(
       0,
       view.viewPadding.top / scale + PageBar.heightOf(context),
       size.width,
-      keyboard > 0
-          ? size.height - keyboard - _editorOverlay.barHeight
-          : size.height,
+      size.height - covered,
     );
   }
+
+  double get _readOnlyBarSpace =>
+      context.safeBottomAtRest + 8 + _readOnlyBarHeight;
 
   void _shakeReadOnly() {
     Haptics.warning();
@@ -653,7 +661,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
     final titlePadding = gutters.copyWith(bottom: density.space8);
     final safeBottom = context.safeBottomAtRest;
     final underText = _isReadOnly
-        ? safeBottom + 8 + _readOnlyBarHeight + density.space24
+        ? _readOnlyBarSpace + density.space24
         : writing
         ? 2 * AnchorTokens.sizeControlMedium + AnchorTokens.space32
         : safeBottom + density.space48;
@@ -707,6 +715,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen>
                 controller: _draft.title,
                 focusNode: _titleFocus,
                 contextMenuBuilder: textMenuBuilder,
+                magnifierConfiguration: AppTextMagnifier.configuration,
                 showCursor: _isOpen,
                 undoController: _titleHistory,
                 maxLines: null,

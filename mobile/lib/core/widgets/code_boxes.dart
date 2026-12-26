@@ -5,6 +5,7 @@ import '../text_menu/text_menu_builder.dart';
 import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
 import '../theme/tokens/anchor_tokens.dart';
+import 'app_text_magnifier.dart';
 import 'bottom_bar_frame.dart';
 import 'grouped_list.dart';
 import 'pressable.dart';
@@ -136,6 +137,7 @@ class CodeBoxes extends StatelessWidget {
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                   contextMenuBuilder: textMenuBuilder,
+                  magnifierConfiguration: AppTextMagnifier.configuration,
                   // The hidden text is one line at the top of the boxes.
                   scrollPadding: const EdgeInsets.all(AnchorTokens.space24)
                       .copyWith(

@@ -9,6 +9,7 @@ import '../theme/app_typography.dart';
 import '../theme/context_extensions.dart';
 import '../theme/tokens/anchor_tokens.dart';
 import 'app_buttons.dart';
+import 'app_text_magnifier.dart';
 import 'bottom_bar_frame.dart';
 import 'grouped_list.dart';
 
@@ -165,6 +166,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     controller: widget.controller,
                     focusNode: _focus,
                     contextMenuBuilder: textMenuBuilder,
+                    magnifierConfiguration: AppTextMagnifier.configuration,
                     enabled: widget.enabled,
                     obscureText: widget.isPassword && !_shown,
                     autofocus: widget.autofocus,

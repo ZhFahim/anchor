@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/context_extensions.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_text_magnifier.dart';
 import '../../../../core/widgets/frosted_glass.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
@@ -122,6 +123,8 @@ class _NotesBottomBarState extends State<NotesBottomBar> {
                                   controller: _text,
                                   focusNode: _focus,
                                   contextMenuBuilder: textMenuBuilder,
+                                  magnifierConfiguration:
+                                      AppTextMagnifier.configuration,
                                   onChanged: widget.onQuery,
                                   textInputAction: TextInputAction.search,
                                   onSubmitted: (_) => _focus.unfocus(),

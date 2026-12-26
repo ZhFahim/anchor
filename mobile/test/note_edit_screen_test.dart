@@ -2423,6 +2423,46 @@ void main() {
       expect(calls.haptics, ['HapticFeedbackType.warningNotification']);
     });
 
+    testWidgets('a selection dragged down in a note you can only view stays '
+        'above its bar while the note scrolls', (tester) async {
+      usePhone(tester);
+      await pumpScreen(
+        tester,
+        note: Note(
+          id: 'n1',
+          title: 'Groceries',
+          content: longText(60),
+          state: NoteState.trashed,
+        ),
+      );
+      await settle(tester);
+      final bottomBar = tester.getRect(find.byType(ReadOnlyBottomBar));
+      final scroll = Scrollable.of(
+        tester.element(find.byType(RichTextEditor)),
+      ).position;
+      final editor = tester.state<RichTextEditorState>(
+        find.byType(RichTextEditor),
+      );
+      final text = tester.getTopLeft(find.byType(RichTextEditor));
+      await tester.longPressAt(text + const Offset(12, 12));
+      await settle(tester);
+      expect(editor.hasSelection, isTrue);
+
+      final gesture = await tester.startGesture(
+        editor.caretRect()!.bottomRight + const Offset(10, 10),
+      );
+      await gesture.moveBy(const Offset(0, 8));
+      await tester.pump();
+      await gesture.moveTo(const Offset(100, 842));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(editor.caretRect()!.bottom, lessThanOrEqualTo(bottomBar.top));
+      }
+      expect(scroll.pixels, greaterThan(200));
+      await gesture.up();
+      await settle(tester);
+    });
+
     testWidgets('a snackbar sits 12 above the bar while writing', (
       tester,
     ) async {

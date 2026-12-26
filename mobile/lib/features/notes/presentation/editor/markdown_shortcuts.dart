@@ -111,8 +111,16 @@ extension MarkdownShortcuts on QuillController {
       selection,
       ChangeSource.local,
     );
-    // What is typed next is plain text again.
-    formatSelection(Attribute.clone(Attribute.inlineCode, null));
+    typePlainNext();
     return true;
   }
+
+  /// False at a line's end, where Quill reports the style of the text before.
+  bool isInlineCodeAt(int offset) =>
+      document.getPlainText(offset, 1) != '\n' &&
+      document.collectStyle(offset, 1).containsKey(Attribute.inlineCode.key);
+
+  /// Keeps what is typed next out of the inline code at the caret.
+  void typePlainNext() =>
+      formatSelection(Attribute.clone(Attribute.inlineCode, null));
 }

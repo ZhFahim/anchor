@@ -35,6 +35,9 @@ import WidgetKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Clipboard") {
       ClipboardChannel.register(with: registrar.messenger())
     }
+    if #available(iOS 17.0, *), let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Magnifier") {
+      MagnifierChannel.register(with: registrar)
+    }
   }
 }
 
@@ -46,6 +49,42 @@ enum ClipboardChannel {
       guard call.method == "changeCount" else { return result(FlutterMethodNotImplemented) }
       result(UIPasteboard.general.changeCount)
     }
+  }
+}
+
+/// iOS's own magnifier over Flutter's text, while a finger drags a caret or an end of the selection.
+@available(iOS 17.0, *)
+enum MagnifierChannel {
+  private static var session: UITextLoupeSession?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "anchor/magnifier", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "move":
+        guard let place = call.arguments as? [String: Double], let view = registrar.viewController?.view
+        else { return result(false) }
+        move(place, in: view)
+        result(session != nil)
+      case "hide":
+        session?.invalidate()
+        session = nil
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func move(_ place: [String: Double], in view: UIView) {
+    let caret = CGRect(
+      x: place["caretLeft"] ?? 0, y: place["caretTop"] ?? 0,
+      width: place["caretWidth"] ?? 0, height: place["caretHeight"] ?? 0)
+    let point = CGPoint(x: place["x"] ?? 0, y: caret.midY)
+    if session == nil {
+      session = UITextLoupeSession.begin(at: point, fromSelectionWidgetView: nil, in: view)
+    }
+    session?.move(to: point, withCaretRect: caret, trackingCaret: false)
   }
 }
 
