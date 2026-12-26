@@ -267,9 +267,11 @@ export function registerNoteFormats(Quill: QuillStatic) {
     new (
       ...args: never[]
     ): {
-      stack: { undo: unknown[] };
+      quill: QuillInstance;
+      stack: { undo: HistoryStep[]; redo: HistoryStep[] };
       cutoff(): void;
       undo(): void;
+      redo(): void;
       record(change: unknown, old: unknown): void;
       restoreSelection(item: unknown): void;
     };
@@ -282,6 +284,20 @@ export function registerNoteFormats(Quill: QuillStatic) {
       super.record(change, old);
       // Quill drops a step that cancels out but keeps its start time.
       if (this.stack.undo.length < count) this.cutoff();
+    }
+
+    undo() {
+      if (!this.stack.undo.length) return;
+      super.undo();
+      const edit = this.stack.redo.at(-1);
+      if (edit && !this.isKeepingSelection) leaveInlineCode(this.quill, edit);
+    }
+
+    redo() {
+      const edit = this.stack.redo.at(-1);
+      if (!edit) return;
+      super.redo();
+      leaveInlineCode(this.quill, edit);
     }
 
     restoreSelection(item: unknown) {
@@ -303,6 +319,22 @@ export function registerNoteFormats(Quill: QuillStatic) {
     PROTOCOL_WHITELIST: string[];
   };
   Link.PROTOCOL_WHITELIST = LINK_PROTOCOLS;
+}
+
+type HistoryStep = { delta: { ops: Op[] } };
+
+/**
+ * Types plain text once Undo or Redo puts the caret after inline code, unless
+ * `edit`, what was undone or redone, was typing code.
+ */
+function leaveInlineCode(quill: QuillInstance, edit: HistoryStep) {
+  if (edit.delta.ops.some((op) => op.insert && op.attributes?.code)) return;
+  const caret = quill.getSelection();
+  if (!caret?.index || caret.length) return;
+  const isCode = (index: number) =>
+    quill.getText(index, 1) !== "\n" && !!quill.getFormat(index, 1).code;
+  if (isCode(caret.index - 1) && !isCode(caret.index))
+    quill.format("code", false, "api");
 }
 
 function typedFormats(quill: QuillInstance, range: Range): Formats {
