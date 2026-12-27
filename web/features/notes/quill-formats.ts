@@ -315,6 +315,14 @@ export function registerNoteFormats(Quill: QuillStatic) {
   }
   Quill.register("modules/history", NoteHistory, true);
 
+  /** Browser translation swaps out text nodes, which Quill takes as deleting the text. */
+  class KeepUntranslated {
+    constructor(quill: QuillInstance) {
+      quill.root.setAttribute("translate", "no");
+    }
+  }
+  Quill.register("modules/keepUntranslated", KeepUntranslated, true);
+
   const Link = Quill.import("formats/link") as {
     PROTOCOL_WHITELIST: string[];
   };
