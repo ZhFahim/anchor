@@ -1,7 +1,9 @@
+import { openItemAfterEnter } from "./checked-item-enter";
 import {
   buildListIndentDelta,
   deltaToLines,
   getLineLength,
+  insertedBeforeCaret,
 } from "./quill-lines";
 
 // ============================================================================
@@ -370,7 +372,7 @@ const deleteEmptyLine: KeyHandler = function (range) {
 const splitSelection: KeyHandler = function (range) {
   const [first] = this.quill.getLine(range.index);
   const [last] = this.quill.getLine(range.index + range.length);
-  if (!first || first === last) return true;
+  if (!first || first === last) return !openItemAfterEnter(this.quill, range);
   this.quill.updateContents(
     {
       ops: [
@@ -426,25 +428,8 @@ const exitCodeBlock: KeyHandler = function (range) {
   return false;
 };
 
-const enterInTickedItem: KeyHandler = function (range) {
-  const [line, offset] = this.quill.getLine(range.index);
-  if (!line) return true;
-  const formats = line.formats();
-  const ops =
-    offset === 0 && line.length() > 1
-      ? [
-          { retain: range.index },
-          { insert: "\n", attributes: { ...formats, list: "unchecked" } },
-        ]
-      : [
-          { retain: range.index },
-          { insert: "\n", attributes: { ...formats, list: "checked" } },
-          { retain: line.length() - offset - 1 },
-          { retain: 1, attributes: { list: "unchecked" } },
-        ];
-  this.quill.updateContents({ ops }, "user");
-  this.quill.setSelection(range.index + 1, 0, "silent");
-  return false;
+const enterInCheckedItem: KeyHandler = function (range) {
+  return !openItemAfterEnter(this.quill, range);
 };
 
 const leaveEmptyListItem: KeyHandler = function (range, context) {
@@ -753,12 +738,13 @@ export const QUILL_MODULES = {
         format: ["code-block"],
         handler: leaveLastCodeLine,
       },
+      // The name of Quill's own binding, which this replaces.
       "checklist enter": {
         key: "Enter",
         shiftKey: null,
         collapsed: true,
         format: { list: "checked" },
-        handler: enterInTickedItem,
+        handler: enterInCheckedItem,
       },
       "list empty enter": {
         key: "Enter",
@@ -794,31 +780,6 @@ export const QUILL_MODULES = {
     },
   },
 } as const;
-
-export function insertedBeforeCaret(
-  quill: QuillInstance,
-  change: QuillDelta,
-): { from: number; text: string } | null {
-  let at = 0;
-  let inserted: { from: number; text: string } | null = null;
-  for (const op of change.ops) {
-    if (typeof op.retain === "number") at += op.retain;
-    else if (op.insert !== undefined) {
-      if (inserted || typeof op.insert !== "string") return null;
-      inserted = { from: at, text: op.insert };
-      at += op.insert.length;
-    }
-  }
-  const selection = quill.getSelection();
-  if (
-    !inserted ||
-    !selection ||
-    selection.length ||
-    selection.index !== inserted.from + inserted.text.length
-  )
-    return null;
-  return inserted;
-}
 
 /** Starts a block from a starter typed as text (Android, dictation). */
 export function startTypedBlock(quill: QuillInstance, change: QuillDelta) {
@@ -899,7 +860,6 @@ export function parseStoredContent(
   try {
     const parsed = JSON.parse(content) as unknown;
 
-    // Canonical Quill storage format: { ops: [...] }
     if (
       parsed &&
       typeof parsed === "object" &&

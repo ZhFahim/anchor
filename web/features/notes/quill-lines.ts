@@ -1,4 +1,4 @@
-import type { QuillOp } from "./quill";
+import type { QuillDelta, QuillInstance, QuillOp } from "./quill";
 
 /**
  * Represents a single line in the editor (content ops + trailing newline op).
@@ -24,7 +24,6 @@ export function deltaToLines(ops: QuillOp[]): DeltaLine[] {
           });
         }
         if (i < parts.length - 1) {
-          // A newline follows this part.
           lines.push({
             contentOps: currentContentOps,
             newlineOp: {
@@ -200,4 +199,30 @@ export function buildListIndentDelta(
   });
 
   return ops.length ? { ops } : null;
+}
+
+/** The one text `change` puts in, when the caret is right after it. */
+export function insertedBeforeCaret(
+  quill: QuillInstance,
+  change: QuillDelta,
+): { from: number; text: string } | null {
+  let at = 0;
+  let inserted: { from: number; text: string } | null = null;
+  for (const op of change.ops) {
+    if (typeof op.retain === "number") at += op.retain;
+    else if (op.insert !== undefined) {
+      if (inserted || typeof op.insert !== "string") return null;
+      inserted = { from: at, text: op.insert };
+      at += op.insert.length;
+    }
+  }
+  const selection = quill.getSelection();
+  if (
+    !inserted ||
+    !selection ||
+    selection.length ||
+    selection.index !== inserted.from + inserted.text.length
+  )
+    return null;
+  return inserted;
 }

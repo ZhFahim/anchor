@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
 import '../../domain/note_blocks.dart';
+import 'checklist_lines.dart';
 import 'document_lines.dart';
 import 'line_kind.dart';
 
@@ -243,6 +244,40 @@ extension EditorFormat on QuillController {
   }
 
   int get indentLevel => _style.attributes.indentLevel;
+
+  /// Opens the item Enter has just made in a checked one, with [caret] after
+  /// the line break. Null when Enter was in any other line.
+  Delta? openItemAfterEnter(int caret, {required bool isSorted}) {
+    if (!_isCheckedAt(caret) || !_isCheckedAt(caret - 1)) return null;
+    final lines = parseDocumentLines(document);
+    final below = lineIndexAt(lines, caret);
+    if (lines[below].startOffset != caret) return null;
+    // Enter at an item's start makes the empty one above it.
+    final isAbove = lines[below - 1].length == 1 && lines[below].length > 1;
+    final (:change, :start) = buildOpenItemDelta(
+      document,
+      lines,
+      isAbove ? below - 1 : below,
+      isSorted: isSorted,
+    );
+    final typingStyle = toggledStyle;
+    compose(change, selection, ChangeSource.local);
+    if (isSorted || !isAbove) {
+      updateSelection(
+        TextSelection.collapsed(offset: start),
+        ChangeSource.local,
+      );
+    }
+    toggledStyle = typingStyle;
+    return change;
+  }
+
+  bool _isCheckedAt(int offset) {
+    final line = document.queryChild(offset).node;
+    return line is Line &&
+        line.style.attributes[Attribute.list.key]?.value ==
+            Attribute.checked.value;
+  }
 
   /// Puts the caret on a new empty line of [kind] at the end of the note. A
   /// new checklist item goes above the checked items that end it.

@@ -18,15 +18,19 @@ class EditorTyping {
   EditorTyping({
     required NoteTextController controller,
     required TextEditingValue? Function() keyboardValue,
+    required bool Function() isChecklistSorted,
     required ValueChanged<int> onSlash,
   }) : _controller = controller,
        _keyboardValue = keyboardValue,
+       _isChecklistSorted = isChecklistSorted,
        _onSlash = onSlash;
 
   final NoteTextController _controller;
 
   /// The text and caret the keyboard has; null while none is open.
   final TextEditingValue? Function() _keyboardValue;
+
+  final bool Function() _isChecklistSorted;
 
   /// Gets where a "/" is typed.
   final ValueChanged<int> _onSlash;
@@ -216,10 +220,22 @@ class EditorTyping {
     final selection = _controller.selection;
     if (!selection.isCollapsed || selection.baseOffset != caret) return;
     if (_isCodeCarriedOver(caret)) _controller.typePlainNext();
+    var end = caret - 1;
+    if (isTyped) {
+      _controller.endLastStepWith(origin: end, () {
+        final change = _controller.openItemAfterEnter(
+          caret,
+          isSorted: _isChecklistSorted(),
+        );
+        if (change == null) return false;
+        end = change.transformPosition(end, force: false);
+        return true;
+      });
+    }
     if (_controller.ownUndoStep(_controller.applyMarkdownShortcut)) {
       Haptics.selection();
     } else if (isTyped) {
-      _controller.ownUndoStep(() => _controller.linkTypedAddress(caret - 1));
+      _controller.ownUndoStep(() => _controller.linkTypedAddress(end));
     }
   }
 

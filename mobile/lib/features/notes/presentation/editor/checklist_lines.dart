@@ -365,6 +365,64 @@ Delta buildGroupReorderDelta(
   return total!;
 }
 
+/// Opens the checked item [index], which Enter has just split off its
+/// neighbor. [isSorted] also moves it, without its sub-items, after the open
+/// items of its level. `start` is where the item is then.
+({Delta change, int start}) buildOpenItemDelta(
+  Document document,
+  List<ParsedLine> lines,
+  int index, {
+  required bool isSorted,
+}) {
+  final line = lines[index];
+  final open = {Attribute.list.key: Attribute.unchecked.value};
+  final change = Delta()
+    ..retain(line.startOffset + line.length - 1)
+    ..retain(1, open);
+  final gap = isSorted ? _openItemsEnd(lines, index) : index;
+  if (gap == index) return (change: change, start: line.startOffset);
+
+  final opened = [...lines];
+  opened[index] = ParsedLine(
+    startOffset: line.startOffset,
+    length: line.length,
+    newlineAttributes: {...?line.newlineAttributes, ...open},
+  );
+  final move = _buildSpanMoveDelta(
+    document.toDelta().compose(change),
+    document.length,
+    opened,
+    index,
+    index,
+    gap,
+  );
+  final above = lines[gap < index ? gap : gap - 1];
+  return (
+    change: change.compose(move),
+    start: gap < index
+        ? above.startOffset
+        : above.startOffset + above.length - line.length,
+  );
+}
+
+/// The gap after the last open item next to item [index], or before the first
+/// item when none is open.
+int _openItemsEnd(List<ParsedLine> lines, int index) {
+  final (groupStart, groupEnd) = checklistGroupAround(lines, index);
+  final level = lines[index].indent;
+  var first = index;
+  while (first > groupStart && lines[first - 1].indent >= level) {
+    first--;
+  }
+  var gap = first;
+  for (var i = first; i <= groupEnd && lines[i].indent >= level; i++) {
+    final isOpen = i != index && !lines[i].isChecked;
+    i = checklistBlockEnd(lines, i, lines.length - 1);
+    if (isOpen) gap = i + 1;
+  }
+  return gap;
+}
+
 Delta? buildUncheckAllDelta(List<ParsedLine> lines) {
   final delta = Delta();
   var cursor = 0;

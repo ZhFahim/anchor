@@ -1,8 +1,5 @@
-import {
-  insertedBeforeCaret,
-  type QuillDelta,
-  type QuillInstance,
-} from "./quill";
+import type { QuillDelta, QuillInstance } from "./quill";
+import { insertedBeforeCaret } from "./quill-lines";
 
 const SCHEMES = [
   "http://",
@@ -101,7 +98,10 @@ function lastWord(text: string): { start: number; word: string } | null {
 export function linkTypedAddress(quill: QuillInstance, change: QuillDelta) {
   const inserted = insertedBeforeCaret(quill, change);
   if (!inserted || !/^[  \n]$/.test(inserted.text)) return;
-  const end = inserted.from;
+  linkAddressBefore(quill, inserted.from);
+}
+
+export function linkAddressBefore(quill: QuillInstance, end: number) {
   const [line, offset] = quill.getLine(end);
   if (!line || line.formats()["code-block"]) return;
   const lineStart = end - offset;

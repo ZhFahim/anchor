@@ -1,0 +1,197 @@
+import Delta from "quill-delta";
+import { describe, expect, it } from "vitest";
+import { buildOpenItemDelta } from "./checked-item-enter";
+import type { QuillDelta, QuillOp } from "./quill";
+import {
+  deltaToLines,
+  getLineLength,
+  getLineText,
+  indentOf,
+} from "./quill-lines";
+
+const LISTS = { "[ ]": "unchecked", "[x]": "checked", "- ": "bullet" };
+
+/**
+ * One line of a note as "  [x]Eggs": two spaces for each level, then "[ ]",
+ * "[x]" or "- " for a list item. "|" is the caret, and "<" to ">" a selection.
+ */
+const LINE = /^((?: {2})*)(\[[ x]\]|- )?(.*)$/;
+
+function parse(note: string[]) {
+  const ops: QuillOp[] = [];
+  let text = "";
+  for (const line of note) {
+    const [, spaces, mark, words] = LINE.exec(line) ?? [];
+    text += `${words}\n`;
+    const plain = words.replace(/[|<>]/g, "");
+    if (plain) ops.push({ insert: plain });
+    const list = LISTS[mark as keyof typeof LISTS];
+    const indent = spaces.length / 2;
+    ops.push({
+      insert: "\n",
+      ...(list && { attributes: { list, ...(indent && { indent }) } }),
+    });
+  }
+  const index = text.search(/[|<]/);
+  const length = text.includes(">") ? text.indexOf(">") - index - 1 : 0;
+  return { contents: { ops }, range: { index, length } };
+}
+
+function show(contents: QuillDelta, caret: number) {
+  let start = 0;
+  return deltaToLines(contents.ops).map((line) => {
+    const list = line.newlineOp.attributes?.list;
+    const mark = Object.entries(LISTS).find(([, value]) => value === list);
+    const at = caret - start;
+    start += getLineLength(line);
+    let words = getLineText(line);
+    if (at >= 0 && at < getLineLength(line))
+      words = `${words.slice(0, at)}|${words.slice(at)}`;
+    return `${"  ".repeat(indentOf(line))}${mark?.[0] ?? ""}${words}`;
+  });
+}
+
+function enter(note: string[], isSorted: boolean) {
+  const { contents, range } = parse(note);
+  const opened = buildOpenItemDelta(contents, range, isSorted);
+  if (!opened) return null;
+  const after = new Delta(contents.ops as never).compose(
+    new Delta(opened.delta.ops as never),
+  );
+  return show({ ops: after.ops as QuillOp[] }, opened.caret);
+}
+
+describe("Enter in a checked item", () => {
+  const sorted: [string, string[], string[]][] = [
+    [
+      "at its end",
+      ["Shop", "[ ]Milk", "[ ]Tea", "[x]Eggs|", "[x]Bread", "After"],
+      ["Shop", "[ ]Milk", "[ ]Tea", "[ ]|", "[x]Eggs", "[x]Bread", "After"],
+    ],
+    [
+      "at its start",
+      ["[ ]Milk", "[x]Eggs", "[x]|Bread"],
+      ["[ ]Milk", "[ ]|", "[x]Eggs", "[x]Bread"],
+    ],
+    [
+      "between its words",
+      ["[ ]Milk", "[x]Eggs", "[x]Rye| bread"],
+      ["[ ]Milk", "[ ]| bread", "[x]Eggs", "[x]Rye"],
+    ],
+    [
+      "with every item checked",
+      ["Shop", "[x]Milk", "[x]Eggs", "[x]Bread|"],
+      ["Shop", "[ ]|", "[x]Milk", "[x]Eggs", "[x]Bread"],
+    ],
+    ["in a list of one", ["[x]|Milk"], ["[ ]|", "[x]Milk"]],
+    [
+      "in a sub-item",
+      ["[ ]Trip", "  [ ]Bags", "  [x]Shoes|", "  [x]Coat", "[x]Home"],
+      ["[ ]Trip", "  [ ]Bags", "  [ ]|", "  [x]Shoes", "  [x]Coat", "[x]Home"],
+    ],
+    [
+      "with sub-items",
+      ["[ ]Trip", "  [ ]Bags", "[x]Home|", "  [ ]Plants", "  [x]Keys"],
+      ["[ ]Trip", "  [ ]Bags", "[ ]|", "[x]Home", "  [ ]Plants", "  [x]Keys"],
+    ],
+    [
+      "in a checked item's sub-item",
+      ["[x]Home", "  [x]Plants", "  [x]Keys|"],
+      ["[x]Home", "  [ ]|", "  [x]Plants", "  [x]Keys"],
+    ],
+    [
+      "over open items that end the note",
+      ["[x]Milk|", "[ ]Tea", "[x]Eggs", "[ ]Bread"],
+      ["[x]Milk", "[ ]Tea", "[x]Eggs", "[ ]Bread", "[ ]|"],
+    ],
+    [
+      "between its words, over an open item",
+      ["[x]Oat| milk", "[ ]Tea", "[x]Eggs"],
+      ["[x]Oat", "[ ]Tea", "[ ]| milk", "[x]Eggs"],
+    ],
+    [
+      "over an open item with a bullet of its own",
+      ["[x]Milk|", "[ ]Tea", "  - Green", "After"],
+      ["[x]Milk", "[ ]Tea", "  - Green", "[ ]|", "After"],
+    ],
+    [
+      "next to another list",
+      ["[ ]Milk", "Then", "[x]Eggs|", "Last", "[ ]Bread"],
+      ["[ ]Milk", "Then", "[ ]|", "[x]Eggs", "Last", "[ ]Bread"],
+    ],
+    [
+      "with some of its words selected",
+      ["[ ]Milk", "[x]Rye <dark> bread"],
+      ["[ ]Milk", "[ ]| bread", "[x]Rye "],
+    ],
+    [
+      "with its first words selected",
+      ["[ ]Milk", "[x]<Rye> bread"],
+      ["[ ]Milk", "[ ]|", "[x] bread"],
+    ],
+  ];
+  it.each(sorted)(
+    "%s puts an open one after the open ones",
+    (_, note, expected) => {
+      expect(enter(note, true)).toEqual(expected);
+    },
+  );
+
+  const inPlace: [string, string[], string[]][] = [
+    [
+      "at its end",
+      ["[ ]Milk", "[x]Eggs|", "[x]Bread"],
+      ["[ ]Milk", "[x]Eggs", "[ ]|", "[x]Bread"],
+    ],
+    ["between its words", ["[x]Rye| bread"], ["[x]Rye", "[ ]| bread"]],
+    ["at its start", ["[x]Eggs", "[x]|Bread"], ["[x]Eggs", "[ ]", "[x]|Bread"]],
+    [
+      "in a sub-item",
+      ["[ ]Trip", "  [x]Bags|"],
+      ["[ ]Trip", "  [x]Bags", "  [ ]|"],
+    ],
+    [
+      "with some of its words selected",
+      ["[x]Rye <dark> bread"],
+      ["[x]Rye ", "[ ]| bread"],
+    ],
+  ];
+  it.each(inPlace)(
+    "%s opens the item next to it when checked items stay in place",
+    (_, note, expected) => {
+      expect(enter(note, false)).toEqual(expected);
+    },
+  );
+
+  it("keeps the formatting of the words it moves", () => {
+    const contents = {
+      ops: [
+        { insert: "Milk" },
+        { insert: "\n", attributes: { list: "checked" } },
+        { insert: "Rye bread", attributes: { bold: true } },
+        { insert: "\n", attributes: { list: "checked" } },
+      ],
+    };
+    const opened = buildOpenItemDelta(contents, { index: 8, length: 0 }, true);
+    expect(
+      new Delta(contents.ops as never).compose(
+        new Delta(opened?.delta.ops as never),
+      ).ops,
+    ).toEqual([
+      { insert: " bread", attributes: { bold: true } },
+      { insert: "\n", attributes: { list: "unchecked" } },
+      { insert: "Milk" },
+      { insert: "\n", attributes: { list: "checked" } },
+      { insert: "Rye", attributes: { bold: true } },
+      { insert: "\n", attributes: { list: "checked" } },
+    ]);
+  });
+
+  it.each([
+    ["an open item", ["[ ]Milk|", "[x]Eggs"]],
+    ["a plain line", ["Milk|", "[x]Eggs"]],
+    ["a selection over two items", ["[x]Mi<lk", "[x]Eg>gs"]],
+  ])("leaves %s to the editor", (_, note) => {
+    expect(enter(note, true)).toBeNull();
+  });
+});

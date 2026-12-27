@@ -228,6 +228,7 @@ class RichTextEditorState extends State<RichTextEditor>
         final TextInputClient client => client.currentTextEditingValue,
         _ => null,
       },
+      isChecklistSorted: () => widget.sortChecklistItems,
       onSlash: (offset) => _typedSlashOffset = offset,
     );
     _undoableEdits = UndoableEdits(
