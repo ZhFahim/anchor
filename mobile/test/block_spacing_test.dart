@@ -50,7 +50,7 @@ final _note = jsonEncode({
 void main() {
   late QuillController controller;
 
-  Future<void> pumpNote(WidgetTester tester) async {
+  Future<void> pumpNote(WidgetTester tester, {String? content}) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final scroll = ScrollController();
@@ -64,7 +64,7 @@ void main() {
           body: SingleChildScrollView(
             controller: scroll,
             child: RichTextEditor(
-              initialContent: _note,
+              initialContent: content ?? _note,
               focusNode: focus,
               canEdit: true,
               scrollController: scroll,
@@ -168,4 +168,48 @@ void main() {
       closeTo(NoteBlockSpacing.codeInset.bottom + spacing.heading(2).top, 0.01),
     );
   });
+
+  for (final (kind, attributes) in <(String, Map<String, Object>?)>[
+    ('plain line', null),
+    ('checklist item', {'list': 'unchecked'}),
+    ('bullet', {'list': 'bullet'}),
+    ('quote', {'blockquote': true}),
+    ('code line', {'code-block': true}),
+    ('heading', {'header': 1}),
+  ]) {
+    testWidgets('an empty $kind is as tall as one with text', (tester) async {
+      await pumpNote(
+        tester,
+        content: jsonEncode({
+          'ops': [
+            for (final word in ['above', '', 'below']) ...[
+              if (word.isNotEmpty) {'insert': word},
+              _line('\n', attributes),
+            ],
+          ],
+        }),
+      );
+      double distance() =>
+          text(tester, 'below').top - text(tester, 'above').top;
+      final whenEmpty = distance();
+
+      controller.replaceText(
+        6,
+        0,
+        'x',
+        const TextSelection.collapsed(offset: 7),
+      );
+      await tester.pump();
+      expect(distance(), whenEmpty);
+
+      controller.replaceText(
+        6,
+        1,
+        '',
+        const TextSelection.collapsed(offset: 6),
+      );
+      await tester.pump();
+      expect(distance(), whenEmpty);
+    });
+  }
 }

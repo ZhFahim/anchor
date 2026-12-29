@@ -53,6 +53,25 @@ void main() {
     });
   });
 
+  group('orderedMarker', () {
+    test('is a number at the top level, a letter one level in and a roman '
+        'numeral two levels in, then round again', () {
+      expect(orderedMarker(3, 0), '3');
+      expect(orderedMarker(3, 1), 'c');
+      expect(orderedMarker(3, 2), 'iii');
+      expect(orderedMarker(3, 3), '3');
+    });
+
+    test('goes on past z and past x', () {
+      expect(orderedMarker(26, 1), 'z');
+      expect(orderedMarker(27, 1), 'aa');
+      expect(orderedMarker(53, 1), 'ba');
+      expect(orderedMarker(4, 2), 'iv');
+      expect(orderedMarker(14, 2), 'xiv');
+      expect(orderedMarker(49, 2), 'xlix');
+    });
+  });
+
   group('foldCheckedItems', () {
     String checklist(List<bool> checked) => [
       for (final (i, isChecked) in checked.indexed)

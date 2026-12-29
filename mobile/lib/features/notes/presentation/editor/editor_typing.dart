@@ -1,16 +1,20 @@
 import 'dart:async';
 
-import 'package:dart_quill_delta/dart_quill_delta.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+// ignore: experimental_member_use
+import 'package:flutter_quill/internal.dart' show ClipboardServiceProvider;
 
 import '../../../../core/motion/haptics.dart';
+import 'copied_note_text.dart';
 import 'editor_format.dart';
 import 'editor_link.dart';
+import 'editor_paste.dart';
 import 'editor_text_menu.dart';
 import 'markdown_shortcuts.dart';
 import 'note_text_controller.dart';
 import 'undoable_edit.dart';
+import 'word_corrections.dart';
 
 /// What typing, pasting and the keyboard's corrections do to the text besides
 /// putting it in: shortcuts, links and kept formatting.
@@ -55,11 +59,15 @@ class EditorTyping {
   /// Quill sends typing one character at a time, a paste all at once, and a
   /// word the keyboard corrects as the part that changed.
   bool replaceText(int index, int length, Object? data) {
+    if (!_isApplying && data is String) _keepStyles(index, length, data);
     if (data == '' && length == 1 && _isBackspaceAtLineStart(index)) {
       return !_controller.handleBackspaceAtLineStart(index + 1);
     }
     if (_isApplying || data is! String || data.isEmpty) return true;
-    if (length > 0 && index + length == _controller.document.length) {
+    if (data == '\n' && length == 0 && _stepOutBelowChecked(index)) {
+      return false;
+    }
+    if (length > 0 && _isToTheEnd(index, length)) {
       _replaceKeepingLastBreak(index, length, data);
       return false;
     }
@@ -78,6 +86,28 @@ class EditorTyping {
     }
     return !isRewrite;
   }
+
+  /// After Enter and a deletion Quill goes on in the styles of the text before
+  /// the caret, whatever the toolbar shows.
+  void _keepStyles(int index, int length, String data) {
+    final isEnter = _enter.hasMatch(data) && !_isToTheEnd(index, length);
+    if (!isEnter && data.isNotEmpty) return;
+    final styles = _controller.keptStyles;
+    final toggled = _controller.toggledStyle;
+    // Quill would format the line break too.
+    if (isEnter) _controller.toggledStyle = const Style();
+    scheduleMicrotask(() {
+      if (_isDisposed || !_controller.selection.isCollapsed) return;
+      if (isEnter || _controller.isOnEmptyLine) {
+        _controller.keepStyles(styles);
+      } else if (toggled.isNotEmpty) {
+        _controller.forceToggledStyle(toggled);
+      }
+    });
+  }
+
+  bool _isToTheEnd(int index, int length) =>
+      index + length == _controller.document.length;
 
   /// Keeps the line break every note ends with, which Quill can't take out,
   /// when a keyboard replaces text up to the end.
@@ -107,67 +137,62 @@ class EditorTyping {
     return value.text == after || '${value.text}\n' == after ? value : null;
   }
 
-  /// Replaces only the words that differ, so the others keep their
-  /// formatting. False when nothing is kept.
   bool _replaceChanged(int index, int length, String data) {
     final keyboard = _keyboardChange(index, length, data);
     if (keyboard == null) return false;
     final old = _controller.document.getPlainText(index, length);
-    final caret = keyboard.selection;
     if (old == data) {
-      _controller.updateSelection(caret, ChangeSource.local);
+      _controller.updateSelection(keyboard.selection, ChangeSource.local);
       return true;
     }
-    final changes = (Delta()..insert(old)).diff(Delta()..insert(data));
-    if (!changes.toList().any((op) => op.isRetain)) return false;
-    final edits = <({int at, int deleted, String inserted})>[];
-    var at = 0;
-    for (final op in changes.toList()) {
-      if (op.isRetain) {
-        at += op.length!;
-        continue;
-      }
-      final deleted = op.isDelete ? op.length! : 0;
-      final inserted = op.isInsert ? op.data! as String : '';
-      final last = edits.lastOrNull;
-      if (last != null && last.at + last.deleted == at) {
-        edits.last = (
-          at: last.at,
-          deleted: last.deleted + deleted,
-          inserted: last.inserted + inserted,
-        );
-      } else {
-        edits.add((at: at, deleted: deleted, inserted: inserted));
-      }
-      at += deleted;
-    }
+    final corrections = findWordCorrections(old, data);
+    if (corrections == null) return false;
     // From the end, so earlier offsets stay valid.
-    for (final (order, edit) in edits.reversed.indexed) {
-      final start = index + edit.at;
+    for (final (order, word) in corrections.reversed.indexed) {
+      final start = index + word.at;
+      final isLast = order == corrections.length - 1;
       apply(
         () => _controller.replaceText(
           start,
-          edit.deleted,
-          edit.inserted,
-          order == edits.length - 1
-              ? caret
-              : TextSelection.collapsed(offset: start + edit.inserted.length),
+          word.length,
+          word.corrected,
+          isLast
+              ? keyboard.selection
+              : TextSelection.collapsed(offset: start + word.corrected.length),
+          // The keyboard would get the half corrected text back.
+          // ignore: experimental_member_use
+          shouldNotifyListeners: isLast,
         ),
       );
     }
     return true;
   }
 
-  /// The menu's Paste: an address goes in as a link.
-  Future<bool> pasteClipboardAddress() async {
+  Future<void> pasteClipboard() async {
     final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final html = await _clipboardHtml();
     final selection = _controller.selection;
-    if (_isDisposed || !selection.isValid) return false;
-    return _pasteAddress(
-      selection.start,
-      selection.end - selection.start,
-      clip?.text ?? '',
-    );
+    if (_isDisposed || !selection.isValid) return;
+    final (start, end) = (selection.start, selection.end);
+    final text = clip?.text ?? '';
+    if (_pasteAddress(start, end - start, text)) return;
+    _controller.ownUndoStep(() {
+      if (html != null && _controller.pasteHtml(html, plainText: text)) {
+        return true;
+      }
+      return _pasteWords(_controller.copyOf(text), text, start, end);
+    });
+  }
+
+  Future<String?> _clipboardHtml() async {
+    try {
+      // ignore: experimental_member_use
+      return await ClipboardServiceProvider.instance.getHtmlText();
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
   }
 
   /// Apple's Paste and a keyboard's clipboard put text in as if typed. An
@@ -186,18 +211,25 @@ class EditorTyping {
     final text = isOverSelection
         ? _controller.document.getPlainText(start, index - start) + data
         : data;
-    final formatting = EditorTextMenu.copiedFormatting(text);
-    if (formatting == null) return _pasteAddress(start, end - start, text);
-    apply(
-      () => _controller.replaceText(
-        start,
-        end - start,
-        formatting,
-        TextSelection.collapsed(offset: start + text.length),
-      ),
-    );
-    return true;
+    final copied =
+        EditorTextMenu.copyOf(text) ??
+        (_severalWords.hasMatch(text) ? _controller.copyOf(text) : null);
+    // A text shortcut puts its address in place of a word that isn't selected.
+    final isPaste = length == 0 || isOverSelection;
+    if (isPaste && _pasteAddress(start, end - start, text)) return true;
+    if (copied == null && !_addsLines(start, end, text)) return false;
+    return _controller.ownUndoStep(() => _pasteWords(copied, text, start, end));
   }
+
+  /// A keyboard that corrects several lines replaces whole lines.
+  bool _addsLines(int start, int end, String text) =>
+      _lines.hasMatch(text) &&
+      !_controller.document.getPlainText(start, end - start).contains('\n');
+
+  bool _pasteWords(CopiedNoteText? copied, String text, int start, int end) =>
+      copied == null
+      ? _controller.pasteText(text, start, end)
+      : _controller.pasteCopied(copied, start, end, plainText: text);
 
   bool _pasteAddress(int start, int length, String text) {
     var isLinked = false;
@@ -214,12 +246,17 @@ class EditorTyping {
         _controller.document.getPlainText(index, 1) == '\n';
   }
 
+  bool _stepOutBelowChecked(int index) =>
+      _isChecklistSorted() &&
+      _controller.ownStepFromCaret(
+        () => _controller.stepOutBelowChecked(index),
+      );
+
   /// Runs once Quill has moved the caret past what was typed.
   void _afterTyping(int caret, {required bool isTyped}) {
     if (_isDisposed) return;
     final selection = _controller.selection;
     if (!selection.isCollapsed || selection.baseOffset != caret) return;
-    if (_isCodeCarriedOver(caret)) _controller.typePlainNext();
     var end = caret - 1;
     if (isTyped) {
       _controller.endLastStepWith(origin: end, () {
@@ -232,19 +269,14 @@ class EditorTyping {
         return true;
       });
     }
+    final styles = _controller.keptStyles;
     if (_controller.ownUndoStep(_controller.applyMarkdownShortcut)) {
+      _controller.keepStyles(styles);
       Haptics.selection();
     } else if (isTyped) {
       _controller.ownUndoStep(() => _controller.linkTypedAddress(end));
     }
   }
-
-  /// Quill starts a new line with the formatting of the last one. Inline code
-  /// goes on only where Enter split it.
-  bool _isCodeCarriedOver(int caret) =>
-      _controller.toggledStyle.containsKey(Attribute.inlineCode.key) &&
-      _controller.document.getPlainText(caret - 1, 1) == '\n' &&
-      !_controller.isInlineCodeAt(caret);
 
   void _afterBacktick(int caret) {
     if (_isDisposed) return;
@@ -257,6 +289,10 @@ class EditorTyping {
 }
 
 final _typedBreak = RegExp(r'^\S*[ \u00a0\n]$');
+
+final _severalWords = RegExp(r'\S\s+\S|\n');
+
+final _lines = RegExp(r'\n[^]');
 
 /// Enter, with the words the keyboard corrects at it.
 final _enter = RegExp(r'^[^\n]*\n$');

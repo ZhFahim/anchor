@@ -1,5 +1,5 @@
 import type { QuillDelta, QuillInstance } from "./quill";
-import { insertedBeforeCaret } from "./quill-lines";
+import { insertedBeforeCaret, textWithEmbeds } from "./quill-lines";
 
 const SCHEMES = [
   "http://",
@@ -73,6 +73,12 @@ export function isFullUrl(raw: string): boolean {
   return lower.startsWith("www.") && isHostLike(trimmed);
 }
 
+export function isAddressText(text: string, link?: unknown): boolean {
+  if (!text || text !== text.trim()) return false;
+  if (isFullUrl(text)) return true;
+  return isLikelyUrl(text) && normalizeUrl(text) === link;
+}
+
 const EMAIL = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$/i;
 
 export function typedAddressLink(word: string): string | null {
@@ -86,10 +92,10 @@ function lastWord(text: string): { start: number; word: string } | null {
   if (!match) return null;
   let word = match[0];
   let start = match.index;
-  const lead = /^[("'<[{]*/.exec(word)?.[0].length ?? 0;
+  const lead = /^[("'<[{“‘]*/.exec(word)?.[0].length ?? 0;
   word = word.slice(lead);
   start += lead;
-  word = word.replace(/[.,;:!?'">\]}]+$/, "");
+  word = word.replace(/[.,;:!?'">\]}”’]+$/, "");
   while (word.endsWith(")") && word.split(")").length > word.split("(").length)
     word = word.slice(0, -1);
   return word ? { start, word } : null;
@@ -105,7 +111,7 @@ export function linkAddressBefore(quill: QuillInstance, end: number) {
   const [line, offset] = quill.getLine(end);
   if (!line || line.formats()["code-block"]) return;
   const lineStart = end - offset;
-  const found = lastWord(quill.getText(lineStart, offset));
+  const found = lastWord(textWithEmbeds(quill, lineStart, offset));
   if (!found) return;
   const url = typedAddressLink(found.word);
   if (!url) return;

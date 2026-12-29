@@ -2480,6 +2480,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editorPlaceholder => 'Schreib los';
 
   @override
+  String get editorEmbedPicture => 'Bild';
+
+  @override
+  String get editorEmbedVideo => 'Video';
+
+  @override
+  String get editorEmbedUnsupported => 'Nicht unterstützter Inhalt';
+
+  @override
   String get commonTryAgain => 'Erneut versuchen';
 
   @override

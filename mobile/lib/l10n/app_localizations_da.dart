@@ -2453,6 +2453,15 @@ class AppLocalizationsDa extends AppLocalizations {
   String get editorPlaceholder => 'Kom i gang med at skrive';
 
   @override
+  String get editorEmbedPicture => 'Picture';
+
+  @override
+  String get editorEmbedVideo => 'Video';
+
+  @override
+  String get editorEmbedUnsupported => 'Unsupported content';
+
+  @override
   String get commonTryAgain => 'Prøv igen';
 
   @override

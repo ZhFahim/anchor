@@ -310,6 +310,32 @@ void main() {
       expect(controller.hasTextStyle, isFalse);
     });
 
+    test('takes off the colors and sizes an earlier version pasted', () {
+      final controller =
+          controllerAt(0, [
+            {
+              'insert': 'pasted',
+              'attributes': {
+                'color': '#ff222222',
+                'background': '#ffffffff',
+                'size': '18',
+                'font': 'Arial',
+              },
+            },
+            {'insert': '\n'},
+          ])..updateSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 6),
+            ChangeSource.local,
+          );
+      expect(controller.hasTextStyle, isTrue);
+
+      controller.clearTextStyles();
+
+      expect(controller.document.toDelta().toJson(), [
+        {'insert': 'pasted\n'},
+      ]);
+    });
+
     test('at the caret, turns off what the next typing gets', () {
       final controller = controllerAt(8, styled);
       expect(controller.hasTextStyle, isTrue);

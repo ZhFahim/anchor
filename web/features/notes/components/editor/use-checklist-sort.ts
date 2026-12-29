@@ -194,6 +194,10 @@ export function useChecklistSort({
       selection.index + selection.length <
         starts[caretLine] + getLineLength(lines[caretLine]);
 
+    // Quill restores a selection left in the text, and takes the focus with it.
+    if (document.activeElement !== quill.root && quill.getSelection())
+      document.getSelection()?.removeAllRanges();
+
     // Quill may rewrite a row into another line.
     const host = live.current.containerEl;
     host?.classList.add(SORTING);

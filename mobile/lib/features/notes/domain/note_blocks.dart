@@ -196,33 +196,51 @@ List<String?> orderedMarkers(List<NoteBlock?> blocks) {
     for (var k = level + 1; k < counts.length; k++) {
       counts[k] = 0;
     }
-    out.add('${_marker(counts[level], level)}.');
+    out.add('${orderedMarker(counts[level], level)}.');
   }
   return out;
 }
 
-String _marker(int number, int level) => switch (level % 3) {
+String orderedMarker(int number, int level) => switch (level % 3) {
   0 => '$number',
-  1 => String.fromCharCode(96 + ((number - 1) % 26) + 1),
+  1 => _letters(number),
   _ => _roman(number),
 };
 
+String _letters(int number) {
+  var letters = '';
+  for (var rest = number; rest > 0; rest = (rest - 1) ~/ 26) {
+    letters = String.fromCharCode(97 + (rest - 1) % 26) + letters;
+  }
+  return letters;
+}
+
+const _romanNumerals = [
+  (1000, 'm'),
+  (900, 'cm'),
+  (500, 'd'),
+  (400, 'cd'),
+  (100, 'c'),
+  (90, 'xc'),
+  (50, 'l'),
+  (40, 'xl'),
+  (10, 'x'),
+  (9, 'ix'),
+  (5, 'v'),
+  (4, 'iv'),
+  (1, 'i'),
+];
+
 String _roman(int number) {
-  const numerals = [
-    'i',
-    'ii',
-    'iii',
-    'iv',
-    'v',
-    'vi',
-    'vii',
-    'viii',
-    'ix',
-    'x',
-  ];
-  return number >= 1 && number <= numerals.length
-      ? numerals[number - 1]
-      : '$number';
+  final roman = StringBuffer();
+  var rest = number;
+  for (final (value, numeral) in _romanNumerals) {
+    while (rest >= value) {
+      roman.write(numeral);
+      rest -= value;
+    }
+  }
+  return roman.toString();
 }
 
 final _eastAsian = RegExp(

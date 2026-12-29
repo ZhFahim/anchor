@@ -405,6 +405,39 @@ Delta buildGroupReorderDelta(
   );
 }
 
+/// Null unless [index] is an empty item with only checked ones after it on its
+/// level.
+({Delta change, int caret})? buildLineBelowCheckedDelta(
+  List<ParsedLine> lines,
+  int index,
+) {
+  final item = lines[index];
+  if (!item.isChecklist || item.length > 1) return null;
+  final level = item.indent;
+  bool isOnLevel(int lineIndex) =>
+      lineIndex < lines.length &&
+      lines[lineIndex].isChecklist &&
+      lines[lineIndex].indent == level;
+  var lastIndex = index;
+  while (isOnLevel(lastIndex + 1) && lines[lastIndex + 1].isChecked) {
+    lastIndex = checklistBlockEnd(lines, lastIndex + 1, lines.length - 1);
+  }
+  if (lastIndex == index || isOnLevel(lastIndex + 1)) return null;
+
+  final last = lines[lastIndex];
+  final lineBreak = last.startOffset + last.length - 1;
+  final change = Delta()
+    ..retain(item.startOffset)
+    ..delete(1)
+    ..retain(lineBreak - item.startOffset - 1)
+    ..insert('\n', last.newlineAttributes)
+    ..retain(1, {
+      Attribute.list.key: level > 0 ? item.listType : null,
+      if (last.indent > 0) ...indentAttributes(level > 0 ? level - 1 : 0),
+    });
+  return (change: change, caret: lineBreak);
+}
+
 /// The gap after the last open item next to item [index], or before the first
 /// item when none is open.
 int _openItemsEnd(List<ParsedLine> lines, int index) {

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,7 +60,6 @@ class _LinkEditSheetState extends State<LinkEditSheet> {
   void initState() {
     super.initState();
     _url.addListener(() => setState(() {}));
-    if (!_isEditing) _prefillFromClipboard();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       (widget.initialText.isEmpty && widget.initialUrl.isEmpty
@@ -80,24 +78,17 @@ class _LinkEditSheetState extends State<LinkEditSheet> {
     super.dispose();
   }
 
-  Future<void> _prefillFromClipboard() async {
-    try {
-      final copied =
-          (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
-      if (mounted && _url.text.isEmpty && isLikelyUrl(copied)) {
-        _url.text = copied.trim();
-      }
-    } catch (_) {}
-  }
-
   bool get _canSave => isLikelyUrl(_url.text);
 
   void _save() {
     if (!_canSave) return;
     final url = normalizeUrl(_url.text.trim());
-    final text = _text.text.trim().isEmpty
+    final typed = _text.text.trim();
+    final text = typed.isEmpty
         ? _url.text.trim()
-        : _text.text.trim();
+        : _text.text == widget.initialText
+        ? widget.initialText
+        : typed;
     Haptics.success();
     widget.onSubmit(text, url);
     Navigator.of(context).pop();

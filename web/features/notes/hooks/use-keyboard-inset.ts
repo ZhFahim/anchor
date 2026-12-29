@@ -29,11 +29,13 @@ export function useKeyboardInset(
     const phone = window.matchMedia("(width < 768px)");
     let covered = 0;
     let frame = 0;
+    let isTicking = false;
 
     const keepCaretVisible = () => {
       const editor = scroller.querySelector(".ql-editor");
       const selection = document.getSelection();
       if (
+        isTicking ||
         !editor ||
         document.activeElement !== editor ||
         !selection?.rangeCount ||
@@ -54,6 +56,9 @@ export function useKeyboardInset(
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(keepCaretVisible);
+    };
+    const onPress = (e: Event) => {
+      isTicking = (e.target as Element).matches?.(".ql-ui") ?? false;
     };
     const measure = () => {
       const next =
@@ -76,6 +81,8 @@ export function useKeyboardInset(
     viewport?.addEventListener("resize", measure);
     viewport?.addEventListener("scroll", measure);
     document.addEventListener("selectionchange", schedule);
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("keydown", onPress, true);
     const resized = new ResizeObserver(schedule);
     resized.observe(scroller);
     return () => {
@@ -83,6 +90,8 @@ export function useKeyboardInset(
       viewport?.removeEventListener("resize", measure);
       viewport?.removeEventListener("scroll", measure);
       document.removeEventListener("selectionchange", schedule);
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("keydown", onPress, true);
       resized.disconnect();
       note.style.removeProperty("--keyboard");
     };

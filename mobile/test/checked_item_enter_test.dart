@@ -324,6 +324,77 @@ void main() {
     }
   });
 
+  testWidgets('Enter on an empty item moves it out a level, then out of the '
+      'list, also in the middle of the list', (tester) async {
+    await expectEnter(
+      tester,
+      ['[ ]Milk', '[ ]|', '[ ]Eggs'],
+      ['[ ]Milk', '|', '[ ]Eggs'],
+      isSorted: true,
+    );
+    await expectEnter(
+      tester,
+      ['[ ]Milk', '  [ ]|', '[ ]Eggs'],
+      ['[ ]Milk', '[ ]|', '[ ]Eggs'],
+      isSorted: true,
+    );
+    await expectEnter(
+      tester,
+      ['[ ]Milk', '  [ ]|'],
+      ['[ ]Milk', '[ ]|'],
+      isSorted: true,
+    );
+  });
+
+  testWidgets('Enter on an empty item above checked ones steps out below them, '
+      'so the checklist stays in one piece', (tester) async {
+    Future<void> expectBelow(List<String> note, List<String> expected) =>
+        expectEnter(tester, note, expected, isSorted: true);
+
+    await expectBelow(
+      ['[ ]Milk', '[ ]|', '[x]Eggs', '[x]Bread'],
+      ['[ ]Milk', '[x]Eggs', '[x]Bread', '|'],
+    );
+    await expectBelow(
+      ['[ ]|', '[x]Trip', '  [ ]Bags', '  - Passport', 'After'],
+      ['[x]Trip', '  [ ]Bags', '  - Passport', '|', 'After'],
+    );
+    await expectBelow(
+      ['[ ]Trip', '  [ ]|', '  [x]Bags', '[ ]Shop'],
+      ['[ ]Trip', '  [x]Bags', '[ ]|', '[ ]Shop'],
+    );
+    await expectBelow(
+      ['[ ]Trip', '  [ ]Bags', '    [ ]|', '    [x]Socks', '[x]Shop'],
+      ['[ ]Trip', '  [ ]Bags', '    [x]Socks', '  [ ]|', '[x]Shop'],
+    );
+    await expectBelow(['[ ]|', '  [x]Eggs'], ['|', '  [x]Eggs']);
+    await expectBelow(
+      ['[ ]|', '[x]Eggs', '[ ]Milk'],
+      ['|', '[x]Eggs', '[ ]Milk'],
+    );
+    await expectEnter(
+      tester,
+      ['[ ]Milk', '[ ]|', '[x]Eggs'],
+      ['[ ]Milk', '|', '[x]Eggs'],
+      isSorted: false,
+    );
+  });
+
+  testWidgets('Enter twice at the end of a checklist goes on below it', (
+    tester,
+  ) async {
+    for (final note in [
+      ['[ ]Milk|', '[x]Eggs'],
+      ['[ ]Milk', '[x]Eggs|'],
+    ]) {
+      final state = await pumpNote(tester, note, isSorted: true);
+      for (final character in ['\n', '\n', 'H', 'i']) {
+        await type(tester, character);
+      }
+      expect(_noteOf(state.controller), ['[ ]Milk', '[x]Eggs', 'Hi|']);
+    }
+  });
+
   testWidgets('words typed after Enter go into the open item, and Enter there '
       'adds the next one', (tester) async {
     final state = await pumpNote(tester, [

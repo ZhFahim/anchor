@@ -129,7 +129,7 @@ class ChecklistSorter {
     int follow(int offset) {
       final index = lineIndexAt(lines, offset);
       final position = order.indexOf(index);
-      if (position == -1 || index == lineIndex) return offset;
+      if (position == -1) return offset;
       var start = lines[groupStart].startOffset;
       for (final moved in order.take(position)) {
         start += lines[moved].length;

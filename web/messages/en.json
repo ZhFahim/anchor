@@ -1256,6 +1256,18 @@
   "@editorLoadingNote": {
     "description": "Shown while a very long note is being laid out."
   },
+  "editorEmbedPicture": "Picture",
+  "@editorEmbedPicture": {
+    "description": "A small label in the note text, in place of a picture from another app that Anchor can't show. Noun. Short."
+  },
+  "editorEmbedVideo": "Video",
+  "@editorEmbedVideo": {
+    "description": "A small label in the note text, in place of a video from another app that Anchor can't show. Noun. Short."
+  },
+  "editorEmbedUnsupported": "Unsupported content",
+  "@editorEmbedUnsupported": {
+    "description": "A small label in the note text, in place of something from another app that Anchor can't show. Short."
+  },
   "editorOutline": "Outline",
   "@editorOutline": {
     "description": "Screen reader name of the list of the note’s headings at the side of a long note. Noun."

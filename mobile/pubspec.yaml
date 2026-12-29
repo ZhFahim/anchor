@@ -83,6 +83,7 @@ dependencies:
   # Rich Text Editor
   flutter_quill: ^11.6.0
   dart_quill_delta: ^10.8.3
+  html: ^0.15.7
 
   # Utilities
   path_provider: ^2.1.6

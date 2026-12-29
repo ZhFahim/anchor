@@ -36,13 +36,29 @@ extension LinkEditing on QuillController {
   }
 
   void replaceWithLink(int start, int length, String text, String url) {
-    replaceText(start, length, '', null);
-    insertLink(start, text, url);
+    final link = LinkAttribute(url);
+    if (document.getPlainText(start, length) == text) {
+      formatText(start, length, link);
+    } else {
+      final shared = document.collectStyle(start, length).attributes;
+      compose(
+        Delta()
+          ..retain(start)
+          ..insert(text, {
+            for (final key in textStyleKeys) key: ?shared[key]?.value,
+            ...link.toJson(),
+          })
+          ..delete(length),
+        selection,
+        ChangeSource.local,
+      );
+    }
+    updateSelection(
+      TextSelection.collapsed(offset: start + text.length),
+      ChangeSource.local,
+    );
   }
 
-  /// Puts in [text] as a link when it is a whole address; over selected words
-  /// it links them instead. False for other text and in code, which then go
-  /// in as they are.
   bool pasteAddress(int start, int length, String text) {
     final raw = text.trim();
     if (!isFullUrl(raw) || _lineKindAt(start) == LineKind.code) return false;
@@ -50,14 +66,18 @@ extension LinkEditing on QuillController {
     if (length == 0) {
       insertLink(start, raw, url);
     } else {
-      formatText(start, length, LinkAttribute(url));
-      updateSelection(
-        TextSelection.collapsed(offset: start + length),
-        ChangeSource.local,
-      );
+      final words = _isAddress(start, length)
+          ? raw
+          : document.getPlainText(start, length);
+      replaceWithLink(start, length, words, url);
     }
     return true;
   }
+
+  bool _isAddress(int start, int length) => isAddressText(
+    document.getPlainText(start, length),
+    document.collectStyle(start, length).attributes[Attribute.link.key]?.value,
+  );
 
   LineKind _lineKindAt(int offset) {
     final line = document.queryChild(offset).node;

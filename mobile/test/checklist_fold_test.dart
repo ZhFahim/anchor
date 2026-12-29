@@ -269,6 +269,29 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('the row folds along the whole width of the text', (
+    tester,
+  ) async {
+    final state = await pumpNote(tester, groceries);
+    final row = tester.getRect(find.byType(CheckedFoldRow));
+    final text = tester.getRect(find.byType(QuillEditor));
+    final selectionBefore = state.controller.selection;
+    expect(row.width, moreOrLessEquals(text.width, epsilon: 0.01));
+
+    await tester.tapAt(Offset(row.right - 8, row.center.dy));
+    await tester.pump();
+
+    expect(folds, [true]);
+    expect(checkboxOf('Eggs'), findsNothing);
+    expect(focus.hasFocus, isFalse);
+    expect(state.controller.selection, selectionBefore);
+
+    await tester.tapAt(Offset(row.right - 8, row.center.dy));
+    await tester.pump();
+    expect(folds, [true, false]);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a note you can only view folds too', (tester) async {
     await pumpNote(tester, groceries, canEdit: false);
 
@@ -297,8 +320,118 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('ticking the item the caret is in while folded leaves the fold '
+      'and puts the caret in the last open item', (tester) async {
+    final state = await pumpNote(tester, groceries, folded: true);
+    focus.requestFocus();
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 3),
+      ChangeSource.local,
+    );
+    await tester.pump();
+
+    await tester.tap(checkboxOf('Oat milk'));
+    await tester.pump(AnchorTokens.motionDurationSinkDelay);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(folds, isEmpty);
+    expect(checkboxOf('Oat milk'), findsNothing);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 'Coffee beans'.length),
+    );
+  });
+
+  testWidgets('ticking the item the caret is in and Undo keep the fold in a '
+      'list that ends the note', (tester) async {
+    final state = await pumpNote(
+      tester,
+      groceries.take(4).toList(),
+      folded: true,
+    );
+    focus.requestFocus();
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 'Oat milk'.length),
+      ChangeSource.local,
+    );
+    await tester.pump();
+
+    await tester.tap(checkboxOf('Oat milk'));
+    await tester.pump(AnchorTokens.motionDurationSinkDelay);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(folds, isEmpty);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 'Coffee beans'.length),
+    );
+    state.controller.undo();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(folds, isEmpty);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 'Oat milk'.length),
+    );
+
+    state.controller.redo();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(folds, isEmpty);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 'Coffee beans'.length),
+    );
+  });
+
+  testWidgets('ticking the last open item while only reading keeps the fold', (
+    tester,
+  ) async {
+    final state = await pumpNote(tester, const [
+      ('Eggs', 'unchecked', 0),
+      ('Butter', 'checked', 0),
+      ('Honey', 'checked', 0),
+    ], folded: true);
+
+    await tester.tap(checkboxOf('Eggs'));
+    await tester.pump(AnchorTokens.motionDurationSinkDelay);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(state.getPlainText(), 'Butter\nHoney\nEggs');
+    expect(folds, isEmpty);
+    expect(checkboxOf('Eggs'), findsNothing);
+  });
+
+  testWidgets('ticking the last open item with the caret in it unfolds it', (
+    tester,
+  ) async {
+    final state = await pumpNote(tester, const [
+      ('Eggs', 'unchecked', 0),
+      ('Butter', 'checked', 0),
+      ('Honey', 'checked', 0),
+    ], folded: true);
+    focus.requestFocus();
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 'Eggs'.length),
+      ChangeSource.local,
+    );
+    await tester.pump();
+
+    await tester.tap(checkboxOf('Eggs'));
+    await tester.pump(AnchorTokens.motionDurationSinkDelay);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(folds, [false]);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 'Butter\nHoney\nEggs'.length),
+    );
+  });
+
   testWidgets('the caret reaching a folded item unfolds it', (tester) async {
     final state = await pumpNote(tester, groceries, folded: true);
+    focus.requestFocus();
+    await tester.pump();
     final text = state.controller.document.toPlainText();
 
     state.controller.updateSelection(
@@ -309,6 +442,61 @@ void main() {
 
     expect(folds, [false]);
     expect(checkboxOf('Butter'), findsOneWidget);
+  });
+
+  testWidgets('Backspace at the start of the line under folded items '
+      'unfolds them', (tester) async {
+    final state = await pumpNote(tester, groceries, folded: true);
+    final start = state.controller.document.toPlainText().indexOf('After');
+    state.controller.updateSelection(
+      TextSelection.collapsed(offset: start),
+      ChangeSource.local,
+    );
+    await tester.pump();
+    expect(folds, isEmpty);
+
+    state.controller.replaceText(
+      start - 1,
+      1,
+      '',
+      TextSelection.collapsed(offset: start - 1),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(state.getPlainText(), contains('ButterAfter the list'));
+    expect(folds, [false]);
+    expect(checkboxOf('ButterAfter the list'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Undo that puts the caret in a folded item unfolds it', (
+    tester,
+  ) async {
+    final state = await pumpNote(tester, groceries);
+    final end = state.controller.document.toPlainText().indexOf('Butter') + 6;
+    state.controller.replaceText(
+      end,
+      0,
+      's',
+      TextSelection.collapsed(offset: end + 1),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 0),
+      ChangeSource.local,
+    );
+    await tester.tap(find.byType(CheckedFoldRow));
+    await tester.pump();
+    expect(folds, [true]);
+
+    state.controller.undo();
+    await tester.pump();
+    await tester.pump();
+
+    expect(state.getPlainText(), contains('Butter\n'));
+    expect(folds, [true, false]);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('going on at the end stops before folded items there', (
@@ -329,6 +517,43 @@ void main() {
       state.selection,
       TextSelection.collapsed(offset: text.indexOf('Oat milk') + 8),
     );
+  });
+
+  testWidgets('Enter twice above folded items goes on below them and keeps the '
+      'fold', (tester) async {
+    final state = await pumpNote(tester, const [
+      ('Oat milk', 'unchecked', 0),
+      ('Eggs', 'checked', 0),
+      ('Butter', 'checked', 0),
+    ], folded: true);
+    var caret = 'Oat milk'.length;
+    state.controller.updateSelection(
+      TextSelection.collapsed(offset: caret),
+      ChangeSource.local,
+    );
+    await tester.pump();
+
+    for (var enters = 0; enters < 2; enters++) {
+      state.controller.replaceText(
+        caret,
+        0,
+        '\n',
+        TextSelection.collapsed(offset: ++caret),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    expect(folds, isEmpty);
+    expect(state.getPlainText(), 'Oat milk\nEggs\nButter');
+    expect(
+      state.selection,
+      TextSelection.collapsed(offset: state.controller.document.length - 1),
+    );
+
+    state.controller.undo();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(folds, isEmpty);
+    expect(state.selection, TextSelection.collapsed(offset: caret - 1));
   });
 
   testWidgets('typing at the end of the last open item keeps the fold', (

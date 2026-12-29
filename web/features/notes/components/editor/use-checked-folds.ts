@@ -53,13 +53,12 @@ export const isFoldedAway = (line: Element) =>
   !hasHeight(line.getBoundingClientRect());
 
 export function nearestShownIndex(quill: QuillInstance, index: number) {
-  let at = index;
-  for (let [line] = quill.getLine(at); line && at > 0; ) {
-    if (!isFoldedAway(line.domNode)) break;
+  for (let at = index; at >= 0; ) {
+    const [line] = quill.getLine(at);
+    if (!line || !isFoldedAway(line.domNode)) return at;
     at = quill.getIndex(line) - 1;
-    [line] = quill.getLine(at);
   }
-  return at;
+  return index;
 }
 
 /** [shift] and [edge] are [start, end] in page pixels; copies are cut off below [edge]. */

@@ -60,7 +60,6 @@ DefaultStyles noteEditorStyles(
     ),
     link: TextStyle(
       color: colors.accentInk,
-      fontWeight: FontWeight.w500,
       decoration: TextDecoration.underline,
       decorationColor: colors.accentInk.withValues(alpha: 0.38),
       decorationThickness: 1,
@@ -131,6 +130,11 @@ BoxDecoration codeBlockDecoration({
   borderRadius: BorderRadius.circular(AnchorTokens.radiusLg),
   border: Border.all(color: border.withValues(alpha: 0.7)),
 );
+
+bool isMediumLink(Node node, Line line) =>
+    node.style.containsKey(Attribute.link.key) &&
+    !node.style.containsKey(Attribute.bold.key) &&
+    !line.style.containsKey(Attribute.header.key);
 
 TextStyle checkedLineStyle(Attribute attribute, Color muted) {
   if (attribute is FoldedCheckedAttribute) return foldedTextStyle;

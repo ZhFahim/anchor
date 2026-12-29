@@ -1,4 +1,3 @@
-import 'package:dart_quill_delta/dart_quill_delta.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/text_menu/android_text_menu.dart';
 import '../../../../core/text_menu/ios_text_menu.dart';
+import 'copied_note_text.dart';
 
 /// The note editor's text menu: Android's floating menu or Apple's edit menu
 /// with what they offer in a text field, or Flutter's drawing of it.
@@ -29,9 +29,7 @@ class EditorTextMenu extends StatefulWidget {
   static List<ProcessTextAction> _processTextActions = const [];
   static bool _isLiveTextAvailable = false;
 
-  /// The words Apple's Copy or Cut last put on the clipboard, with the
-  /// formatting it leaves out.
-  static ({String text, Delta formatting})? _copied;
+  static ({String text, CopiedNoteText copied})? _copied;
 
   /// Loads what the phone adds to the menu: other apps' text actions on
   /// Android, Scan Text on iOS.
@@ -50,15 +48,10 @@ class EditorTextMenu extends StatefulWidget {
     }
   }
 
-  /// The formatting of [text] when Apple's Paste puts in words copied from a
-  /// note, null otherwise.
-  static Delta? copiedFormatting(String text) {
-    final copied = _copied;
-    if (copied == null || copied.text != text || !IOSTextMenu.holdsLastCopy) {
-      return null;
-    }
-    return copied.formatting;
-  }
+  static CopiedNoteText? copyOf(String text) =>
+      _copied?.text == text && IOSTextMenu.holdsLastCopy
+      ? _copied?.copied
+      : null;
 
   @visibleForTesting
   static void resetForTesting() {
@@ -152,10 +145,7 @@ class _EditorTextMenuState extends State<EditorTextMenu> {
           ? null
           : (
               text: selected,
-              formatting: _editor.controller.document.toDelta().slice(
-                selection.start,
-                selection.end,
-              ),
+              copied: CopiedNoteText.of(_editor.controller.document, selection),
             );
       return IOSTextMenu(
         anchor: anchor,

@@ -87,6 +87,28 @@ void main() {
     });
   });
 
+  group('isAddressText', () {
+    test('is true for a full address', () {
+      expect(isAddressText('https://old.example.com'), isTrue);
+      expect(isAddressText('www.example.com/page'), isTrue);
+    });
+
+    test('is true for a bare address that is its own link', () {
+      expect(isAddressText('example.com', 'https://example.com'), isTrue);
+    });
+
+    test('is false for words, also when they look like a site', () {
+      expect(isAddressText('the docs', 'https://example.com'), isFalse);
+      expect(isAddressText('Node.js'), isFalse);
+      expect(isAddressText('Node.js', 'https://nodejs.org'), isFalse);
+    });
+
+    test('is false when spaces are selected with the address', () {
+      expect(isAddressText('https://old.example.com '), isFalse);
+      expect(isAddressText(''), isFalse);
+    });
+  });
+
   group('linkForTypedAddress', () {
     test('links an address, www. over https, and an email', () {
       expect(linkForTypedAddress('https://example.com'), 'https://example.com');

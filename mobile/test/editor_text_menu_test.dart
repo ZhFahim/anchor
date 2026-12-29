@@ -407,6 +407,50 @@ void main() {
       variant: iOS,
     );
 
+    testWidgets("Apple's Paste of an address copied from a note links it", (
+      tester,
+    ) async {
+      const address = 'https://example.com';
+      final platform = _Platform(tester);
+      final state = await pumpEditor(
+        tester,
+        content: jsonEncode({
+          'ops': [
+            {'insert': '$address and '},
+            {
+              'insert': 'old.example.com',
+              'attributes': {'link': 'https://old.example.com'},
+            },
+            {'insert': '\n'},
+          ],
+        }),
+        hasAppleMenu: true,
+      );
+      await select(tester, state, wordIn(state, address));
+      await platform.copyInAppleMenu();
+
+      final old = wordIn(state, 'old.example.com');
+      await select(tester, state, old);
+      await tester.pump();
+      expect(IOSTextMenu.isVisible, isTrue);
+      state.controller.replaceText(
+        old.start,
+        old.end - old.start,
+        address,
+        TextSelection.collapsed(offset: old.start + address.length),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        {'insert': '$address and '},
+        {
+          'insert': address,
+          'attributes': {'link': address},
+        },
+        {'insert': '\n'},
+      ]);
+    }, variant: iOS);
+
     testWidgets('words only selected, not copied, paste plain', (tester) async {
       _Platform(tester);
       final state = await pumpEditor(
@@ -591,6 +635,166 @@ void main() {
         {'insert': ' plainbold\n'},
       ]);
     }, variant: iOS);
+  });
+
+  group('text put in as if typed', () {
+    testWidgets('lines go on as open items after a checked one', (
+      tester,
+    ) async {
+      _Platform(tester);
+      final state = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"done"},'
+            '{"insert":"\\n","attributes":{"list":"checked"}}]}',
+      );
+
+      state.controller.replaceText(
+        4,
+        0,
+        '\none\ntwo',
+        const TextSelection.collapsed(offset: 12),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        {'insert': 'done'},
+        {
+          'insert': '\n',
+          'attributes': {'list': 'checked'},
+        },
+        for (final word in ['one', 'two']) ...[
+          {'insert': word},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+        ],
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 12),
+      );
+    });
+
+    testWidgets('a line copied in a note keeps its kind', (tester) async {
+      _Platform(tester);
+      final state = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"milk and tea"},'
+            '{"insert":"\\n","attributes":{"list":"bullet"}},'
+            '{"insert":"\\n","attributes":{"list":"unchecked"}}]}',
+      );
+      state.controller
+        ..updateSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 13),
+          ChangeSource.local,
+        )
+        ..clipboardSelection(true)
+        ..updateSelection(
+          const TextSelection.collapsed(offset: 13),
+          ChangeSource.local,
+        );
+
+      state.controller.replaceText(
+        13,
+        0,
+        'milk and tea\n',
+        const TextSelection.collapsed(offset: 26),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        for (var line = 0; line < 2; line++) ...[
+          {'insert': 'milk and tea'},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'bullet'},
+          },
+        ],
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 25),
+      );
+    });
+
+    testWidgets('a copied word that is typed again stays plain', (
+      tester,
+    ) async {
+      _Platform(tester);
+      final state = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"milk","attributes":{"bold":true}},'
+            '{"insert":" and \\n"}]}',
+      );
+      state.controller
+        ..updateSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 4),
+          ChangeSource.local,
+        )
+        ..clipboardSelection(true)
+        ..updateSelection(
+          const TextSelection.collapsed(offset: 9),
+          ChangeSource.local,
+        );
+
+      state.controller.replaceText(
+        9,
+        0,
+        'milk',
+        const TextSelection.collapsed(offset: 13),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        {
+          'insert': 'milk',
+          'attributes': {'bold': true},
+        },
+        {'insert': ' and milk\n'},
+      ]);
+    });
+
+    testWidgets(
+      'lines over a selected checked item leave open items after the first',
+      (tester) async {
+        _Platform(tester);
+        final state = await pumpEditor(
+          tester,
+          content:
+              '{"ops":[{"insert":"done"},'
+              '{"insert":"\\n","attributes":{"list":"checked"}}]}',
+        );
+        state.controller.updateSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 4),
+          ChangeSource.local,
+        );
+
+        state.controller.replaceText(
+          0,
+          4,
+          'one\ntwo',
+          const TextSelection.collapsed(offset: 7),
+        );
+        await tester.pump();
+
+        expect(opsOf(state), [
+          for (final (word, list) in [
+            ('one', 'checked'),
+            ('two', 'unchecked'),
+          ]) ...[
+            {'insert': word},
+            {
+              'insert': '\n',
+              'attributes': {'list': list},
+            },
+          ],
+        ]);
+      },
+    );
   });
 
   group('an address put in as if typed', () {

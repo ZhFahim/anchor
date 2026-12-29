@@ -2432,6 +2432,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorPlaceholder => 'Start writing';
 
   @override
+  String get editorEmbedPicture => 'Picture';
+
+  @override
+  String get editorEmbedVideo => 'Video';
+
+  @override
+  String get editorEmbedUnsupported => 'Unsupported content';
+
+  @override
   String get commonTryAgain => 'Try again';
 
   @override

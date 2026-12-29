@@ -82,90 +82,79 @@ class LinkBubble extends StatelessWidget {
       );
     }
 
-    return Positioned.fill(
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: onClose,
-        child: Stack(
-          children: [
-            Positioned(
-              left: left,
-              top: above ? null : link.rect.bottom + 8,
-              bottom: above
-                  ? MediaQuery.sizeOf(context).height - link.rect.top + 8
-                  : null,
-              child: PopIn(
-                alignment: above ? Alignment.bottomLeft : Alignment.topLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 300, // off-scale: the bubble's widest
-                  ),
-                  child: MenuPanel(
-                    child: Column(
+    return Positioned(
+      left: left,
+      top: above ? null : link.rect.bottom + 8,
+      bottom: above
+          ? MediaQuery.sizeOf(context).height - link.rect.top + 8
+          : null,
+      child: TapRegion(
+        onTapOutside: (_) => onClose(),
+        child: PopIn(
+          alignment: above ? Alignment.bottomLeft : Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: 300, // off-scale: the bubble's widest
+            ),
+            child: MenuPanel(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 8,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 8,
-                            children: [
-                              Icon(
-                                LucideIcons.link,
-                                size: AnchorTokens.sizeIconSmall,
-                                color: colors.appMuted,
-                              ),
-                              Flexible(
-                                child: Text(
-                                  link.url,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.footnote.copyWith(
-                                    color: colors.appMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        Icon(
+                          LucideIcons.link,
+                          size: AnchorTokens.sizeIconSmall,
+                          color: colors.appMuted,
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 4,
-                          children: [
-                            action(
-                              LucideIcons.externalLink,
-                              context.l10n.commonOpen,
-                              onOpen,
+                        Flexible(
+                          child: Text(
+                            link.url,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.footnote.copyWith(
+                              color: colors.appMuted,
                             ),
-                            action(
-                              LucideIcons.copy,
-                              context.l10n.commonCopy,
-                              onCopy,
-                            ),
-                            if (canEdit)
-                              action(
-                                LucideIcons.pencil,
-                                context.l10n.commonEdit,
-                                onEdit,
-                              ),
-                            if (canEdit)
-                              action(
-                                LucideIcons.unlink,
-                                context.l10n.commonRemove,
-                                onRemove,
-                                isDanger: true,
-                              ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      action(
+                        LucideIcons.externalLink,
+                        context.l10n.commonOpen,
+                        onOpen,
+                      ),
+                      action(LucideIcons.copy, context.l10n.commonCopy, onCopy),
+                      if (canEdit)
+                        action(
+                          LucideIcons.pencil,
+                          context.l10n.commonEdit,
+                          onEdit,
+                        ),
+                      if (canEdit)
+                        action(
+                          LucideIcons.unlink,
+                          context.l10n.commonRemove,
+                          onRemove,
+                          isDanger: true,
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

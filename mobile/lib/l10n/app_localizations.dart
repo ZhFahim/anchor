@@ -3792,6 +3792,24 @@ abstract class AppLocalizations {
   /// **'Start writing'**
   String get editorPlaceholder;
 
+  /// A small label in the note text, in place of a picture from another app that Anchor can't show. Noun. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get editorEmbedPicture;
+
+  /// A small label in the note text, in place of a video from another app that Anchor can't show. Noun. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get editorEmbedVideo;
+
+  /// A small label in the note text, in place of something from another app that Anchor can't show. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported content'**
+  String get editorEmbedUnsupported;
+
   /// Button that retries something that failed, such as a picture upload.
   ///
   /// In en, this message translates to:

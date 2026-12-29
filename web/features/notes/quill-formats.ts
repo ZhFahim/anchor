@@ -1,7 +1,14 @@
 import { HIGHLIGHTS } from "@/lib/design/tokens";
+import { COPY_MARK, htmlToNoteText, isAnchorCopy } from "./html-to-note-text";
 import { LINK_PROTOCOLS } from "./link-utils";
-import { deleteWholeLines, isWholeLines, type QuillInstance } from "./quill";
-import { MAX_LIST_INDENT } from "./quill-lines";
+import {
+  deleteWholeLines,
+  isWholeLines,
+  keepTextStyles,
+  keepTextStylesOnEmptyLine,
+  type QuillInstance,
+} from "./quill";
+import { LINE_FORMATS } from "./quill-lines";
 
 type QuillStatic = {
   import: (path: string) => unknown;
@@ -46,7 +53,6 @@ export function registerNoteFormats(Quill: QuillStatic) {
   Quill.register(Highlight, true);
 
   const Code = Quill.import("formats/code") as typeof Inline;
-  /** Spell check stays out of code, as in code blocks. */
   class InlineCode extends Code {
     static create(value: unknown) {
       // biome-ignore lint/complexity/noThisInStatic: Parchment's create reads this.tagName
@@ -57,6 +63,20 @@ export function registerNoteFormats(Quill: QuillStatic) {
   }
   Quill.register(InlineCode, true);
 
+  const List = Quill.import("formats/list") as {
+    new (...args: never[]): { length(): number };
+  };
+  /** The line a copy starts at the end of. */
+  let copiedFromEnd: unknown = null;
+  class ListItem extends List {
+    /** Tells an empty item from the ones Quill puts around a deeper copy. */
+    get html() {
+      const hasText = this.length() > 1 && this !== copiedFromEnd;
+      return hasText ? undefined : () => "<br>";
+    }
+  }
+  Quill.register(ListItem, true);
+
   const Delta = Quill.import("delta") as DeltaStatic;
   const Clipboard = Quill.import("modules/clipboard") as {
     new (
@@ -65,8 +85,6 @@ export function registerNoteFormats(Quill: QuillStatic) {
       quill: ClipboardQuill;
       onCaptureCopy(e: ClipboardEvent, isCut?: boolean): void;
       onCopy(range: Range, isCut?: boolean): { html: string; text: string };
-      normalizeHTML(doc: Document): void;
-      convertHTML(html: string): DeltaInstance;
     };
   };
   class NoteClipboard extends Clipboard {
@@ -80,7 +98,9 @@ export function registerNoteFormats(Quill: QuillStatic) {
         !range ||
         !isWholeLines(quill, range)
       ) {
+        const format = isCut ? quill.getFormat() : {};
         super.onCaptureCopy(e, isCut);
+        if (isCut) keepTextStylesOnEmptyLine(quill, format);
         return;
       }
       e.preventDefault();
@@ -91,23 +111,29 @@ export function registerNoteFormats(Quill: QuillStatic) {
     }
 
     onCopy(range: Range, isCut = false) {
+      const [firstLine, offset] = this.quill.getLine(range.index);
+      copiedFromEnd = firstLine?.length() === offset + 1 ? firstLine : null;
       const { html, text } = super.onCopy(range, isCut);
+      copiedFromEnd = null;
       // Quill writes every space as &nbsp;, which other apps won't wrap at.
       const spaced = html.replace(/(?<=[^\s>;])&nbsp;(?=[^\s<&])/g, " ");
-      return { html: `${COPY_MARK}${spaced}`, text };
-    }
-
-    normalizeHTML(doc: Document) {
-      super.normalizeHTML(doc);
-      keepPreformattedSpaces(doc);
+      // Whole code lines with more code after them get a line break too many.
+      const after = this.quill.getFormat(range.index + range.length);
+      const isInCode = text.endsWith("\n") && after["code-block"];
+      const trimmed = isInCode
+        ? spaced.replace(/\n(?=\n<\/pre>$)/, "")
+        : spaced;
+      return { html: `${COPY_MARK}${trimmed}`, text };
     }
 
     onPaste(range: Range, data: { text?: string; html?: string }) {
       const quill = this.quill;
       const text = data.text?.replace(/\r\n?/g, "\n");
-      const { html } = data;
-      const formats = quill.getFormat(range.index);
-      const line = pick(formats, (key) => LINE_FORMATS.includes(key));
+      const formats = quill.getFormat(range.index, range.length ? 1 : 0);
+      const rich = htmlToNoteText(data.html ?? "");
+      const isRich = !/^\n?$/.test(plainText(rich));
+      if (!text && !isRich) return;
+      const line = lineFormatsOf(formats);
       const [caretLine, offset] = quill.getLine(range.index);
       const hasTextBefore = offset > 0;
       const isLineEmpty = (caretLine?.length() ?? 1) <= 1;
@@ -122,20 +148,25 @@ export function registerNoteFormats(Quill: QuillStatic) {
 
       const [endLine, endOffset] = quill.getLine(range.index + range.length);
       const rest = (endLine?.length() ?? 1) - 1 - endOffset;
+      const isBeforeText = offset === 0 && rest > 0;
       let pasted: DeltaInstance;
-      let lastLine: Formats = {};
+      let lastLine: Formats | null = null;
       if (formats["code-block"]) {
-        pasted = new Delta().insert(text || plainText(html ?? ""), {
-          "code-block": formats["code-block"],
-        });
-      } else if (html) {
-        pasted = this.convertHTML(html);
+        pasted = new Delta().insert(
+          text || plainText(rich).replace(/\n$/, ""),
+          {
+            "code-block": formats["code-block"],
+          },
+        );
+      } else if (isRich) {
+        pasted = rich;
         const last = pasted.ops[pasted.ops.length - 1];
-        const lastFormats = cleanLine(last?.attributes ?? {});
+        const lastFormats = lineFormatsOf(last?.attributes ?? {});
         // Only Anchor's own copies say whether their last line was whole.
-        const isAnchorCopy = html.includes("data-anchor-copy");
-        const isPartial = isAnchorCopy && !!text && !text.endsWith("\n");
-        const dropsBreak = isAnchorCopy
+        const isOwnCopy = isAnchorCopy(data.html ?? "");
+        const isPartial = isOwnCopy && !!text && !text.endsWith("\n");
+        const keepsKinds = isOwnCopy && hasLineKind(rich);
+        const dropsBreak = isOwnCopy
           ? isPartial || rest === 0
           : rest === 0 || !Object.keys(lastFormats).length;
         if (
@@ -146,15 +177,25 @@ export function registerNoteFormats(Quill: QuillStatic) {
           pasted = pasted.compose(
             new Delta().retain(pasted.length() - 1).delete(1),
           );
-          if (isPartial || rest === 0) lastLine = lastFormats;
+          if (
+            (isPartial || rest === 0) &&
+            (keepsKinds || Object.keys(lastFormats).length)
+          )
+            lastLine = lastFormats;
         }
-        pasted = formatLines(pasted, { line, hasTextBefore, inline: {} });
+        const isAbove = isOwnCopy && !isPartial && isBeforeText;
+        pasted = formatLines(pasted, {
+          line: isAbove ? {} : line,
+          next: isAbove || keepsKinds ? {} : nextLineOf(line),
+          hasTextBefore,
+          inline: {},
+        });
       } else {
         pasted = formatLines(new Delta().insert(text ?? ""), {
           line,
+          next: nextLineOf(line),
           hasTextBefore,
           inline,
-          next: nextLineOf(line),
         });
       }
 
@@ -165,10 +206,14 @@ export function registerNoteFormats(Quill: QuillStatic) {
         endLine && endLine !== caretLine && endOffset > 0
           ? { ...clearing(endLine.formats()), ...line }
           : {};
-      if (!formats["code-block"] && !(offset === 0 && rest > 0)) {
-        if (Object.keys(lastLine).length && (hasBreak || isLineEmpty))
-          tail = { ...tail, ...clearing(line), ...lastLine };
-        else if (hasBreak) tail = { ...tail, ...nextLineChange(line) };
+      if (lastLine && (hasBreak || isLineEmpty)) {
+        tail = {
+          ...clearing(endLine?.formats() ?? {}),
+          ...clearing(line),
+          ...lastLine,
+        };
+      } else if (hasBreak && !isBeforeText) {
+        tail = { ...tail, ...nextLineChange(line) };
       }
       const change = new Delta()
         .retain(range.index)
@@ -188,23 +233,23 @@ export function registerNoteFormats(Quill: QuillStatic) {
     pasted: DeltaInstance,
     options: {
       line: Formats;
+      next: Formats;
       hasTextBefore: boolean;
       inline: Formats;
-      next?: Formats;
     },
   ): DeltaInstance {
-    const { line, hasTextBefore, inline, next = {} } = options;
+    const { line, next, hasTextBefore, inline } = options;
     const out = new Delta();
     let isFirst = true;
     for (const op of pasted.ops) {
-      if (typeof op.insert !== "string") {
-        out.insert(op.insert, op.attributes);
-        continue;
-      }
+      if (typeof op.insert !== "string") continue;
       const own = op.attributes ?? {};
-      const ownLine = cleanLine(own);
+      const ownLine = lineFormatsOf(own);
       const hasOwnLine = Object.keys(ownLine).length > 0;
-      const textFormats = { ...inline, ...cleanInline(own) };
+      const textFormats = {
+        ...inline,
+        ...pick(own, (key) => !LINE_FORMATS.includes(key)),
+      };
       op.insert.split("\n").forEach((part, i) => {
         if (i > 0) {
           const lineFormats = isFirst
@@ -262,6 +307,60 @@ export function registerNoteFormats(Quill: QuillStatic) {
     }
   }
   Quill.register("modules/input", NoteInput, true);
+
+  const Keyboard = Quill.import("modules/keyboard") as {
+    new (
+      ...args: never[]
+    ): {
+      quill: QuillInstance;
+      bindings: Record<string, { handler: KeyHandler }[]>;
+    };
+  };
+  class NoteKeyboard extends Keyboard {
+    constructor(...args: never[]) {
+      super(...args);
+      const { quill } = this;
+      this.after("Enter", (format) => {
+        // Quill's Undo puts the caret back at `currentRange`.
+        quill.history.currentRange = quill.getSelection();
+        keepTextStyles(quill, format);
+      });
+      for (const key of ["Backspace", "Delete"])
+        this.after(key, (format) => keepTextStylesOnEmptyLine(quill, format));
+      this.afterNativeDeletion((format) =>
+        keepTextStylesOnEmptyLine(quill, format),
+      );
+    }
+
+    private after(key: string, run: (format: Formats) => void) {
+      for (const binding of this.bindings[key]) {
+        const { handler } = binding;
+        binding.handler = (range, context, ...rest) => {
+          const result = handler.call(this, range, context, ...rest);
+          // Quill tries the next handler after true.
+          if (result !== true) run(context.format);
+          return result;
+        };
+      }
+    }
+
+    /** The browser itself deletes a word or up to the line's start. */
+    private afterNativeDeletion(run: (format: Formats) => void) {
+      const { quill } = this;
+      let format: Formats = {};
+      const isDeletion = (e: Event) =>
+        e instanceof InputEvent &&
+        !e.isComposing &&
+        e.inputType.startsWith("delete");
+      quill.root.addEventListener("beforeinput", (e) => {
+        if (isDeletion(e)) format = quill.getFormat();
+      });
+      quill.root.addEventListener("input", (e) => {
+        if (isDeletion(e)) run(format);
+      });
+    }
+  }
+  Quill.register("modules/keyboard", NoteKeyboard, true);
 
   const History = Quill.import("modules/history") as {
     new (
@@ -329,6 +428,13 @@ export function registerNoteFormats(Quill: QuillStatic) {
   Link.PROTOCOL_WHITELIST = LINK_PROTOCOLS;
 }
 
+type KeyHandler = (
+  this: unknown,
+  range: Range,
+  context: { format: Formats },
+  ...rest: unknown[]
+) => unknown;
+
 type HistoryStep = { delta: { ops: Op[] } };
 
 /**
@@ -375,16 +481,23 @@ type ClipboardQuill = {
   history: { cutoff: () => void };
 };
 
-const LINE_FORMATS = ["header", "list", "blockquote", "indent", "code-block"];
-
-const COPY_MARK = '<span data-anchor-copy=""></span>';
-
-/** Formats that switch each of `formats` off. */
 const clearing = (formats: Formats): Formats =>
   Object.fromEntries(Object.keys(formats).map((key) => [key, null]));
 
 const pick = (formats: Formats, keep: (key: string) => boolean): Formats =>
   Object.fromEntries(Object.entries(formats).filter(([key]) => keep(key)));
+
+const lineFormatsOf = (formats: Formats): Formats =>
+  pick(formats, (key) => LINE_FORMATS.includes(key));
+
+const plainText = (text: DeltaInstance): string =>
+  text.ops.map((op) => op.insert).join("");
+
+function hasLineKind(delta: DeltaInstance): boolean {
+  return delta.ops.some(
+    (op) => Object.keys(lineFormatsOf(op.attributes ?? {})).length > 0,
+  );
+}
 
 function nextLineOf(line: Formats): Formats {
   if (line.list)
@@ -399,53 +512,4 @@ function nextLineChange(line: Formats): Formats | null {
   if (line.header) return { header: false };
   if (line.list === "checked") return { list: "unchecked" };
   return null;
-}
-
-function cleanLine(formats: Formats): Formats {
-  const line = pick(formats, (key) => LINE_FORMATS.includes(key));
-  if (typeof line.indent === "number") {
-    if (!line.list) delete line.indent;
-    else line.indent = Math.min(line.indent, MAX_LIST_INDENT);
-  }
-  return line;
-}
-
-function cleanInline(formats: Formats): Formats {
-  const inline = pick(formats, (key) => !LINE_FORMATS.includes(key));
-  if (inline.link) delete inline.underline;
-  return inline;
-}
-
-function plainText(html: string): string {
-  return (
-    new DOMParser().parseFromString(html, "text/html").body.textContent ?? ""
-  );
-}
-
-/** Quill keeps spaces only inside <pre>; this keeps them in `white-space: pre` text too. */
-function keepPreformattedSpaces(doc: Document) {
-  for (const element of doc.body.querySelectorAll<HTMLElement>("[style]")) {
-    if (!/^(pre|pre-wrap|break-spaces)$/.test(element.style.whiteSpace))
-      continue;
-    if (element.closest("pre")) continue;
-    const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-    for (const node of nodes) {
-      const lines = node.data
-        .replace(/\t/g, "  ")
-        .replace(/ /g, "\u00a0")
-        .split("\n");
-      if (lines.length === 1) {
-        node.data = lines[0];
-        continue;
-      }
-      const parts = lines.flatMap((text, i) =>
-        i
-          ? [doc.createElement("br"), doc.createTextNode(text)]
-          : [doc.createTextNode(text)],
-      );
-      node.replaceWith(...parts);
-    }
-  }
 }

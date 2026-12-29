@@ -13,6 +13,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+// ignore: experimental_member_use
+import 'package:flutter_quill/internal.dart';
 // Quill doesn't export its line's render object.
 // ignore: implementation_imports
 import 'package:flutter_quill/src/editor/widgets/text/text_line.dart'
@@ -84,6 +86,35 @@ bool showsCaret(WidgetTester tester) => tester.allRenderObjects
 Finder checkboxSlot(int index) => find
     .byWidgetPredicate((w) => w is Semantics && w.properties.checked != null)
     .at(index);
+
+// ignore: experimental_member_use
+class _OtherAppClipboard extends ClipboardService {
+  _OtherAppClipboard(this.html) : isReadable = true;
+
+  _OtherAppClipboard.unreadable() : html = null, isReadable = false;
+
+  final String? html;
+  final bool isReadable;
+
+  @override
+  Future<String?> getHtmlText() async =>
+      isReadable ? html : throw PlatformException(code: 'HTML_TEXT_NULL');
+
+  @override
+  Future<String?> getHtmlFile() async => null;
+
+  @override
+  Future<String?> getMarkdownFile() async => null;
+
+  @override
+  Future<Uint8List?> getImageFile() async => null;
+
+  @override
+  Future<Uint8List?> getGifFile() async => null;
+
+  @override
+  Future<void> copyImage(Uint8List imageBytes) async {}
+}
 
 void main() {
   Future<(RichTextEditorState, FocusNode)> pumpEditor(
@@ -205,6 +236,53 @@ void main() {
 
     expect(editing, isEmpty);
     expect(showsCaret(tester), isFalse);
+  });
+
+  testWidgets('a note that becomes editable takes the keyboard on a tap', (
+    tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    Widget editor({required bool canEdit}) => wrap(
+      (scroll) => RichTextEditor(
+        initialContent: _shortNote,
+        focusNode: focusNode,
+        canEdit: canEdit,
+        scrollController: scroll,
+        palette: palette,
+      ),
+    );
+    await tester.pumpWidget(editor(canEdit: false));
+    await tester.pump();
+    await tester.pumpWidget(editor(canEdit: true));
+    await tester.pump();
+
+    await tester.tap(find.text('hi', findRichText: true));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    focusNode.unfocus();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+  });
+
+  testWidgets('a screen reader reads a checkbox apart from the text', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpEditor(
+      tester,
+      content:
+          '{"ops":[{"insert":"Milk"},'
+          '{"insert":"\\n","attributes":{"list":"unchecked"}},'
+          '{"insert":"Call the bank\\n"}]}',
+    );
+
+    expect(
+      tester.getSemantics(checkboxSlot(0)),
+      isSemantics(label: 'Milk', hasCheckedState: true, isChecked: false),
+    );
+    semantics.dispose();
   });
 
   testWidgets('a tap on a read-only note is reported', (tester) async {
@@ -346,6 +424,43 @@ void main() {
     expect(find.text('3.'), findsNothing);
   });
 
+  testWidgets('a numbered list counts on after a sub-item of another kind, '
+      'and from 1 again after plain text', (tester) async {
+    Map<String, dynamic> line(String text, [String? list, int? indent]) => {
+      'insert': '$text\n',
+      'attributes': ?(list == null ? null : {'list': list, 'indent': ?indent}),
+    };
+    await pumpEditor(
+      tester,
+      content: jsonEncode({
+        'ops': [
+          line('Step A', 'ordered'),
+          line('a bullet', 'bullet', 1),
+          line('Step B', 'ordered'),
+          line('a task', 'unchecked', 1),
+          line('Step C', 'ordered'),
+          line('first part', 'ordered', 1),
+          line('second part', 'ordered', 1),
+          line('Step D', 'ordered'),
+          line('only part', 'ordered', 1),
+          line('plain words'),
+          line('New list', 'ordered'),
+        ],
+      }),
+    );
+
+    for (final (marker, count) in [
+      ('1.', 2),
+      ('2.', 1),
+      ('3.', 1),
+      ('4.', 1),
+      ('a.', 2),
+      ('b.', 1),
+    ]) {
+      expect(find.text(marker), findsNWidgets(count), reason: marker);
+    }
+  });
+
   testWidgets('a change repaints the highlights in its own frame', (
     tester,
   ) async {
@@ -408,6 +523,112 @@ void main() {
     expect(links.single.length, 4);
   });
 
+  group('after the bold word before it in the line is deleted', () {
+    const note =
+        '{"ops":[{"insert":"Bold","attributes":{"bold":true}},'
+        '{"insert":" and "},'
+        '{"insert":"site","attributes":{"link":"https://example.com"}},'
+        '{"insert":" end\\n"}]}';
+
+    void deleteBoldWord(RichTextEditorState state) => state.controller
+        .replaceText(0, 4, '', const TextSelection.collapsed(offset: 0));
+
+    testWidgets('a tapped link is still the whole link', (tester) async {
+      final links = <EditorLink>[];
+      final (state, _) = await pumpEditor(
+        tester,
+        content: note,
+        onLinkTap: links.add,
+      );
+      Future<void> tapLink() async {
+        final start = state.getPlainText().indexOf('site');
+        final editor = tester
+            .state<QuillRawEditorState>(find.byType(QuillRawEditor))
+            .renderEditor;
+        final caret = editor.getLocalRectForCaret(
+          TextPosition(offset: start + 2),
+        );
+        await tester.tapAt(editor.localToGlobal(caret.center));
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await tapLink();
+      deleteBoldWord(state);
+      await tester.pump();
+      await tapLink();
+
+      expect(
+        [for (final link in links) (link.start, link.length)],
+        [(9, 4), (5, 4)],
+      );
+    });
+
+    testWidgets('Copy takes the selected words', (tester) async {
+      final (state, _) = await pumpEditor(tester, content: note);
+      final controller = state.controller;
+      void copy(int start, int end) {
+        controller.updateSelection(
+          TextSelection(baseOffset: start, extentOffset: end),
+          ChangeSource.local,
+        );
+        // ignore: experimental_member_use
+        controller.clipboardSelection(true);
+      }
+
+      copy(5, 8);
+      expect(controller.pastePlainText, 'and');
+      deleteBoldWord(state);
+      copy(1, 4);
+      expect(controller.pastePlainText, 'and');
+    });
+  });
+
+  testWidgets('a link is medium in plain text and keeps the weight of bold '
+      'text and headings', (tester) async {
+    const link = {'link': 'https://example.com'};
+    await pumpEditor(
+      tester,
+      content: jsonEncode({
+        'ops': [
+          {'insert': 'plain', 'attributes': link},
+          {'insert': ' '},
+          {
+            'insert': 'strong',
+            'attributes': {...link, 'bold': true},
+          },
+          {'insert': '\n'},
+          {'insert': 'title', 'attributes': link},
+          {
+            'insert': '\n',
+            'attributes': {'header': 2},
+          },
+          {'insert': 'body\n'},
+        ],
+      }),
+    );
+
+    FontWeight? weightOf(String words) {
+      FontWeight? weight;
+      for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+        void visit(InlineSpan span, TextStyle? outer) {
+          if (span is! TextSpan) return;
+          final style = outer?.merge(span.style) ?? span.style;
+          if (span.text == words) weight = style?.fontWeight;
+          for (final child in span.children ?? const <InlineSpan>[]) {
+            visit(child, style);
+          }
+        }
+
+        visit(text.text, null);
+      }
+      return weight;
+    }
+
+    expect(weightOf('plain'), FontWeight.w500);
+    expect(weightOf('strong'), FontWeight.w700);
+    expect(weightOf('title'), FontWeight.w700);
+  });
+
   testWidgets('a tap past a link reports nothing', (tester) async {
     final links = <EditorLink>[];
     await pumpEditor(tester, content: _linkNote, onLinkTap: links.add);
@@ -427,8 +648,6 @@ void main() {
         '{"insert":"c"},{"insert":"\\n","attributes":{"list":"unchecked"}}]}';
     final (state, focusNode) = await pumpEditor(tester, content: checklist);
     expect(focusNode.hasFocus, isFalse);
-    final selectionBefore = state.controller.selection;
-
     await tester.tap(checkboxSlot(0));
     // On a device, a late controller notification opens the keyboard.
     var lateNotifications = 0;
@@ -444,7 +663,10 @@ void main() {
     await tester.pump();
     expect(state.getPlainText(), 'b\nc\na');
     expect(focusNode.hasFocus, isFalse);
-    expect(state.controller.selection, selectionBefore);
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 4),
+    );
     expect(state.controller.skipRequestKeyboard, isFalse);
   });
 
@@ -828,6 +1050,44 @@ void main() {
       expect(changes, greaterThan(0));
     });
 
+    testWidgets('the caret stays at the same words', (tester) async {
+      const before = 'Milk\nBread\n';
+      String note(String text) => jsonEncode({
+        'ops': [
+          {'insert': text},
+        ],
+      });
+      for (final (after, caret) in [
+        ('Eggs\nMilk\nBread\n', 9),
+        ('Milk\nBread\nEggs\n', 4),
+        ('Milk and tea\nBread\n', 4),
+        ('ilk\nBread\n', 3),
+        ('Bread\n', 0),
+      ]) {
+        final (state, _, setContent) = await pumpHost(
+          tester,
+          content: note(before),
+        );
+        state.controller.updateSelection(
+          const TextSelection.collapsed(offset: 4),
+          ChangeSource.local,
+        );
+        await tester.pump();
+
+        setContent(note(after));
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          state.controller.selection,
+          TextSelection.collapsed(offset: caret),
+          reason: after,
+        );
+        expect(state.selection, state.controller.selection, reason: after);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('selection is clamped when the reloaded document is shorter', (
       tester,
     ) async {
@@ -858,6 +1118,10 @@ void main() {
       RichTextEditorState state,
       String text,
     ) async {
+      // ignore: experimental_member_use
+      ClipboardServiceProvider.setInstance(_OtherAppClipboard(null));
+      // ignore: experimental_member_use
+      addTearDown(ClipboardServiceProvider.setInstanceToDefault);
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
         (call) async =>
@@ -924,6 +1188,74 @@ void main() {
       );
     });
 
+    testWidgets('over a selected address takes its place', (tester) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"See "},{"insert":"https://old.example.com",'
+            '"attributes":{"link":"https://old.example.com"}},'
+            '{"insert":" today\\n"}]}',
+      );
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 4, extentOffset: 27),
+        ChangeSource.local,
+      );
+
+      expect(await paste(tester, state, 'https://new.example.com/a'), isTrue);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'See '},
+        {
+          'insert': 'https://new.example.com/a',
+          'attributes': {'link': 'https://new.example.com/a'},
+        },
+        {'insert': ' today\n'},
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 29),
+      );
+
+      state.controller.undo();
+      await tester.pump();
+      expect(state.getPlainText(), 'See https://old.example.com today');
+    });
+
+    testWidgets('over a bare address that is its own link takes its place, '
+        'and over other linked words keeps them', (tester) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"example.com",'
+            '"attributes":{"link":"https://example.com"}},{"insert":" and "},'
+            '{"insert":"Node.js","attributes":{"link":"https://nodejs.org"}},'
+            '{"insert":"\\n"}]}',
+      );
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 16, extentOffset: 23),
+        ChangeSource.local,
+      );
+      expect(await paste(tester, state, 'https://new.example.com'), isTrue);
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 11),
+        ChangeSource.local,
+      );
+      expect(await paste(tester, state, 'https://new.example.com'), isTrue);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {
+          'insert': 'https://new.example.com',
+          'attributes': {'link': 'https://new.example.com'},
+        },
+        {'insert': ' and '},
+        {
+          'insert': 'Node.js',
+          'attributes': {'link': 'https://new.example.com'},
+        },
+        {'insert': '\n'},
+      ]);
+    });
+
     testWidgets('starting with www. keeps its words and links over https', (
       tester,
     ) async {
@@ -945,17 +1277,19 @@ void main() {
       ]);
     });
 
-    testWidgets('leaves other text to the normal paste', (tester) async {
+    testWidgets('puts in other text as words', (tester) async {
       final (state, _) = await pumpEditor(tester);
 
       for (final text in ['just words', 'example.com', 'see www.example.com']) {
-        expect(await paste(tester, state, text), isFalse, reason: text);
+        expect(await paste(tester, state, ' $text'), isTrue, reason: text);
       }
 
-      expect(state.getPlainText(), 'hi');
+      expect(state.controller.document.toDelta().toJson(), [
+        {'insert': ' just words example.com see www.example.comhi\n'},
+      ]);
     });
 
-    testWidgets('leaves code to the normal paste', (tester) async {
+    testWidgets('puts an address in code as code', (tester) async {
       final (state, _) = await pumpEditor(
         tester,
         content:
@@ -967,7 +1301,521 @@ void main() {
         ChangeSource.local,
       );
 
-      expect(await paste(tester, state, 'https://example.com'), isFalse);
+      expect(await paste(tester, state, ' = www.example.com'), isTrue);
+      expect(await paste(tester, state, 'https://example.com'), isTrue);
+
+      expect(state.controller.document.toDelta().toJson(), [
+        {'insert': 'let a = www.example.comhttps://example.com'},
+        {
+          'insert': '\n',
+          'attributes': {'code-block': true},
+        },
+      ]);
+    });
+  });
+
+  group('Paste from the text menu', () {
+    const packing =
+        '{"ops":[{"insert":"Pack the "},'
+        '{"insert":"blue","attributes":{"bold":true}},'
+        '{"insert":" umbrella\\nnext line\\n"}]}';
+
+    void copyElsewhere(WidgetTester tester, {String? text, String? html}) {
+      String? copied = text;
+      // ignore: experimental_member_use
+      ClipboardServiceProvider.setInstance(_OtherAppClipboard(html));
+      // ignore: experimental_member_use
+      addTearDown(ClipboardServiceProvider.setInstanceToDefault);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          if (call.method == 'Clipboard.getData') {
+            return copied == null ? null : {'text': copied};
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    Future<void> paste(WidgetTester tester, RichTextEditorState state) async {
+      // ignore: experimental_member_use
+      await state.controller.clipboardPaste();
+      await tester.pump();
+    }
+
+    testWidgets('over selected words leaves the caret after the pasted '
+        'words', (tester) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+      copyElsewhere(tester, text: 'red and green');
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 9, extentOffset: 13),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(
+        state.getPlainText(),
+        'Pack the red and green umbrella\nnext line',
+      );
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 22),
+      );
+    });
+
+    testWidgets('at the caret leaves the caret after the pasted words', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+      copyElsewhere(tester, text: 'only ');
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 5),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(state.getPlainText(), 'Pack only the blue umbrella\nnext line');
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 10),
+      );
+    });
+
+    testWidgets('of words copied in the note keeps their formatting and '
+        'leaves the caret after them', (tester) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+      copyElsewhere(tester);
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 5, extentOffset: 13),
+        ChangeSource.local,
+      );
+      // ignore: experimental_member_use
+      state.controller.clipboardSelection(true);
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 14, extentOffset: 22),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'Pack the '},
+        {
+          'insert': 'blue',
+          'attributes': {'bold': true},
+        },
+        {'insert': ' the '},
+        {
+          'insert': 'blue',
+          'attributes': {'bold': true},
+        },
+        {'insert': '\nnext line\n'},
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 22),
+      );
+    });
+
+    Future<void> copyAndPaste(
+      WidgetTester tester,
+      RichTextEditorState state, {
+      required int from,
+      required int to,
+      required int at,
+    }) async {
+      copyElsewhere(tester);
+      state.controller.updateSelection(
+        TextSelection(baseOffset: from, extentOffset: to),
+        ChangeSource.local,
+      );
+      // ignore: experimental_member_use
+      state.controller.clipboardSelection(true);
+      state.controller.updateSelection(
+        TextSelection.collapsed(offset: at),
+        ChangeSource.local,
+      );
+      await paste(tester, state);
+    }
+
+    testWidgets('of items copied in the note makes an empty line and the ones '
+        'after it items too', (tester) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"one"},'
+            '{"insert":"\\n","attributes":{"list":"bullet"}},{"insert":"two"},'
+            '{"insert":"\\n","attributes":{"list":"bullet"}},{"insert":"\\n"}]}',
+      );
+
+      await copyAndPaste(tester, state, from: 0, to: 7, at: 8);
+
+      expect(state.controller.document.toDelta().toJson(), [
+        for (final word in ['one', 'two', 'one', 'two']) ...[
+          {'insert': word},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'bullet'},
+          },
+        ],
+      ]);
+    });
+
+    testWidgets('of the end of a line copied in the note puts in its words', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"Big title"},'
+            '{"insert":"\\n","attributes":{"header":1}},{"insert":"a  b\\n"}]}',
+      );
+
+      await copyAndPaste(tester, state, from: 4, to: 10, at: 12);
+
+      expect(state.getPlainText(), 'Big title\na title b');
+    });
+
+    testWidgets('of whole lines copied in the note puts them above the line at '
+        'the caret as they were', (tester) async {
+      const lines =
+          '{"insert":"Title"},{"insert":"\\n","attributes":{"header":1}},'
+          '{"insert":"Body\\n"},';
+      const quote =
+          '{"insert":"Quote"},'
+          '{"insert":"\\n","attributes":{"blockquote":true}}';
+      final (state, _) = await pumpEditor(
+        tester,
+        content: '{"ops":[$lines$quote]}',
+      );
+
+      await copyAndPaste(tester, state, from: 0, to: 11, at: 11);
+
+      expect(
+        state.controller.document.toDelta().toJson(),
+        Document.fromJson(
+          jsonDecode('[$lines$lines$quote]') as List,
+        ).toDelta().toJson(),
+      );
+    });
+
+    testWidgets('of lines of different kinds copied in the note keeps the '
+        'plain ones', (tester) async {
+      const lines =
+          '{"insert":"one"},{"insert":"\\n","attributes":{"list":"bullet"}},'
+          '{"insert":"two\\nend';
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[$lines\\n"},'
+            '{"insert":"\\n","attributes":{"list":"bullet"}}]}',
+      );
+
+      await copyAndPaste(tester, state, from: 0, to: 11, at: 12);
+
+      expect(
+        state.controller.document.toDelta().toJson(),
+        Document.fromJson(
+          jsonDecode('[$lines\\n"},$lines\\n"}]') as List,
+        ).toDelta().toJson(),
+      );
+    });
+
+    testWidgets('of plain lines copied in the note into a list makes items', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"one\\ntwo\\n"},'
+            '{"insert":"\\n","attributes":{"list":"unchecked"}}]}',
+      );
+
+      await copyAndPaste(tester, state, from: 0, to: 7, at: 8);
+
+      expect(state.controller.document.toDelta().toJson(), [
+        for (final word in ['one\ntwo\none', 'two']) ...[
+          {'insert': word},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+        ],
+      ]);
+    });
+
+    testWidgets('of a line break copied in the note adds a line', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+
+      await copyAndPaste(tester, state, from: 22, to: 23, at: 4);
+
+      expect(state.getPlainText(), 'Pack\n the blue umbrella\nnext line');
+    });
+
+    testWidgets('of formatted text from another app keeps only the formats a '
+        'note has', (tester) async {
+      final (state, _) = await pumpEditor(tester);
+      copyElsewhere(
+        tester,
+        text: 'bold red site',
+        html:
+            '<b>bold</b> <span style="color:red;font-size:30px">red</span> '
+            '<a href="https://example.com">site</a> '
+            '<a href="javascript:alert(1)">trap</a>'
+            '<img src="https://example.com/a.png">',
+      );
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 2),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'hi'},
+        {
+          'insert': 'bold',
+          'attributes': {'bold': true},
+        },
+        {'insert': ' red '},
+        {
+          'insert': 'site',
+          'attributes': {'link': 'https://example.com'},
+        },
+        {'insert': ' trap\n'},
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 20),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('of paragraphs from another app keeps them apart, and one '
+        'Undo takes them out', (tester) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+      copyElsewhere(
+        tester,
+        text: 'one\n\ntwo',
+        html: '<p>one</p><p><b>two</b></p><ul><li>three</li></ul>',
+      );
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 9, extentOffset: 13),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'Pack the one\n'},
+        {
+          'insert': 'two',
+          'attributes': {'bold': true},
+        },
+        {'insert': '\nthree'},
+        {
+          'insert': '\n',
+          'attributes': {'list': 'bullet'},
+        },
+        {'insert': ' umbrella\nnext line\n'},
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 23),
+      );
+
+      state.controller.undo();
+      await tester.pump();
+
+      expect(jsonDecode(state.getContent()), jsonDecode(packing));
+      expect(state.controller.hasUndo, isFalse);
+    });
+
+    testWidgets('of formatted text into a code block puts in its plain text', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content:
+            '{"ops":[{"insert":"let a"},'
+            '{"insert":"\\n","attributes":{"code-block":true}}]}',
+      );
+      copyElsewhere(tester, text: ' = b', html: '<b> = b</b><p>more</p>');
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 5),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'let a = b'},
+        {
+          'insert': '\n',
+          'attributes': {'code-block': true},
+        },
+      ]);
+    });
+
+    testWidgets('puts in the plain text when the formatted text can\'t be '
+        'read', (tester) async {
+      final (state, _) = await pumpEditor(tester);
+      copyElsewhere(tester, text: ' there', html: '<b>there</b>');
+      // ignore: experimental_member_use
+      ClipboardServiceProvider.setInstance(_OtherAppClipboard.unreadable());
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 2),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(state.getPlainText(), 'hi there');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('of an empty clipboard leaves the selected words', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(tester, content: packing);
+      copyElsewhere(tester, text: '');
+      const selected = TextSelection(baseOffset: 9, extentOffset: 13);
+      state.controller.updateSelection(selected, ChangeSource.local);
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent()), jsonDecode(packing));
+      expect(state.controller.selection, selected);
+    });
+
+    testWidgets('still has its text after a Copy with nothing selected', (
+      tester,
+    ) async {
+      final (state, _) = await pumpEditor(tester);
+      copyElsewhere(tester, text: ' there');
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 2),
+        ChangeSource.local,
+      );
+
+      // ignore: experimental_member_use
+      state.controller.clipboardSelection(true);
+      await paste(tester, state);
+
+      expect(state.getPlainText(), 'hi there');
+    });
+
+    testWidgets('of only a picture changes nothing', (tester) async {
+      final (state, _) = await pumpEditor(tester);
+      copyElsewhere(tester, html: '<img src="https://example.com/a.png">');
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 2),
+        ChangeSource.local,
+      );
+
+      await paste(tester, state);
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'hi\n'},
+      ]);
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 2),
+      );
+    });
+  });
+
+  group('content the app can\'t show', () {
+    String noteWith(Object embed) => jsonEncode({
+      'ops': [
+        {'insert': 'see '},
+        {'insert': embed},
+        {'insert': ' here\n'},
+      ],
+    });
+
+    testWidgets('shows as a label in the text', (tester) async {
+      for (final (embed, label) in [
+        ({'image': 'https://example.com/a.png'}, 'Picture'),
+        ({'video': 'https://example.com/a.mp4'}, 'Video'),
+        ({'formula': 'e=mc^2'}, 'Unsupported content'),
+      ]) {
+        await pumpEditor(tester, content: noteWith(embed));
+        await tester.pump();
+
+        expect(tester.takeException(), isNull, reason: label);
+        expect(find.text(label), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('shows as a label that grows with the text', (tester) async {
+      Future<double> heightAt(double scale) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpEditor(
+          tester,
+          content: noteWith({'image': 'https://example.com/a.png'}),
+        );
+        final height = tester.getRect(find.text('Picture')).height;
+        await tester.pumpWidget(const SizedBox());
+        return height;
+      }
+
+      final height = await heightAt(1);
+      expect(await heightAt(2), closeTo(height * 2, 1));
+    });
+
+    testWidgets('stays in the note as it came', (tester) async {
+      final content = noteWith({'image': 'https://example.com/a.png'});
+      final (state, _) = await pumpEditor(tester, content: content);
+
+      state.controller.replaceText(
+        0,
+        0,
+        'now ',
+        const TextSelection.collapsed(offset: 4),
+      );
+      await tester.pump();
+
+      expect(jsonDecode(state.getContent())['ops'], [
+        {'insert': 'now see '},
+        {
+          'insert': {'image': 'https://example.com/a.png'},
+        },
+        {'insert': ' here\n'},
+      ]);
+    });
+
+    testWidgets('is deleted like one letter', (tester) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content: noteWith({'image': 'https://example.com/a.png'}),
+      );
+
+      state.controller.replaceText(
+        4,
+        1,
+        '',
+        const TextSelection.collapsed(offset: 4),
+      );
+      await tester.pump();
+
+      expect(state.getPlainText(), 'see  here');
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -1022,6 +1870,172 @@ void main() {
         {'insert': '\n'},
       ]);
       expect(state.selection, const TextSelection.collapsed(offset: 13));
+    });
+
+    group('Link keeps styles and outer spaces:', () {
+      const oldUrl = 'https://example.com';
+      const newUrl = 'https://example.org';
+      const bold = {'bold': true};
+      Map<String, Object> run(String text, [Map<String, Object>? styles]) => {
+        'insert': text,
+        'attributes': ?styles,
+      };
+
+      for (final (name, ops, start, end, opens, text, wanted, caret) in [
+        (
+          'bold and italic words',
+          [
+            run('buy '),
+            run('oat ', bold),
+            run('milk', {'italic': true}),
+            run(' now\n'),
+          ],
+          4,
+          12,
+          'oat milk',
+          null,
+          [
+            run('buy '),
+            run('oat ', {...bold, 'link': newUrl}),
+            run('milk', {'italic': true, 'link': newUrl}),
+            run(' now\n'),
+          ],
+          12,
+        ),
+        (
+          'bold words, new text',
+          [run('buy '), run('milk', bold), run(' now\n')],
+          4,
+          8,
+          'milk',
+          'oat milk',
+          [
+            run('buy '),
+            run('oat milk', {...bold, 'link': newUrl}),
+            run(' now\n'),
+          ],
+          12,
+        ),
+        (
+          'a word with spaces around it, new text',
+          [run('buy milk now\n')],
+          3,
+          9,
+          'milk',
+          'oat milk',
+          [
+            run('buy '),
+            run('oat milk', {'link': newUrl}),
+            run(' now\n'),
+          ],
+          12,
+        ),
+        (
+          'part of a link',
+          [
+            run('see '),
+            run('our site', {'link': oldUrl}),
+            run(' end\n'),
+          ],
+          4,
+          7,
+          'our site',
+          null,
+          [
+            run('see '),
+            run('our site', {'link': newUrl}),
+            run(' end\n'),
+          ],
+          12,
+        ),
+        (
+          'the word after a link',
+          [
+            run('site', {'link': oldUrl}),
+            run(' end\n'),
+          ],
+          4,
+          8,
+          'end',
+          null,
+          [
+            run('site', {'link': oldUrl}),
+            run(' '),
+            run('end', {'link': newUrl}),
+            run('\n'),
+          ],
+          8,
+        ),
+        (
+          'a link that ends with a space',
+          [
+            run('site ', {'link': oldUrl}),
+            run('end\n'),
+          ],
+          0,
+          4,
+          'site ',
+          null,
+          [
+            run('site ', {'link': newUrl}),
+            run('end\n'),
+          ],
+          5,
+        ),
+        (
+          'two lines',
+          [run('one\ntwo\n')],
+          0,
+          7,
+          'one\ntwo',
+          null,
+          [
+            run('one', {'link': newUrl}),
+            run('\n'),
+            run('two', {'link': newUrl}),
+            run('\n'),
+          ],
+          7,
+        ),
+        (
+          'a caret in bold',
+          [run('milk', bold), run('\n')],
+          4,
+          4,
+          '',
+          'shop',
+          [
+            run('milk', bold),
+            run('shop', {...bold, 'link': newUrl}),
+            run('\n'),
+          ],
+          8,
+        ),
+      ]) {
+        testWidgets(name, (tester) async {
+          final (state, _) = await pumpEditor(
+            tester,
+            content: jsonEncode({'ops': ops}),
+          );
+          state.controller.updateSelection(
+            TextSelection(baseOffset: start, extentOffset: end),
+            ChangeSource.local,
+          );
+          await tester.pump();
+
+          final range = state.selectedLink?.range ?? state.selectedWords;
+          expect(state.textIn(range), opens);
+          state.setLink(range, text ?? opens, newUrl);
+          await tester.pump();
+
+          expect(jsonDecode(state.getContent())['ops'], wanted);
+          expect(state.selection, TextSelection.collapsed(offset: caret));
+
+          state.controller.undo();
+          await tester.pump();
+          expect(jsonDecode(state.getContent())['ops'], ops);
+        });
+      }
     });
 
     testWidgets('removeLink keeps the words and drops the address', (
@@ -1253,6 +2267,41 @@ void main() {
       expect(state.slashQuery.value, isNull);
     });
 
+    testWidgets('clearSlash takes out a space that separates nothing any '
+        'more', (tester) async {
+      for (final (before, after, left) in [
+        ('Tea ', '', 'Tea'),
+        ('Tea ', ' now', 'Tea now'),
+        ('Tea  ', '', 'Tea '),
+        ('Tea ', 'now', 'Tea now'),
+        (' ', '', ' '),
+        ('', '', ''),
+        ('', ' now', ' now'),
+      ]) {
+        final (state, _) = await pumpEditor(tester);
+        state.focusEnd();
+        await tester.pump();
+        type(state, 2, '\n$before$after');
+        final slash = 3 + before.length;
+        type(state, slash, '/h3');
+        expect(state.slashQuery.value, 'h3', reason: '$before/h3$after');
+
+        state.clearSlash(withSpace: true);
+
+        expect(
+          state.controller.document.toPlainText(),
+          'hi\n$left\n',
+          reason: '$before/h3$after',
+        );
+        expect(
+          state.controller.selection,
+          TextSelection.collapsed(offset: 3 + left.length - after.length),
+          reason: '$before/h3$after',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('slashQuery answers only a slash that was typed', (
       tester,
     ) async {
@@ -1342,6 +2391,135 @@ void main() {
 
       await tester.pump();
       expect(state.caretRect(), isNotNull);
+    });
+  });
+
+  testWidgets('Undo of a line joined onto a line of another kind puts the '
+      'caret back at its start, and Redo at the join', (tester) async {
+    final (state, focusNode) = await pumpEditor(
+      tester,
+      content:
+          '{"ops":[{"insert":"Eggs"},{"insert":"\\n","attributes":{"list":"checked"}},'
+          '{"insert":"After\\nlast\\n"}]}',
+    );
+    focusNode.requestFocus();
+    await tester.pump();
+    state.controller.updateSelection(
+      const TextSelection.collapsed(offset: 5),
+      ChangeSource.local,
+    );
+    await tester.pump();
+
+    state.controller.replaceText(
+      4,
+      1,
+      '',
+      const TextSelection.collapsed(offset: 4),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(state.getPlainText(), 'EggsAfter\nlast');
+
+    state.controller.undo();
+    await tester.pump();
+    expect(state.getPlainText(), 'Eggs\nAfter\nlast');
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 5),
+    );
+
+    state.controller.redo();
+    await tester.pump();
+    expect(state.getPlainText(), 'EggsAfter\nlast');
+    expect(
+      state.controller.selection,
+      const TextSelection.collapsed(offset: 4),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('Undo and Redo of a change of format only', () {
+    const lines = '{"ops":[{"insert":"first\\nsecond\\nthird\\n"}]}';
+
+    Future<RichTextEditorState> startAt(
+      WidgetTester tester,
+      TextSelection selection,
+    ) async {
+      final (state, focusNode) = await pumpEditor(tester, content: lines);
+      focusNode.requestFocus();
+      await tester.pump();
+      state.controller.updateSelection(selection, ChangeSource.local);
+      await tester.pump();
+      return state;
+    }
+
+    Object? secondLine(RichTextEditorState state) =>
+        ((jsonDecode(state.getContent())['ops'] as List)[1]
+            as Map<String, dynamic>)['attributes'];
+
+    testWidgets('of a line style leave the caret where it is', (tester) async {
+      const caret = TextSelection.collapsed(offset: 9);
+      final state = await startAt(tester, caret);
+
+      state.applyLineStyle(LineKind.checklist);
+      await tester.pump();
+      expect(secondLine(state), {'list': 'unchecked'});
+
+      state.controller.undo();
+      await tester.pump();
+      expect(state.getPlainText(), 'first\nsecond\nthird');
+      expect(jsonDecode(state.getContent())['ops'], hasLength(1));
+      expect(state.controller.selection, caret);
+
+      state.controller.redo();
+      await tester.pump();
+      expect(secondLine(state), {'list': 'unchecked'});
+      expect(state.controller.selection, caret);
+    });
+
+    testWidgets('of a text style keep the words selected', (tester) async {
+      const words = TextSelection(baseOffset: 6, extentOffset: 12);
+      final state = await startAt(tester, words);
+
+      state.controller.formatSelection(Attribute.bold);
+      await tester.pump();
+
+      state.controller.undo();
+      await tester.pump();
+      expect(jsonDecode(state.getContent())['ops'], hasLength(1));
+      expect(state.controller.selection, words);
+
+      state.controller.redo();
+      await tester.pump();
+      expect(state.controller.selection, words);
+    });
+
+    testWidgets('Undo of words still puts the caret where they were', (
+      tester,
+    ) async {
+      final state = await startAt(
+        tester,
+        const TextSelection.collapsed(offset: 5),
+      );
+      state.controller.replaceText(
+        5,
+        0,
+        ' line',
+        const TextSelection.collapsed(offset: 10),
+      );
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 20),
+        ChangeSource.local,
+      );
+      await tester.pump();
+
+      state.controller.undo();
+      await tester.pump();
+
+      expect(state.getPlainText(), 'first\nsecond\nthird');
+      expect(
+        state.controller.selection,
+        const TextSelection.collapsed(offset: 5),
+      );
     });
   });
 
@@ -1484,6 +2662,251 @@ void main() {
       for (final op in state.controller.document.toDelta().toList())
         op.toJson(),
     ];
+
+    group('goes on in the styles the toolbar shows', () {
+      const bold = {'bold': true};
+
+      Future<void> backspace(WidgetTester tester) async {
+        final editor = tester.state<RichTextEditorState>(
+          find.byType(RichTextEditor),
+        );
+        final value = editor.controller.plainTextEditingValue;
+        final start = value.selection.isCollapsed
+            ? value.selection.start - 1
+            : value.selection.start;
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: value.text.replaceRange(start, value.selection.end, ''),
+            selection: TextSelection.collapsed(offset: start),
+          ),
+        );
+        await tester.pump();
+      }
+
+      Future<RichTextEditorState> startInWord(
+        WidgetTester tester, {
+        Map<String, dynamic>? style,
+        Map<String, dynamic>? line,
+        int offset = 4,
+      }) async {
+        final state = await startTyping(
+          tester,
+          content: jsonEncode({
+            'ops': [
+              {'insert': 'word', 'attributes': ?style},
+              {'insert': '\n', 'attributes': ?line},
+              {'insert': 'next\n'},
+            ],
+          }),
+        );
+        state.controller.updateSelection(
+          TextSelection.collapsed(offset: offset),
+          ChangeSource.local,
+        );
+        await tester.pump();
+        return state;
+      }
+
+      Future<void> switchBold(
+        WidgetTester tester,
+        RichTextEditorState state,
+      ) async {
+        state.controller.toggleInline(Attribute.bold);
+        await tester.pump();
+      }
+
+      Future<Object?> typeLetter(
+        WidgetTester tester,
+        RichTextEditorState state,
+      ) async {
+        final isBold = state.controller.isOn(Attribute.bold);
+        await type(tester, 'z');
+        final style = [
+          for (final op in opsOf(state))
+            if ('${op['insert']}'.contains('z')) op['attributes'],
+        ].single;
+        expect(style, isBold ? bold : null, reason: 'as the toolbar shows');
+        return style;
+      }
+
+      for (final (kind, line) in [
+        ('a plain line', null),
+        ('a heading', {'header': 2}),
+        ('a bullet', {'list': 'bullet'}),
+        ('an open item', {'list': 'unchecked'}),
+        ('a checked item', {'list': 'checked'}),
+        ('a quote', {'blockquote': true}),
+      ]) {
+        testWidgets('after bold is switched on or off right before Enter in '
+            '$kind', (tester) async {
+          var state = await startInWord(tester, line: line);
+          await switchBold(tester, state);
+          await type(tester, '\n');
+          expect(await typeLetter(tester, state), bold);
+          await tester.pumpWidget(const SizedBox());
+
+          state = await startInWord(tester, style: bold, line: line);
+          await switchBold(tester, state);
+          await type(tester, '\n');
+          expect(await typeLetter(tester, state), isNull);
+        });
+      }
+
+      testWidgets('after Enter in an empty note', (tester) async {
+        final state = await startTyping(tester);
+        await switchBold(tester, state);
+
+        await type(tester, '\n');
+
+        expect(await typeLetter(tester, state), bold);
+        expect(opsOf(state).last, {'insert': '\n'});
+      });
+
+      testWidgets('after Enter in the middle of bold text', (tester) async {
+        final state = await startInWord(tester, style: bold, offset: 2);
+        await switchBold(tester, state);
+
+        await type(tester, '\n');
+
+        expect(await typeLetter(tester, state), isNull);
+      });
+
+      testWidgets('after Enter at the start of a checked item', (tester) async {
+        final state = await startInWord(
+          tester,
+          style: bold,
+          line: {'list': 'checked'},
+          offset: 0,
+        );
+
+        await type(tester, '\n');
+
+        expect(state.controller.isOnEmptyLine, isTrue);
+        expect(await typeLetter(tester, state), bold);
+      });
+
+      testWidgets('after a checked item above moves to the bottom', (
+        tester,
+      ) async {
+        final state = await startTyping(
+          tester,
+          content: jsonEncode({
+            'ops': [
+              for (final (text, style) in [('one', null), ('two', bold)]) ...[
+                {'insert': text, 'attributes': ?style},
+                {
+                  'insert': '\n',
+                  'attributes': {'list': 'unchecked'},
+                },
+              ],
+            ],
+          }),
+        );
+        state.controller.updateSelection(
+          const TextSelection.collapsed(offset: 7),
+          ChangeSource.local,
+        );
+        await tester.tap(checkboxSlot(0));
+        await tester.pump();
+
+        await type(tester, '\n');
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(state.getPlainText(), 'two\n\none');
+        expect(await typeLetter(tester, state), bold);
+      });
+
+      testWidgets('after a second Enter that leaves a list', (tester) async {
+        final state = await startInWord(
+          tester,
+          style: bold,
+          line: {'list': 'bullet'},
+        );
+        await type(tester, '\n');
+        await switchBold(tester, state);
+
+        await type(tester, '\n');
+
+        expect(state.controller.lineKind, LineKind.text);
+        expect(await typeLetter(tester, state), isNull);
+      });
+
+      testWidgets('after a starter', (tester) async {
+        final state = await startInWord(tester);
+        await switchBold(tester, state);
+
+        await type(tester, '\n- ');
+
+        expect(state.controller.lineKind, LineKind.bullet);
+        expect(await typeLetter(tester, state), bold);
+      });
+
+      testWidgets('after a deletion leaves the line empty', (tester) async {
+        var state = await startInWord(tester, style: bold);
+        await type(tester, '\nq');
+        await backspace(tester);
+        expect(await typeLetter(tester, state), bold);
+        await tester.pumpWidget(const SizedBox());
+
+        state = await startInWord(tester, style: bold);
+        await switchBold(tester, state);
+        await type(tester, '\nq');
+        await backspace(tester);
+        expect(await typeLetter(tester, state), isNull);
+      });
+
+      testWidgets('after Backspace', (tester) async {
+        var state = await startInWord(tester);
+        await switchBold(tester, state);
+        await backspace(tester);
+        expect(await typeLetter(tester, state), bold);
+        await tester.pumpWidget(const SizedBox());
+
+        state = await startInWord(tester, style: bold);
+        await switchBold(tester, state);
+        await backspace(tester);
+        expect(await typeLetter(tester, state), isNull);
+      });
+
+      testWidgets('in an empty line below bold text, which has none', (
+        tester,
+      ) async {
+        final state = await startInWord(tester, style: bold);
+        await type(tester, '\n');
+        for (final offset in [0, 5]) {
+          state.controller.updateSelection(
+            TextSelection.collapsed(offset: offset),
+            ChangeSource.local,
+          );
+          await tester.pump();
+        }
+
+        expect(await typeLetter(tester, state), isNull);
+      });
+
+      testWidgets('after a keyboard rewrites a note of one line', (
+        tester,
+      ) async {
+        final state = await startTyping(
+          tester,
+          content:
+              '{"ops":[{"insert":"He go "},'
+              '{"insert":"home","attributes":{"bold":true}},{"insert":"\\n"}]}',
+        );
+        final value = state.controller.plainTextEditingValue;
+        for (final (text, selection) in [
+          (value.text, const TextSelection(baseOffset: 0, extentOffset: 11)),
+          ('He went home\n', const TextSelection.collapsed(offset: 12)),
+        ]) {
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(text: text, selection: selection),
+          );
+          await tester.pump();
+        }
+
+        expect(await typeLetter(tester, state), bold);
+      });
+    });
 
     testWidgets('a starter and a space start a line of that kind', (
       tester,
@@ -1744,6 +3167,137 @@ void main() {
       await tester.pump();
 
       expect(opsOf(state), note('go'), reason: 'one Undo takes it all back');
+    });
+
+    testWidgets('Enter that corrects the last word of a heading starts a plain '
+        'line, and one Undo takes both back', (tester) async {
+      List<Map<String, dynamic>> note(String word, [String typed = '']) => [
+        {'insert': 'To $word'},
+        {
+          'insert': '\n',
+          'attributes': {'header': 2},
+        },
+        {'insert': '${typed}Milk\n'},
+      ];
+      final state = await startTyping(
+        tester,
+        content: jsonEncode({'ops': note('recieve')}),
+      );
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 10),
+        ChangeSource.local,
+      );
+      await tester.pump();
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'To receive\n\nMilk\n',
+          selection: TextSelection.collapsed(offset: 11),
+        ),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), note('receive', '\n'));
+      expect(state.selection, const TextSelection.collapsed(offset: 11));
+
+      state.controller.undo();
+      await tester.pump();
+
+      expect(opsOf(state), note('recieve'));
+    });
+
+    testWidgets('the keyboard gets nothing back for what it corrects', (
+      tester,
+    ) async {
+      for (final (before, after) in [
+        ('see teh', 'see the '),
+        ('to recieve', 'to receive '),
+        ('I form', 'I from '),
+        ('He go to the park and go home', 'He went to the park and went home'),
+      ]) {
+        final state = await startTyping(
+          tester,
+          content: '{"ops":[{"insert":"$before\\n"}]}',
+        );
+        state.controller.updateSelection(
+          TextSelection.collapsed(offset: before.length),
+          ChangeSource.local,
+        );
+        await tester.pump();
+        tester.testTextInput.log.clear();
+
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: '$after\n',
+            selection: TextSelection.collapsed(offset: after.length),
+          ),
+        );
+        await tester.pump();
+
+        expect(state.controller.document.toPlainText(), '$after\n');
+        expect(
+          tester.testTextInput.log.map((call) => call.method),
+          isNot(contains('TextInput.setEditingState')),
+          reason: after,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('other text the keyboard puts over selected words takes none '
+        'of their formatting', (tester) async {
+      final state = await startTyping(
+        tester,
+        content:
+            '{"ops":[{"insert":"Read the last "},{"insert":"chapter",'
+            '"attributes":{"link":"https://example.com"}},{"insert":"\\n"}]}',
+      );
+      state.controller.updateSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 21),
+        ChangeSource.local,
+      );
+      await tester.pump();
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'Send the last letter to the bank\n',
+          selection: TextSelection.collapsed(offset: 32),
+        ),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        {'insert': 'Send the last letter to the bank\n'},
+      ]);
+    });
+
+    testWidgets('a text shortcut for an address gives the address, and a '
+        'space links it', (tester) async {
+      final state = await startTyping(
+        tester,
+        content: '{"ops":[{"insert":"msite\\n"}]}',
+      );
+      state.controller.updateSelection(
+        const TextSelection.collapsed(offset: 5),
+        ChangeSource.local,
+      );
+      await tester.pump();
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'https://example.com \n',
+          selection: TextSelection.collapsed(offset: 20),
+        ),
+      );
+      await tester.pump();
+
+      expect(opsOf(state), [
+        {
+          'insert': 'https://example.com',
+          'attributes': {'link': 'https://example.com'},
+        },
+        {'insert': ' \n'},
+      ]);
     });
 
     testWidgets('a keyboard that sends the whole note back unchanged leaves '

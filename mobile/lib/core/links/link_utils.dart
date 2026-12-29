@@ -70,6 +70,12 @@ bool isFullUrl(String raw) {
   return trimmed.toLowerCase().startsWith('www.') && _isHostLike(trimmed);
 }
 
+bool isAddressText(String text, [Object? link]) {
+  if (text.isEmpty || text != text.trim()) return false;
+  if (isFullUrl(text)) return true;
+  return isLikelyUrl(text) && normalizeUrl(text) == link;
+}
+
 /// [run], a stretch of text with no spaces, without the punctuation around
 /// it; null when nothing is left.
 ({int start, String text})? wordIn(String run) {

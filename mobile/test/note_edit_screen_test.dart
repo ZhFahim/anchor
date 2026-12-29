@@ -19,6 +19,7 @@ import 'package:anchor/features/notes/presentation/editor/editor_tool_button.dar
 import 'package:anchor/features/notes/presentation/editor/editor_toolbar.dart';
 import 'package:anchor/features/notes/presentation/editor/line_kind.dart';
 import 'package:anchor/features/notes/presentation/editor/link_bubble.dart';
+import 'package:anchor/features/notes/presentation/editor/link_edit_sheet.dart';
 import 'package:anchor/features/notes/presentation/editor/rich_text_editor.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_hint.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_menu.dart';
@@ -179,6 +180,24 @@ void main() {
 
   QuillController editorController(WidgetTester tester) =>
       tester.state<RichTextEditorState>(find.byType(RichTextEditor)).controller;
+
+  testWidgets('a screen reader finds no unnamed button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(
+      tester,
+      note: const Note(
+        id: 'n1',
+        title: 'Errands',
+        content:
+            '{"ops":[{"insert":"Milk"},'
+            '{"insert":"\\n","attributes":{"list":"unchecked"}}]}',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
+  });
 
   Finder barButton(Pattern label) => find.bySemanticsLabel(label);
 
@@ -1239,6 +1258,27 @@ void main() {
       expect(controller.selection.baseOffset, 7);
     });
 
+    testWidgets('just under a short note puts the caret at its end', (
+      tester,
+    ) async {
+      await pumpScreen(tester, note: trip);
+      await tester.pumpAndSettle();
+      final controller = editorController(tester);
+      final editor = tester.allRenderObjects.whereType<RenderEditor>().first;
+      final underText = editor.localToGlobal(
+        Offset(editor.size.width / 2, editor.size.height + 24),
+      );
+
+      await tester.tapAt(underText);
+      await tester.pump();
+
+      expect(controller.selection, const TextSelection.collapsed(offset: 20));
+      expect(
+        tester.state<RichTextEditorState>(find.byType(RichTextEditor)).hasFocus,
+        isTrue,
+      );
+    });
+
     testWidgets('beside the title puts the caret in the title', (tester) async {
       await pumpScreen(tester, note: trip);
       await tester.pumpAndSettle();
@@ -1876,8 +1916,34 @@ void main() {
       await tester.pump();
 
       expect(find.byType(SlashMenu), findsNothing);
-      expect(editorController(tester).document.toPlainText(), 'buy  milk\n');
+      expect(editorController(tester).document.toPlainText(), 'buy milk\n');
       expect(editorController(tester).lineKind, LineKind.checklist);
+    });
+
+    testWidgets('the slash menu closes when the keyboard goes down', (
+      tester,
+    ) async {
+      await startWriting(tester);
+      editorController(
+        tester,
+      ).replaceText(2, 0, ' ', const TextSelection.collapsed(offset: 3));
+      await tester.pump();
+      editorController(
+        tester,
+      ).replaceText(3, 0, '/', const TextSelection.collapsed(offset: 4));
+      await settle(tester);
+      expect(find.byType(SlashMenu), findsOneWidget);
+
+      usePhone(tester);
+      await settle(tester);
+
+      expect(find.byType(SlashMenu), findsNothing);
+      expect(editor(tester).hasFocus, isTrue);
+      expect(editorController(tester).document.toPlainText(), 'hi /\n');
+
+      usePhone(tester, keyboard: 300);
+      await settle(tester);
+      expect(find.byType(SlashMenu), findsNothing);
     });
 
     testWidgets('a pick of the kind the line already has keeps it', (
@@ -1913,7 +1979,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(editorController(tester).document.toPlainText(), 'eggs \n');
+      expect(editorController(tester).document.toPlainText(), 'eggs\n');
       expect(editorController(tester).lineKind, LineKind.checklist);
     });
 
@@ -2033,6 +2099,132 @@ void main() {
         expect(scroll.pixels, moreOrLessEquals(offset, epsilon: 1));
       });
     }
+
+    testWidgets('Link on words that are a link edits that link', (
+      tester,
+    ) async {
+      const linkNote = Note(
+        id: 'n1',
+        title: 'T',
+        content:
+            '{"ops":[{"insert":"see "},{"insert":"our site","attributes":'
+            '{"link":"https://example.com"}},{"insert":" end\\n"}]}',
+      );
+      await startWriting(tester, note: linkNote);
+      select(tester, 4, 7);
+      await settle(tester);
+      await tester.tap(tool('Link'));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.widget<LinkEditSheet>(find.byType(LinkEditSheet));
+      expect(sheet.initialText, 'our site');
+      expect(sheet.initialUrl, 'https://example.com');
+      expect(sheet.onRemove, isNotNull);
+
+      sheet.onSubmit('our site', 'https://example.org');
+      expect(editorController(tester).document.toDelta().toJson()[1], {
+        'insert': 'our site',
+        'attributes': {'link': 'https://example.org'},
+      });
+    });
+
+    testWidgets('Link on words selected with a space leaves the space', (
+      tester,
+    ) async {
+      const plainNote = Note(
+        id: 'n1',
+        title: 'T',
+        content: '{"ops":[{"insert":"buy milk now\\n"}]}',
+      );
+      await startWriting(tester, note: plainNote);
+      select(tester, 3, 9);
+      await settle(tester);
+      await tester.tap(tool('Link'));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.widget<LinkEditSheet>(find.byType(LinkEditSheet));
+      expect(sheet.initialText, 'milk');
+      sheet.onSubmit('oat milk', 'https://example.com');
+      expect(editorController(tester).document.toDelta().toJson(), [
+        {'insert': 'buy '},
+        {
+          'insert': 'oat milk',
+          'attributes': {'link': 'https://example.com'},
+        },
+        {'insert': ' now\n'},
+      ]);
+    });
+
+    group('while a link\'s bubble is open', () {
+      const linkNote = Note(
+        id: 'n1',
+        title: 'T',
+        content:
+            '{"ops":[{"insert":"site","attributes":'
+            '{"link":"https://example.com"}},{"insert":" end\\n"}]}',
+      );
+
+      Future<void> openBubble(WidgetTester tester) async {
+        await startWriting(tester, note: linkNote);
+        editorController(
+          tester,
+        ).replaceText(8, 0, '!', const TextSelection.collapsed(offset: 9));
+        await settle(tester);
+        final words = find.text('site end!', findRichText: true);
+        await tester.tapAt(tester.getTopLeft(words) + const Offset(8, 10));
+        await settle(tester);
+        expect(find.byType(LinkBubble), findsOneWidget);
+      }
+
+      testWidgets('one tap on Undo undoes and closes it', (tester) async {
+        await openBubble(tester);
+
+        await tester.tap(tool('Undo'));
+        await settle(tester);
+
+        expect(editorController(tester).document.toPlainText(), 'site end\n');
+        expect(find.byType(LinkBubble), findsNothing);
+      });
+
+      testWidgets('a tap elsewhere in the text closes it and moves the '
+          'caret there', (tester) async {
+        await openBubble(tester);
+
+        final words = find.text('site end!', findRichText: true);
+        await tester.tapAt(tester.getTopRight(words) + const Offset(-4, 10));
+        await settle(tester);
+
+        expect(find.byType(LinkBubble), findsNothing);
+        expect(editor(tester).selection.baseOffset, 9);
+      });
+
+      testWidgets('typing closes it', (tester) async {
+        await openBubble(tester);
+
+        editorController(
+          tester,
+        ).replaceText(9, 0, '?', const TextSelection.collapsed(offset: 10));
+        await settle(tester);
+
+        expect(find.byType(LinkBubble), findsNothing);
+      });
+
+      testWidgets('a double tap on the link selects the word and closes it', (
+        tester,
+      ) async {
+        await openBubble(tester);
+
+        final words = find.text('site end!', findRichText: true);
+        final onLink = tester.getTopLeft(words) + const Offset(8, 10);
+        await tester.tapAt(onLink);
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.tapAt(onLink);
+        await settle(tester);
+
+        expect(editor(tester).selection.textInside('site end!'), 'site');
+        expect(find.byType(LinkBubble), findsNothing);
+      });
+    });
 
     testWidgets('a tapped link opens its bubble, and Copy copies it', (
       tester,
@@ -2216,6 +2408,226 @@ void main() {
       expect(tester.widget<TextField>(titleField).focusNode!.hasFocus, isTrue);
       expect(editorController(tester).document.toPlainText(), 'more\n');
       expect(calls.haptics, contains('HapticFeedbackType.lightImpact'));
+    });
+
+    group('Undo and Redo of words moved between the title and the text', () {
+      void usePhone(WidgetTester tester, {double keyboard = 0}) {
+        tester.view
+          ..physicalSize = const Size(1170, 2532)
+          ..devicePixelRatio = 3
+          ..viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        addTearDown(tester.view.reset);
+      }
+
+      Finder tool(String label) => find.byWidgetPredicate(
+        (widget) => widget is EditorToolButton && widget.label == label,
+      );
+
+      String text(WidgetTester tester) =>
+          editorController(tester).document.toPlainText();
+
+      bool isTitleFocused(WidgetTester tester) =>
+          tester.widget<TextField>(titleField).focusNode!.hasFocus;
+
+      Future<void> split(WidgetTester tester) async {
+        usePhone(tester);
+        await pumpScreen(tester, note: note);
+        await tester.tap(titleField);
+        usePhone(tester, keyboard: 300);
+        await settle(tester);
+        title(tester).selection = const TextSelection.collapsed(offset: 7);
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await settle(tester);
+        expect(title(tester).text, 'Weekend');
+        expect(text(tester), ' plan\nhi\n');
+      }
+
+      Future<void> join(WidgetTester tester) async {
+        usePhone(tester);
+        await pumpScreen(
+          tester,
+          note: note.copyWith(content: '{"ops":[{"insert":"next\\nmore\\n"}]}'),
+        );
+        editor(tester).focusEnd();
+        usePhone(tester, keyboard: 300);
+        await settle(tester);
+        editorController(tester).updateSelection(
+          const TextSelection.collapsed(offset: 0),
+          ChangeSource.local,
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await settle(tester);
+        expect(title(tester).text, 'Weekend plannext');
+        expect(text(tester), 'more\n');
+      }
+
+      Future<void> use(WidgetTester tester, String label) async {
+        await tester.tap(tool(label));
+        await settle(tester);
+      }
+
+      testWidgets('Undo after Enter in the title gives the title its words '
+          'back, and Redo splits it again', (tester) async {
+        await split(tester);
+
+        await use(tester, 'Undo');
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(
+          title(tester).selection,
+          const TextSelection.collapsed(offset: 7),
+        );
+        expect(text(tester), 'hi\n');
+        expect(isTitleFocused(tester), isTrue);
+
+        await use(tester, 'Redo');
+
+        expect(title(tester).text, 'Weekend');
+        expect(text(tester), ' plan\nhi\n');
+        expect(editor(tester).hasFocus, isTrue);
+        expect(
+          editor(tester).selection,
+          const TextSelection.collapsed(offset: 0),
+        );
+      });
+
+      testWidgets('a second Undo goes on with the title\'s own changes', (
+        tester,
+      ) async {
+        usePhone(tester);
+        await pumpScreen(tester, note: note);
+        await tester.tap(titleField);
+        usePhone(tester, keyboard: 300);
+        await settle(tester);
+        await tester.enterText(titleField, 'Weekend plans');
+        await settle(tester);
+        title(tester).selection = const TextSelection.collapsed(offset: 7);
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await settle(tester);
+        expect(title(tester).text, 'Weekend');
+
+        await use(tester, 'Undo');
+        expect(title(tester).text, 'Weekend plans');
+        expect(text(tester), 'hi\n');
+
+        await use(tester, 'Undo');
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'hi\n');
+      });
+
+      testWidgets('Undo from the title after Enter takes the words out of '
+          'the text', (tester) async {
+        await split(tester);
+        await tester.tap(titleField);
+        await settle(tester);
+        expect(isTitleFocused(tester), isTrue);
+
+        await use(tester, 'Undo');
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'hi\n');
+      });
+
+      testWidgets('Undo after Enter keeps a title changed since, with the '
+          'words at its end', (tester) async {
+        await split(tester);
+        title(tester).text = 'Saturday';
+        await settle(tester);
+
+        editorController(tester).undo();
+        await settle(tester);
+
+        expect(title(tester).text, 'Saturday plan');
+        expect(text(tester), 'hi\n');
+      });
+
+      testWidgets('Undo after Backspace at the start of the text gives the '
+          'text its first line back, and Redo joins it again', (tester) async {
+        await join(tester);
+        expect(isTitleFocused(tester), isTrue);
+
+        await use(tester, 'Undo');
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'next\nmore\n');
+        expect(editor(tester).hasFocus, isTrue);
+        expect(
+          editor(tester).selection,
+          const TextSelection.collapsed(offset: 0),
+        );
+
+        await use(tester, 'Redo');
+
+        expect(title(tester).text, 'Weekend plannext');
+        expect(text(tester), 'more\n');
+        expect(isTitleFocused(tester), isTrue);
+      });
+
+      testWidgets('Undo from the text after Backspace takes the words off '
+          'the title', (tester) async {
+        await join(tester);
+        editor(tester).focusEnd();
+        await settle(tester);
+
+        await use(tester, 'Undo');
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'next\nmore\n');
+      });
+
+      testWidgets('Undo from a keyboard in the title after Backspace gives '
+          'the text its first line back', (tester) async {
+        await join(tester);
+        expect(isTitleFocused(tester), isTrue);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+        await settle(tester);
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'next\nmore\n');
+      });
+
+      testWidgets('Undo from a keyboard in the title takes back what was '
+          'typed there', (tester) async {
+        usePhone(tester);
+        await pumpScreen(tester, note: note);
+        await tester.tap(titleField);
+        usePhone(tester, keyboard: 300);
+        await settle(tester);
+        await tester.enterText(titleField, 'Weekend plans');
+        await settle(tester);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+        await settle(tester);
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'hi\n');
+      });
+
+      testWidgets('Enter at the end of the title ties nothing to Undo', (
+        tester,
+      ) async {
+        usePhone(tester);
+        await pumpScreen(tester, note: note);
+        await tester.tap(titleField);
+        usePhone(tester, keyboard: 300);
+        await settle(tester);
+        title(tester).selection = const TextSelection.collapsed(offset: 12);
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await settle(tester);
+        expect(text(tester), '\nhi\n');
+
+        await use(tester, 'Undo');
+
+        expect(title(tester).text, 'Weekend plan');
+        expect(text(tester), 'hi\n');
+        expect(editor(tester).hasFocus, isTrue);
+      });
     });
 
     testWidgets('a new note shows its starters until the title or the text '

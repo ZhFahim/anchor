@@ -1,6 +1,9 @@
 import Delta from "quill-delta";
 import { describe, expect, it } from "vitest";
-import { buildOpenItemDelta } from "./checked-item-enter";
+import {
+  buildLineBelowCheckedDelta,
+  buildOpenItemDelta,
+} from "./checked-item-enter";
 import type { QuillDelta, QuillOp } from "./quill";
 import {
   deltaToLines,
@@ -193,5 +196,57 @@ describe("Enter in a checked item", () => {
     ["a selection over two items", ["[x]Mi<lk", "[x]Eg>gs"]],
   ])("leaves %s to the editor", (_, note) => {
     expect(enter(note, true)).toBeNull();
+  });
+});
+
+describe("Enter on an empty item above checked ones", () => {
+  function stepOut(note: string[]) {
+    const { contents, range } = parse(note);
+    const steppedOut = buildLineBelowCheckedDelta(contents, range.index);
+    if (!steppedOut) return null;
+    const after = new Delta(contents.ops as never).compose(
+      new Delta(steppedOut.delta.ops as never),
+    );
+    return show({ ops: after.ops as QuillOp[] }, steppedOut.caret);
+  }
+
+  it.each([
+    [
+      "at the end of the note",
+      ["[ ]Milk", "[ ]|", "[x]Eggs", "[x]Bread"],
+      ["[ ]Milk", "[x]Eggs", "[x]Bread", "|"],
+    ],
+    [
+      "before more text",
+      ["[ ]|", "[x]Eggs", "After"],
+      ["[x]Eggs", "|", "After"],
+    ],
+    [
+      "with sub-items in the checked ones",
+      ["[ ]|", "[x]Trip", "  [ ]Bags", "  - Passport", "After"],
+      ["[x]Trip", "  [ ]Bags", "  - Passport", "|", "After"],
+    ],
+    [
+      "in sub-items, one level up",
+      ["[ ]Trip", "  [ ]|", "  [x]Bags", "[ ]Shop"],
+      ["[ ]Trip", "  [x]Bags", "[ ]|", "[ ]Shop"],
+    ],
+    [
+      "in deeper sub-items",
+      ["[ ]Trip", "  [ ]Bags", "    [ ]|", "    [x]Socks", "[x]Shop"],
+      ["[ ]Trip", "  [ ]Bags", "    [x]Socks", "  [ ]|", "[x]Shop"],
+    ],
+  ])("steps out below them, %s", (_, note, expected) => {
+    expect(stepOut(note)).toEqual(expected);
+  });
+
+  it.each([
+    ["an open item follows", ["[ ]|", "[x]Eggs", "[ ]Milk"]],
+    ["nothing follows", ["[x]Eggs", "[ ]|"]],
+    ["the checked item is its own sub-item", ["[ ]|", "  [x]Eggs"]],
+    ["the item has words", ["[ ]Milk|", "[x]Eggs"]],
+    ["the line is in another list", ["- |", "[x]Eggs"]],
+  ])("steps out where it is when %s", (_, note) => {
+    expect(stepOut(note)).toBeNull();
   });
 });

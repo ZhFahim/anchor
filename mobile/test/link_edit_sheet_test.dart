@@ -1,6 +1,7 @@
 import 'package:anchor/core/theme/app_theme.dart';
 import 'package:anchor/core/widgets/app_buttons.dart';
 import 'package:anchor/features/notes/presentation/editor/link_edit_sheet.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,6 +79,51 @@ void main() {
 
     expect(tester.widget<TextField>(field('Text')).focusNode!.hasFocus, isTrue);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('words left as they are keep the spaces at their ends', (
+    tester,
+  ) async {
+    await openSheet(tester, initialText: 'milk ');
+    await tester.enterText(field('https://'), 'example.com');
+    await tester.pump();
+    button(tester, 'Add link').onPressed!();
+    await tester.pumpAndSettle();
+    expect(submitted, [('milk ', 'https://example.com')]);
+
+    await openSheet(tester, initialText: 'milk ');
+    await tester.enterText(field('https://'), 'example.com');
+    await tester.enterText(field('Text'), ' oat milk ');
+    await tester.pump();
+    button(tester, 'Add link').onPressed!();
+    await tester.pumpAndSettle();
+    expect(submitted, [('oat milk', 'https://example.com')]);
+  });
+
+  testWidgets('the sheet never reads the clipboard', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        calls.add(call.method);
+        if (call.method == 'Clipboard.getData') {
+          return {'text': 'https://copied.example.com'};
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await openSheet(tester);
+
+    expect(calls, isNot(contains('Clipboard.getData')));
+    expect(find.text('https://copied.example.com'), findsNothing);
+    expect(button(tester, 'Add link').onPressed, isNull);
   });
 
   testWidgets('Add link stays off until the address looks like one', (

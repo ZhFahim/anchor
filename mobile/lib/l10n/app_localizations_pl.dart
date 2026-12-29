@@ -2556,6 +2556,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get editorPlaceholder => 'Zacznij pisać';
 
   @override
+  String get editorEmbedPicture => 'Picture';
+
+  @override
+  String get editorEmbedVideo => 'Video';
+
+  @override
+  String get editorEmbedUnsupported => 'Unsupported content';
+
+  @override
   String get commonTryAgain => 'Spróbuj ponownie';
 
   @override

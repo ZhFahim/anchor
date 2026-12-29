@@ -18,7 +18,35 @@ final List<String> textStyleKeys = [
   Attribute.strikeThrough.key,
   Attribute.inlineCode.key,
   highlightKey,
+  Attribute.color.key,
+  Attribute.background.key,
+  Attribute.size.key,
+  Attribute.font.key,
 ];
+
+/// The styles that go on in a new line.
+final List<Attribute> _keptStyles = [
+  Attribute.bold,
+  Attribute.italic,
+  Attribute.underline,
+  Attribute.strikeThrough,
+];
+
+final List<String> lineFormatKeys = [
+  Attribute.header.key,
+  Attribute.list.key,
+  Attribute.blockQuote.key,
+  Attribute.indent.key,
+  Attribute.codeBlock.key,
+];
+
+Map<String, dynamic> lineFormats(Line line) =>
+    lineFormatsOf(line.style.toJson());
+
+Map<String, dynamic> lineFormatsOf(Map<String, dynamic>? attributes) => {
+  for (final key in lineFormatKeys)
+    if (attributes?[key] != null) key: attributes![key],
+};
 
 /// The highlight attribute for [name]; null removes it.
 Attribute<String?> highlightAttribute(String? name) =>
@@ -194,6 +222,23 @@ extension EditorFormat on QuillController {
     );
   }
 
+  List<Attribute> get keptStyles => _keptStyles.where(_style.isOn).toList();
+
+  void keepStyles(List<Attribute> styles) {
+    toggledStyle = const Style();
+    final current = keptStyles;
+    final toggled = {
+      for (final style in _keptStyles)
+        if (styles.contains(style) && !current.contains(style))
+          style.key: style
+        else if (current.contains(style) && !styles.contains(style))
+          style.key: Attribute.clone(style, null),
+    };
+    forceToggledStyle(
+      lineKind == LineKind.code ? const Style() : Style.attr(toggled),
+    );
+  }
+
   /// Any text style in the selection, or on the text typed at the caret.
   bool get hasTextStyle {
     bool hasStyle(Style style) =>
@@ -260,7 +305,7 @@ extension EditorFormat on QuillController {
       isAbove ? below - 1 : below,
       isSorted: isSorted,
     );
-    final typingStyle = toggledStyle;
+    final styles = keptStyles;
     compose(change, selection, ChangeSource.local);
     if (isSorted || !isAbove) {
       updateSelection(
@@ -268,8 +313,23 @@ extension EditorFormat on QuillController {
         ChangeSource.local,
       );
     }
-    toggledStyle = typingStyle;
+    keepStyles(styles);
     return change;
+  }
+
+  bool stepOutBelowChecked(int offset) {
+    final lines = parseDocumentLines(document);
+    final steppedOut = buildLineBelowCheckedDelta(
+      lines,
+      lineIndexAt(lines, offset),
+    );
+    if (steppedOut == null) return false;
+    compose(steppedOut.change, selection, ChangeSource.local);
+    updateSelection(
+      TextSelection.collapsed(offset: steppedOut.caret),
+      ChangeSource.local,
+    );
+    return true;
   }
 
   bool _isCheckedAt(int offset) {
@@ -329,5 +389,8 @@ extension StyleFormat on Style {
   bool isOn(Attribute attribute) =>
       attributes[attribute.key]?.value == attribute.value;
 
-  String? get highlight => attributes[highlightKey]?.value as String?;
+  String? get highlight => switch (attributes[highlightKey]?.value) {
+    final String name => name,
+    _ => null,
+  };
 }

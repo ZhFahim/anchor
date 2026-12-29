@@ -199,10 +199,9 @@ class RenderListLineLeading extends RenderBox
     if (row != null) {
       final line = parent;
       row.layout(
-        BoxConstraints(
-          maxWidth: line is RenderBox ? line.constraints.maxWidth : size.width,
-          minHeight: _rowHeight,
-          maxHeight: _rowHeight,
+        BoxConstraints.tightFor(
+          width: line is RenderBox ? line.constraints.maxWidth : size.width,
+          height: _rowHeight,
         ),
       );
       (row.parentData! as _LeadingParentData).offset = Offset(0, -_rowAbove);

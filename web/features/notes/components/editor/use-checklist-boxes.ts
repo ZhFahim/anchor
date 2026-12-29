@@ -114,12 +114,16 @@ export function useChecklistBoxes({
   useEffect(() => {
     const host = containerEl;
     if (!host || readOnly) return;
-    const onPress = (e: Event) => {
+    const pressedItem = (e: Event) => {
       const box = e.target as HTMLElement;
-      const item = box.parentElement;
-      if (!box.matches?.(".ql-ui") || !item?.matches(CHECKLIST_ITEM)) return;
+      return box.matches?.(".ql-ui")
+        ? (box.parentElement?.closest(CHECKLIST_ITEM) ?? null)
+        : null;
+    };
+    const onPress = (e: Event) => {
+      const item = pressedItem(e);
       const quill = getQuill();
-      const line = quill?.scroll.find(item);
+      const line = item && quill?.scroll.find(item);
       if (!quill || !line) return;
       quill.history.cutoff();
       const restoreCaret = setUndoCaret(
@@ -129,14 +133,18 @@ export function useChecklistBoxes({
       // Quill records the tick after this event.
       setTimeout(restoreCaret);
     };
+    // Quill ticks on touchstart, also when the finger goes on to scroll.
+    const onTouchStart = (e: Event) => {
+      if (pressedItem(e)) e.stopPropagation();
+    };
     host.addEventListener("mousedown", onPress, true);
-    host.addEventListener("touchstart", onPress, {
+    host.addEventListener("touchstart", onTouchStart, {
       capture: true,
       passive: true,
     });
     return () => {
       host.removeEventListener("mousedown", onPress, true);
-      host.removeEventListener("touchstart", onPress, true);
+      host.removeEventListener("touchstart", onTouchStart, true);
     };
   }, [containerEl, getQuill, readOnly]);
 

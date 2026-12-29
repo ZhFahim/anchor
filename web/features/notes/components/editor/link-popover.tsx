@@ -56,7 +56,8 @@ export function LinkPopover({
   const submit = () => {
     const address = url.trim();
     if (!isAddress) return;
-    onSubmit(text.trim() || address, normalizeUrl(address));
+    const words = text === initialText ? text : text.trim();
+    onSubmit(words || address, normalizeUrl(address));
   };
 
   return (

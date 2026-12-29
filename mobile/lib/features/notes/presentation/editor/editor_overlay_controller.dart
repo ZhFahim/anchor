@@ -23,7 +23,6 @@ class EditorOverlayController extends ChangeNotifier {
 
   EditorSubmenu get submenu => _submenu;
 
-  /// The link whose bubble is showing.
   EditorLink? get link => _link;
 
   String get highlight => _highlight;
@@ -54,6 +53,7 @@ class EditorOverlayController extends ChangeNotifier {
   }
 
   void selectionMoved(TextSelection selection) {
+    if (!selection.isCollapsed) closeLink();
     if (_submenu != EditorSubmenu.none && selection != _submenuSelection) {
       closeSubmenu();
     }

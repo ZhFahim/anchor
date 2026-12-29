@@ -233,6 +233,33 @@ void main() {
     );
   });
 
+  testWidgets('the caret goes with the item it is in when that is ticked', (
+    tester,
+  ) async {
+    final initial = <(String, String?)>[
+      ('Milk', 'unchecked'),
+      ('Bread', 'unchecked'),
+      ('After the list', null),
+    ];
+    final controller = await pumpHost(tester, initial);
+    controller.updateSelection(
+      const TextSelection.collapsed(offset: 3),
+      ChangeSource.local,
+    );
+
+    controller.formatText(lineStart(initial, 0), 0, Attribute.checked);
+    await tester.pump();
+
+    expect(docLines(controller).take(2), [
+      ('Bread', 'unchecked'),
+      ('Milk', 'checked'),
+    ]);
+    expect(
+      controller.selection,
+      const TextSelection.collapsed(offset: 'Bread'.length + 1 + 3),
+    );
+  });
+
   testWidgets('a line just made a checklist item stays where it is', (
     tester,
   ) async {

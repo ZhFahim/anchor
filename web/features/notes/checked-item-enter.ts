@@ -16,12 +16,7 @@ import {
 
 type Range = { index: number; length: number };
 
-/**
- * Enter in a checked item puts the text after the caret in a new open item:
- * the next one, or with `isSorted` the last of the open items on its level.
- * With the caret at the item's start, the new one is empty and goes above.
- * Null when `range` isn't in one checked item.
- */
+/** Null when `range` isn't in one checked item. */
 export function buildOpenItemDelta(
   contents: QuillDelta,
   range: Range,
@@ -81,6 +76,49 @@ function openItemsEnd(lines: DeltaLine[], index: number): number {
     i = end + 1;
   }
   return gap;
+}
+
+/** Null unless the line is an empty item with only checked ones after it on its level. */
+export function buildLineBelowCheckedDelta(
+  contents: QuillDelta,
+  index: number,
+): { delta: QuillDelta; caret: number } | null {
+  const lines = deltaToLines(contents.ops);
+  const itemIndex = findLineIndexAtPosition(lines, index);
+  const item = lines[itemIndex];
+  if (!item || !isChecklistLine(item) || getLineLength(item) > 1) return null;
+  const level = indentOf(item);
+  const isOnLevel = (line: DeltaLine | undefined) =>
+    !!line && isChecklistLine(line) && indentOf(line) === level;
+  let lastIndex = itemIndex;
+  while (isOnLevel(lines[lastIndex + 1]) && isCheckedLine(lines[lastIndex + 1]))
+    lastIndex = blockEndIndex(lines, lastIndex + 1, lines.length - 1);
+  if (lastIndex === itemIndex || isOnLevel(lines[lastIndex + 1])) return null;
+
+  const last = lines[lastIndex];
+  const lineBreak =
+    getLineStartPosition(lines, lastIndex) + getLineLength(last) - 1;
+  const change = new Delta()
+    .retain(index)
+    .delete(1)
+    .retain(lineBreak - index - 1)
+    .insert("\n", last.newlineOp.attributes)
+    .retain(1, {
+      list: level ? item.newlineOp.attributes?.list : null,
+      ...(indentOf(last) && { indent: level > 1 ? level - 1 : null }),
+    });
+  return { delta: { ops: change.ops as QuillOp[] }, caret: lineBreak };
+}
+
+export function stepOutBelowChecked(quill: QuillInstance, index: number) {
+  if (!usePreferencesStore.getState().editor.sortChecklistItems) return false;
+  const steppedOut = buildLineBelowCheckedDelta(quill.getContents(), index);
+  if (!steppedOut) return false;
+  quill.updateContents(steppedOut.delta, "user");
+  quill.setSelection(steppedOut.caret, 0, "silent");
+  // Quill scrolls to the caret when it gets the focus.
+  quill.focus();
+  return true;
 }
 
 /** False when `range` isn't in one checked item. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeQuill } from "./fixtures/fake-quill";
 import {
+  isAddressText,
   isLikelyUrl,
   LINK_PROTOCOLS,
   linkAtIndex,
@@ -119,6 +120,28 @@ describe("isLikelyUrl", () => {
     expect(isLikelyUrl("192.168")).toBe(false);
     expect(isLikelyUrl("1.2.3.4")).toBe(true);
     expect(isLikelyUrl("1.2.3.4:8080/admin")).toBe(true);
+  });
+});
+
+describe("isAddressText", () => {
+  it("is true for a full address", () => {
+    expect(isAddressText("https://old.example.com")).toBe(true);
+    expect(isAddressText("www.example.com/page")).toBe(true);
+  });
+
+  it("is true for a bare address that is its own link", () => {
+    expect(isAddressText("example.com", "https://example.com")).toBe(true);
+  });
+
+  it("is false for words, also when they look like a site", () => {
+    expect(isAddressText("the docs", "https://example.com")).toBe(false);
+    expect(isAddressText("Node.js")).toBe(false);
+    expect(isAddressText("Node.js", "https://nodejs.org")).toBe(false);
+  });
+
+  it("is false when spaces are selected with the address", () => {
+    expect(isAddressText("https://old.example.com ")).toBe(false);
+    expect(isAddressText("")).toBe(false);
   });
 });
 
@@ -285,6 +308,35 @@ describe("linkTypedAddress", () => {
       insert: "https://en.wikipedia.org/wiki/A_(b)",
       attributes: { link: "https://en.wikipedia.org/wiki/A_(b)" },
     });
+  });
+
+  it("leaves curly quotes around it out", () => {
+    expect(typedAfter("\u201chttps://example.com\u201d", " ")).toEqual([
+      { insert: "\u201c" },
+      {
+        insert: "https://example.com",
+        attributes: { link: "https://example.com" },
+      },
+      { insert: "\u201d \n" },
+    ]);
+  });
+
+  it("links the whole address on a line with an embed", () => {
+    const picture = { insert: { foreign: { key: "image", value: "a.png" } } };
+    const fake = fakeQuill(
+      [picture, { insert: " https://example.com \n" }],
+      22,
+    );
+    linkTypedAddress(fake.quill, { ops: [{ retain: 21 }, { insert: " " }] });
+    expect(fake.ops()).toEqual([
+      picture,
+      { insert: " " },
+      {
+        insert: "https://example.com",
+        attributes: { link: "https://example.com" },
+      },
+      { insert: " \n" },
+    ]);
   });
 
   it("leaves plain words, code and links alone", () => {

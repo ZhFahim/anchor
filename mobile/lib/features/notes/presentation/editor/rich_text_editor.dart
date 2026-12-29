@@ -44,6 +44,7 @@ import 'selection_handles_controller.dart';
 import 'slash_hint.dart';
 import 'text_handle.dart';
 import 'undoable_edit.dart';
+import 'unknown_embed_builder.dart';
 
 /// Doesn't scroll by itself; the note page scrolls it.
 class RichTextEditor extends StatefulWidget {
@@ -123,7 +124,7 @@ class RichTextEditorState extends State<RichTextEditor>
   late final UndoableEdits _undoableEdits;
   late final CaretScroller _caretScroller;
   StreamSubscription<DocChange>? _onChangedSub;
-  final GlobalKey<EditorState> _editorKey = GlobalKey<EditorState>();
+  GlobalKey<EditorState> _editorKey = GlobalKey<EditorState>();
   late final EditorMenuReopener _menuReopener;
   final GlobalKey _stackKey = GlobalKey();
   final ValueNotifier<int> _paintTick = ValueNotifier(0);
@@ -164,11 +165,13 @@ class RichTextEditorState extends State<RichTextEditor>
   final ListMarkerCache _markers = ListMarkerCache();
   ListLines _lists = ListLines.empty;
   late bool _isFolded = widget.isCheckedFolded;
+  bool _isEditingWithoutFocus = false;
+  bool _isMovingItem = false;
 
   /// Quill keeps this much under the caret on its own.
   static const double _caretMargin = AnchorTokens.space8;
 
-  QuillController get controller => _controller;
+  NoteTextController get controller => _controller;
 
   @visibleForTesting
   ChecklistDragController get checklistDrag => _drag;
@@ -262,6 +265,7 @@ class RichTextEditorState extends State<RichTextEditor>
     _onChangedSub = _controller.changes.listen((change) {
       _undoableEdits.follow(change);
       _refreshLists();
+      _unfoldAtCaret(change);
       _caretHandle.hide();
       widget.onChanged?.call();
       _repaintMarks();
@@ -281,12 +285,13 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   void _checkSelection() {
+    if (_isMovingItem) return;
     final selection = _controller.selection;
     if (selection == _selection) return;
     _caretHandle.selectionChanged(_selection, selection);
     _selection = selection;
     _selectionHandles.update(hasFocus: hasFocus);
-    if (_overlapsFoldedLines(selection)) _unfoldSoon();
+    if (hasFocus && _overlapsFoldedLines(selection)) _unfoldSoon();
     widget.onSelectionChanged?.call(selection);
   }
 
@@ -299,6 +304,14 @@ class RichTextEditorState extends State<RichTextEditor>
       line = line.nextLine;
     }
     return false;
+  }
+
+  void _unfoldAtCaret(DocChange change) {
+    if (_isEditingWithoutFocus || change.source != ChangeSource.local) return;
+    final changesText = change.change.toList().any((op) => !op.isRetain);
+    if (changesText && _overlapsFoldedLines(_controller.selection)) {
+      _unfoldSoon();
+    }
   }
 
   void _unfoldSoon() {
@@ -349,11 +362,25 @@ class RichTextEditorState extends State<RichTextEditor>
     () => _controller.compose(move, _controller.selection, ChangeSource.local),
   );
 
-  void _composeMove(Delta move, TextSelection selection) => _editWithoutFocus(
-    () => _controller
-      ..compose(move, _controller.selection, ChangeSource.local)
-      ..updateSelection(selection, ChangeSource.local),
-  );
+  void _composeMove(Delta move, TextSelection selection) =>
+      _editWithoutFocus(() {
+        final toggledStyle = _controller.toggledStyle;
+        final caretBefore = _controller.selection.baseOffset;
+        _isMovingItem = true;
+        _controller.compose(move, _controller.selection, ChangeSource.local);
+        _isMovingItem = false;
+        _refreshLists();
+        _controller
+          ..updateSelection(_outsideFold(selection), ChangeSource.local)
+          ..keepStepCarets(undone: caretBefore)
+          ..forceToggledStyle(toggledStyle);
+      });
+
+  TextSelection _outsideFold(TextSelection selection) => selection.isCollapsed
+      ? TextSelection.collapsed(
+          offset: _nearestVisibleOffset(selection.baseOffset),
+        )
+      : selection;
 
   void _checkBlank() {
     final isBlank = _isBlankNote(_controller.document);
@@ -393,6 +420,8 @@ class RichTextEditorState extends State<RichTextEditor>
     _refreshHandles();
     if (oldWidget.canEdit != widget.canEdit) {
       _controller.readOnly = !widget.canEdit;
+      // Quill follows the focus only when it starts out editable.
+      _editorKey = GlobalKey<EditorState>();
       if (!widget.canEdit) _caretHandle.hide();
     }
     if (widget.isCheckedFolded != oldWidget.isCheckedFolded) {
@@ -413,8 +442,12 @@ class RichTextEditorState extends State<RichTextEditor>
   /// Doesn't fire [RichTextEditor.onChanged] or touch focus.
   void _syncExternalContent() {
     final incoming = _parseDocument(widget.initialContent);
-    if (incoming.toDelta() == _controller.document.toDelta()) return;
-    final previousOffset = _controller.selection.extentOffset;
+    final before = _controller.document.toDelta();
+    final after = incoming.toDelta();
+    if (after == before) return;
+    final offset = before
+        .diff(after)
+        .transformPosition(_controller.selection.extentOffset, force: false);
     _drag.cancel();
     _caretHandle.hide();
     _sorter.cancelAll();
@@ -425,18 +458,24 @@ class RichTextEditorState extends State<RichTextEditor>
       _refreshLists();
       _controller.updateSelection(
         TextSelection.collapsed(
-          offset: previousOffset.clamp(0, _controller.document.length - 1),
+          offset: offset.clamp(0, _controller.document.length - 1),
         ),
         ChangeSource.silent,
       );
       _listen();
     });
+    _checkSelection();
+    _hideTextMenu();
     _checkBlank();
   }
+
+  /// Call right after an edit to keep the focus and the keyboard as they are.
+  void leaveFocus() => _editWithoutFocus(() {});
 
   /// Edits without moving focus or raising the keyboard. Quill reads both
   /// guards during the next build.
   void _editWithoutFocus(VoidCallback edit) {
+    _isEditingWithoutFocus = true;
     _controller
       ..ignoreFocusOnTextChange = true
       ..skipRequestKeyboard = true;
@@ -444,6 +483,7 @@ class RichTextEditorState extends State<RichTextEditor>
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _isEditingWithoutFocus = false;
       _controller
         ..ignoreFocusOnTextChange = false
         ..skipRequestKeyboard = false;
@@ -497,7 +537,12 @@ class RichTextEditorState extends State<RichTextEditor>
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
-        onClipboardPaste: () => _typing.pasteClipboardAddress(),
+        onClipboardPaste: () async {
+          await _typing.pasteClipboard();
+          return true;
+        },
+        // ignore: experimental_member_use
+        enableExternalRichPaste: false,
       ),
     );
     return NoteTextController(
@@ -541,9 +586,31 @@ class RichTextEditorState extends State<RichTextEditor>
 
   bool get hasSelection => !_controller.selection.isCollapsed;
 
+  TextRange get selectedWords {
+    final text = textIn(selection);
+    final start = selection.start + text.length - text.trimLeft().length;
+    return TextRange(start: start, end: start + text.trim().length);
+  }
+
+  EditorLink? get selectedLink {
+    final editor = _renderEditor;
+    final words = selectedWords;
+    if (editor == null || words.isCollapsed) return null;
+    return _controller.linkAt(words.start, editor);
+  }
+
   String textIn(TextRange range) => range.isCollapsed
       ? ''
       : _controller.document.toPlainText().substring(range.start, range.end);
+
+  void focusStart() {
+    widget.focusNode.requestFocus();
+    _controller.updateSelection(
+      const TextSelection.collapsed(offset: 0),
+      ChangeSource.local,
+    );
+    _showCaret();
+  }
 
   /// Stops before checked items folded at the end.
   void focusEnd() {
@@ -653,19 +720,33 @@ class RichTextEditorState extends State<RichTextEditor>
     );
   }
 
-  void clearSlash() {
+  void clearSlash({bool withSpace = false}) {
     final slash = _slashQuery.value;
     if (slash == null) return;
     final end = _controller.selection.baseOffset;
-    final start = end - slash.length - 1;
+    var start = end - slash.length - 1;
     if (start < 0) return;
+    if (withSpace && _isSpareSpace(start - 1, end)) start--;
     _controller.replaceText(
       start,
-      slash.length + 1,
+      end - start,
       '',
       TextSelection.collapsed(offset: start),
     );
     _slashQuery.value = null;
+  }
+
+  void closeSlash() {
+    _typedSlashOffset = null;
+    _checkSlash();
+  }
+
+  bool _isSpareSpace(int index, int end) {
+    final document = _controller.document;
+    return index > 0 &&
+        document.queryChild(index).offset > 0 &&
+        document.getPlainText(index, 1) == ' ' &&
+        const {' ', '\n'}.contains(document.getPlainText(end, 1));
   }
 
   void _checkSlash() {
@@ -695,7 +776,11 @@ class RichTextEditorState extends State<RichTextEditor>
     final onBackspaceAtStart = widget.onBackspaceAtStart;
     if (onBackspaceAtStart == null || selection.baseOffset != 0) return null;
     String? text;
-    _editWithoutFocus(() => text = _controller.removeFirstLine());
+    _editWithoutFocus(
+      () => _controller.ownUndoStep(
+        () => (text = _controller.removeFirstLine()) != null,
+      ),
+    );
     if (text == null) return null;
     onBackspaceAtStart(text!);
     return KeyEventResult.handled;
@@ -762,6 +847,9 @@ class RichTextEditorState extends State<RichTextEditor>
     final line = node.parent;
     if (line is Line && isFoldedLine(line)) {
       return TextSpan(text: text, style: foldedTextStyle);
+    }
+    if (line is Line && isMediumLink(node, line)) {
+      style = style?.copyWith(fontWeight: FontWeight.w500);
     }
     if (line is Line && _isDragged(line)) style = _draggedStyle(line, style);
     return defaultSpanBuilder(
@@ -959,6 +1047,12 @@ class RichTextEditorState extends State<RichTextEditor>
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.canEdit ? focusEnd : widget.onReadOnlyTap,
+          ),
+        ),
+        Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
@@ -993,6 +1087,7 @@ class RichTextEditorState extends State<RichTextEditor>
           editor: () => _renderEditor,
           changes: _controller,
           child: QuillEditor.basic(
+            key: ObjectKey(_editorKey),
             controller: _controller,
             focusNode: widget.focusNode,
             scrollController: widget.scrollController,
@@ -1011,6 +1106,7 @@ class RichTextEditorState extends State<RichTextEditor>
               customStyleBuilder: (attribute) =>
                   checkedLineStyle(attribute, palette.muted),
               textSpanBuilder: _buildSpan,
+              unknownEmbedBuilder: UnknownEmbedBuilder(palette: palette),
               // ignore: experimental_member_use
               customLeadingBlockBuilder: _buildLeading,
               // ignore: experimental_member_use
