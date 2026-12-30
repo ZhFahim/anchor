@@ -24,6 +24,7 @@ import {
 import { Tip } from "@/components/ui/tooltip";
 import { sortTagsByName, type Tag, TagChip, TagPicker } from "@/features/tags";
 import type { Translate } from "@/i18n/translate";
+import { pastedFiles } from "@/lib/clipboard";
 import { useRovingFocus } from "@/lib/hooks/use-roving-focus";
 import { useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
@@ -115,7 +116,7 @@ export function NoteEditorContent(props: NoteEditorContentProps) {
   const locale = useLocale();
   const root = React.useRef<HTMLDivElement>(null);
   const strip = React.useRef<AttachmentStripHandle>(null);
-  const dropping = useFileDrop(root, props.canUpload, (files) =>
+  const dropping = useFileInput(root, props.canUpload, (files) =>
     strip.current?.add(files),
   );
   const words = React.useMemo(
@@ -361,8 +362,11 @@ function TitleField({
   );
 }
 
-/** Returns the note while files are over it. */
-function useFileDrop(
+/**
+ * Call `onFiles` with the files that the user dropped or pasted on the note.
+ * Returns the note element while the user drags files over the note.
+ */
+function useFileInput(
   root: React.RefObject<HTMLElement | null>,
   enabled: boolean,
   onFiles: (files: File[]) => void,
@@ -403,15 +407,24 @@ function useFileDrop(
       setOverNote(null);
       onFilesRef.current([...(e.dataTransfer?.files ?? [])]);
     };
+    const paste = (e: ClipboardEvent) => {
+      const files = pastedFiles(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onFilesRef.current(files);
+    };
     note.addEventListener("dragenter", enter, true);
     note.addEventListener("dragleave", leave, true);
     note.addEventListener("dragover", dragover, true);
     note.addEventListener("drop", drop, true);
+    note.addEventListener("paste", paste, true);
     return () => {
       note.removeEventListener("dragenter", enter, true);
       note.removeEventListener("dragleave", leave, true);
       note.removeEventListener("dragover", dragover, true);
       note.removeEventListener("drop", drop, true);
+      note.removeEventListener("paste", paste, true);
       setOverNote(null);
     };
   }, [root, enabled]);
