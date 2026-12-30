@@ -23,6 +23,12 @@
             "value": "Neue Notiz"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa notatka"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -57,6 +63,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tytuł"
           }
         },
         "zh": {
@@ -95,6 +107,12 @@
             "value": "Schreib los"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zacznij pisać"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -129,6 +147,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anuluj"
           }
         },
         "zh": {
@@ -167,6 +191,12 @@
             "value": "Speichern"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -201,6 +231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknij"
           }
         },
         "zh": {
@@ -239,6 +275,12 @@
             "value": "Melde dich bei Anchor an, um geteilte Inhalte zu speichern."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaloguj się do Anchor, aby zapisać udostępnione treści."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -273,6 +315,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hier ist nichts dabei, was Anchor speichern kann."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma tu nic, co Anchor mógłby zapisać."
           }
         },
         "zh": {
@@ -342,6 +390,36 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%1$lld Dateien konnten nicht hinzugefügt werden."
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się dodać 1 pliku."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się dodać %1$lld plików."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się dodać %1$lld plików."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się dodać %1$lld pliku."
                 }
               }
             }
@@ -431,6 +509,36 @@
             }
           }
         },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie można dodać 1 pliku. Anchor obsługuje zdjęcia i audio."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie można dodać %1$lld plików. Anchor obsługuje zdjęcia i audio."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie można dodać %1$lld plików. Anchor obsługuje zdjęcia i audio."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie można dodać %1$lld pliku. Anchor obsługuje zdjęcia i audio."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -515,6 +623,36 @@
             }
           }
         },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 plik przekracza 50 MB, więc nie można go dodać."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld pliki przekraczają 50 MB, więc nie można ich dodać."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld plików przekracza 50 MB, więc nie można ich dodać."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld pliku przekracza 50 MB, więc nie można go dodać."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -563,6 +701,12 @@
             "value": "Nur die ersten 20 Dateien werden hinzugefügt."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano tylko pierwsze 20 plików."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -599,6 +743,12 @@
             "value": "%1$@ entfernen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń %1$@"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -630,6 +780,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag %1$@"
+          }
+        },
+        "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
