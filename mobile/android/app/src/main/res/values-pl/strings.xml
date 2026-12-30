@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Notatki</string>
+    <string name="widget_notes_description">Twoje notatki jako karty: wszystkie, przypięte lub z wybranego tagu.</string>
+    <string name="widget_note_name">Notatka</string>
+    <string name="widget_note_description">Jedna notatka na ekranie głównym, z listą zadań do odhaczania.</string>
+    <string name="widget_capture_name">Szybki zapis</string>
+    <string name="widget_capture_description">Napisz notatkę, zacznij listę zadań, zrób zdjęcie lub nagraj głos jednym stuknięciem.</string>
+    <string name="widget_reminders_name">Przypomnienia</string>
+    <string name="widget_reminders_description">Nadchodzące przypomnienia, każde w kolorze swojej notatki.</string>
+    <string name="widget_capture_note">Notatka</string>
+    <string name="widget_capture_photo">Zdjęcie</string>
+    <string name="widget_capture_voice">Głos</string>
+    <string name="widget_items_left">Zostało: %1$d</string>
+    <string name="widget_items_checked">Zaznaczono: %1$d</string>
+    <string name="widget_more">Jeszcze %1$d</string>
+    <string name="widget_signed_out">Zaloguj się, aby zobaczyć notatki</string>
+    <string name="widget_empty">Brak notatek</string>
+    <string name="widget_empty_hint">Stuknij +, aby napisać pierwszą.</string>
+    <string name="widget_note_gone">Ta notatka jest niedostępna</string>
+    <string name="widget_pick_another">Stuknij, aby wybrać inną notatkę.</string>
+    <string name="widget_view_only">Tylko odczyt</string>
+    <string name="widget_no_reminders">Brak nadchodzących przypomnień</string>
+    <string name="widget_add_item">Dodaj element</string>
+    <string name="widget_notes">Notatki</string>
+    <string name="widget_pinned">Przypięte</string>
+    <string name="widget_new_note">Nowa notatka</string>
+    <string name="widget_checklist">Lista zadań</string>
+    <string name="widget_untitled">Bez tytułu</string>
+    <string name="widget_open_app">Otwórz Anchor</string>
+    <string name="widget_today">Dzisiaj</string>
+    <string name="widget_tomorrow">Jutro</string>
+    <string name="widget_not_loaded">Tutaj pojawią się Twoje notatki</string>
+    <string name="widget_no_pinned">Brak przypiętych notatek</string>
+    <string name="widget_no_pinned_hint">Przypnij notatkę, aby ją tu zobaczyć.</string>
+    <string name="widget_no_tagged">Brak notatek z tym tagiem</string>
+    <string name="widget_tag_hint">Nowe notatki utworzone tutaj otrzymają ten tag.</string>
+    <string name="widget_checked">Zaznaczone</string>
+    <string name="widget_not_checked">Niezaznaczone</string>
+</resources>

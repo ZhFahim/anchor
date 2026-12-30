@@ -23,6 +23,12 @@
             "value": "Anchor verwendet deine Musikmediathek, um Audiodateien zu Notizen hinzuzufügen."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor używa biblioteki muzycznej do dodawania plików audio do notatek."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -57,6 +63,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet die Kamera, um Fotos für deine Notizen und dein Profilbild aufzunehmen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor używa aparatu do robienia zdjęć do notatek i zdjęcia profilowego."
           }
         },
         "zh": {
@@ -95,6 +107,12 @@
             "value": "Anchor verbindet sich mit deinem Server, wenn er sich in deinem lokalen Netzwerk befindet."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor łączy się z Twoim serwerem, gdy znajduje się on w sieci lokalnej."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -129,6 +147,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet das Mikrofon, um Sprachnotizen aufzunehmen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor używa mikrofonu do nagrywania notatek głosowych."
           }
         },
         "zh": {
@@ -167,6 +191,12 @@
             "value": "Anchor speichert Bilder aus deinen Notizen in deiner Fotomediathek."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor zapisuje zdjęcia z Twoich notatek w bibliotece zdjęć."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -201,6 +231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor verwendet deine Fotomediathek, damit du Bilder zu Notizen hinzufügen und dein Profilbild auswählen kannst."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor używa biblioteki zdjęć do dodawania obrazów do notatek i wyboru zdjęcia profilowego."
           }
         },
         "zh": {

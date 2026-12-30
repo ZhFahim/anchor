@@ -23,6 +23,12 @@
             "value": "Notizen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatki"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -57,6 +63,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen als Karten: alle, die angehefteten oder ein Tag."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje notatki jako karty: wszystkie, przypięte lub z wybranego tagu."
           }
         },
         "zh": {
@@ -95,6 +107,12 @@
             "value": "Notiz"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatka"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -129,6 +147,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedna notatka na ekranie głównym, z listą zadań do odhaczania."
           }
         },
         "zh": {
@@ -167,6 +191,12 @@
             "value": "Schnellerfassung"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybki zapis"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -201,6 +231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napisz notatkę, zacznij listę zadań, zrób zdjęcie lub nagraj głos jednym stuknięciem."
           }
         },
         "zh": {
@@ -239,6 +275,12 @@
             "value": "Erinnerungen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnienia"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -273,6 +315,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadchodzące przypomnienia, każde w kolorze swojej notatki."
           }
         },
         "zh": {
@@ -311,6 +359,12 @@
             "value": "Notiz"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatka"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -345,6 +399,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcie"
           }
         },
         "zh": {
@@ -383,6 +443,12 @@
             "value": "Aufnahme"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Głos"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -417,6 +483,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ offen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zostało: %1$@"
           }
         },
         "zh": {
@@ -455,6 +527,12 @@
             "value": "%1$@ abgehakt"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznaczono: %1$@"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -489,6 +567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ weitere"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze %1$@"
           }
         },
         "zh": {
@@ -527,6 +611,12 @@
             "value": "Melde dich an, um deine Notizen zu sehen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaloguj się, aby zobaczyć notatki"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -561,6 +651,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Notizen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak notatek"
           }
         },
         "zh": {
@@ -599,6 +695,12 @@
             "value": "Tippe auf +, um deine erste zu schreiben."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij +, aby napisać pierwszą."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -633,6 +735,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Notiz ist nicht verfügbar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta notatka jest niedostępna"
           }
         },
         "zh": {
@@ -671,6 +779,12 @@
             "value": "Halte gedrückt, um eine andere Notiz zu wählen."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przytrzymaj, aby wybrać inną notatkę."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -705,6 +819,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur ansehen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko odczyt"
           }
         },
         "zh": {
@@ -743,6 +863,12 @@
             "value": "Keine anstehenden Erinnerungen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak nadchodzących przypomnień"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -777,6 +903,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag hinzufügen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj element"
           }
         },
         "zh": {
@@ -815,6 +947,12 @@
             "value": "Anzeigen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -849,6 +987,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Notizen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie notatki"
           }
         },
         "zh": {
@@ -887,6 +1031,12 @@
             "value": "Angeheftete Notizen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypięte notatki"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -923,6 +1073,12 @@
             "value": "Notizen mit einem Tag"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatki z tagiem"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -954,6 +1110,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Tag"
@@ -995,6 +1157,12 @@
             "value": "Wähle, was das Widget zeigt"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz, co ma pokazywać widżet"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1029,6 +1197,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notiz wählen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz notatkę"
           }
         },
         "zh": {
@@ -1067,6 +1241,12 @@
             "value": "Eintrag abhaken"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznacz element"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1101,6 +1281,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Checkliste"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa lista zadań"
           }
         },
         "zh": {
@@ -1139,6 +1325,12 @@
             "value": "Sprachnotiz aufnehmen"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nagraj notatkę głosową"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1173,6 +1365,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notizen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatki"
           }
         },
         "zh": {
@@ -1211,6 +1409,12 @@
             "value": "Angeheftet"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypięte"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1245,6 +1449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Notiz"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa notatka"
           }
         },
         "zh": {
@@ -1283,6 +1493,12 @@
             "value": "Checkliste"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista zadań"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1317,6 +1533,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprachnotiz"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatka głosowa"
           }
         },
         "zh": {
@@ -1355,6 +1577,12 @@
             "value": "Ohne Titel"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez tytułu"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1389,6 +1617,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor öffnen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Anchor"
           }
         },
         "zh": {
@@ -1427,6 +1661,12 @@
             "value": "Heute"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiaj"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1461,6 +1701,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Morgen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jutro"
           }
         },
         "zh": {
@@ -1499,6 +1745,12 @@
             "value": "Deine Notizen erscheinen hier"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutaj pojawią się Twoje notatki"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1533,6 +1785,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine angehefteten Notizen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak przypiętych notatek"
           }
         },
         "zh": {
@@ -1571,6 +1829,12 @@
             "value": "Hefte eine Notiz an, um sie hier zu sehen."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypnij notatkę, aby ją tu zobaczyć."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1605,6 +1869,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Notizen mit diesem Tag"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak notatek z tym tagiem"
           }
         },
         "zh": {
@@ -1643,6 +1913,12 @@
             "value": "Neue Notizen, die du hier erstellst, bekommen dieses Tag."
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe notatki utworzone tutaj otrzymają ten tag."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1679,6 +1955,12 @@
             "value": "Abgehakt"
           }
         },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznaczone"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1713,6 +1995,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht abgehakt"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niezaznaczone"
           }
         },
         "zh": {
