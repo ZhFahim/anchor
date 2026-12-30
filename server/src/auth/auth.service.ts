@@ -11,6 +11,7 @@ import type { ConfigType } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
+import { CONTENT_TYPE_EXT_MAP } from './oidc/oidc.constants';
 import { SessionService } from './sessions/session.service';
 import { TwoFactorService } from './two-factor/two-factor.service';
 import { RegisterDto } from './dto/register.dto';
@@ -503,7 +504,7 @@ export class AuthService {
 
     // File validation is handled at controller level with ParseFilePipe
     const timestamp = Date.now();
-    const ext = path.extname(file.originalname);
+    const ext = CONTENT_TYPE_EXT_MAP[file.mimetype];
     const filename = `${userId}-${timestamp}${ext}`;
     const filePath = path.join(uploadsDir, filename);
     const imagePath = `${PUBLIC_PROFILES_PREFIX}/${filename}`;

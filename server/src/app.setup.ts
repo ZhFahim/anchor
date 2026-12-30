@@ -3,9 +3,12 @@ import type { Response } from 'express';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as fs from 'fs';
+import * as path from 'path';
 import { AppConfig, StorageConfig } from './config/configuration';
 import {
   PROFILE_IMAGE_CACHE_CONTROL,
+  PROFILE_IMAGE_CONTENT_SECURITY_POLICY,
+  PROFILE_IMAGE_EXTENSIONS,
   PUBLIC_PROFILES_PREFIX,
 } from './config/storage.constants';
 import { AppValidationPipe } from './common/pipes/app-validation.pipe';
@@ -37,8 +40,16 @@ export function setupApp(app: NestExpressApplication): void {
   // Serve profile images only
   app.useStaticAssets(storageConfig.profilesDir, {
     prefix: PUBLIC_PROFILES_PREFIX,
-    setHeaders: (res: Response) =>
-      res.setHeader('Cache-Control', PROFILE_IMAGE_CACHE_CONTROL),
+    setHeaders: (res: Response, filePath: string) => {
+      res.setHeader('Cache-Control', PROFILE_IMAGE_CACHE_CONTROL);
+      res.setHeader(
+        'Content-Security-Policy',
+        PROFILE_IMAGE_CONTENT_SECURITY_POLICY,
+      );
+      if (!PROFILE_IMAGE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+        res.setHeader('Content-Type', 'application/octet-stream');
+      }
+    },
   });
 
   app.useGlobalPipes(new AppValidationPipe());

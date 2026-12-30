@@ -150,6 +150,7 @@ export class AuthController {
           new MaxFileSizeValidator({ maxSize: PROFILE_IMAGE_MAX_BYTES }),
           new FileTypeValidator({
             fileType: /(image\/jpeg|image\/png|image\/webp)/,
+            overrideMimeType: true,
           }),
         ],
       }),

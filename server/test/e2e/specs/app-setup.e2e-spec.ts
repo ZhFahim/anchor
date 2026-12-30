@@ -73,6 +73,38 @@ describe('app setup', () => {
     expect(image.body).toEqual(PNG_1PX);
   });
 
+  it('names a profile image by its content, not by the uploaded name', async () => {
+    const res = await user.http
+      .post('/api/auth/profile/image')
+      .attach('image', PNG_1PX, {
+        filename: 'me.html',
+        contentType: 'image/webp',
+      })
+      .expect(201);
+    const { profileImage } = bodyOf<{ profileImage: string }>(res);
+
+    expect(profileImage).toMatch(/\.png$/);
+    const image = await request(ctx.http).get(profileImage).expect(200);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.headers['content-security-policy']).toBe(
+      "default-src 'none'; sandbox",
+    );
+  });
+
+  it('sends a stored file that is not an image as a plain download', async () => {
+    fs.writeFileSync(
+      path.join(ctx.storage.profilesDir, 'old-upload.html'),
+      '<p>not an image</p>',
+    );
+
+    const file = await request(ctx.http)
+      .get('/uploads/profiles/old-upload.html')
+      .expect(200);
+
+    expect(file.headers['content-type']).toBe('application/octet-stream');
+    expect(file.headers['x-content-type-options']).toBe('nosniff');
+  });
+
   it('keeps note attachments private', async () => {
     const note = await user.notes.create({ title: 'private file' });
     const attachment = await user.attachments.upload(note.id);
