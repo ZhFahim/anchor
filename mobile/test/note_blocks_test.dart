@@ -72,16 +72,65 @@ void main() {
     });
   });
 
-  group('foldCheckedItems', () {
+  group('orderedMarkers', () {
+    List<String?> markersOf(List<(BlockType, int)> lines) => orderedMarkers([
+      for (final (type, level) in lines) NoteBlock(type: type, level: level),
+    ]);
+
+    test('sub-items start over under every item', () {
+      expect(
+        markersOf([
+          (BlockType.bullet, 0),
+          (BlockType.ordered, 1),
+          (BlockType.ordered, 1),
+          (BlockType.check, 0),
+          (BlockType.ordered, 1),
+          (BlockType.bullet, 1),
+          (BlockType.ordered, 1),
+        ]),
+        [null, 'a.', 'b.', null, 'a.', null, 'b.'],
+      );
+    });
+
+    test('a list counts on after sub-items of another kind and starts over '
+        'after a line outside it', () {
+      expect(
+        markersOf([
+          (BlockType.ordered, 0),
+          (BlockType.check, 1),
+          (BlockType.ordered, 0),
+          (BlockType.paragraph, 0),
+          (BlockType.ordered, 0),
+        ]),
+        ['1.', null, '2.', null, '1.'],
+      );
+    });
+
+    test('a list goes on past a quote or code between its items', () {
+      expect(
+        markersOf([
+          (BlockType.ordered, 0),
+          (BlockType.ordered, 1),
+          (BlockType.code, 0),
+          (BlockType.ordered, 1),
+          (BlockType.quote, 0),
+          (BlockType.ordered, 0),
+          (BlockType.h2, 0),
+          (BlockType.ordered, 0),
+        ]),
+        ['1.', 'a.', null, 'b.', null, '2.', null, '1.'],
+      );
+    });
+  });
+
+  group('cardLinesOf', () {
     String checklist(List<bool> checked) => [
       for (final (i, isChecked) in checked.indexed)
         '{"insert":"item $i"},{"insert":"\\n","attributes":{"list":"${isChecked ? 'checked' : 'unchecked'}"}}',
     ].join(',');
 
     test('folds checked items into one count after the unchecked ones', () {
-      final lines = foldCheckedItems(
-        parseNoteBlocks('[${checklist([true, false, true])}]'),
-      );
+      final lines = cardLinesOf('[${checklist([true, false, true])}]');
 
       expect(lines.map((l) => l.block?.text), ['item 1', null]);
       expect(lines.last.checkedCount, 2);
@@ -89,12 +138,24 @@ void main() {
     });
 
     test('says when every item is checked', () {
-      final lines = foldCheckedItems(
-        parseNoteBlocks('[${checklist([true, true])}]'),
-      );
+      final lines = cardLinesOf('[${checklist([true, true])}]');
 
       expect(lines.single.checkedCount, 2);
       expect(lines.single.isAllChecked, isTrue);
+    });
+
+    test('numbers lines as the note does, past checked items and blank '
+        'lines', () {
+      final lines = cardLinesOf(
+        '[{"insert":"Pack"},{"insert":"\\n","attributes":{"list":"ordered"}},'
+        '{"insert":"Socks"},'
+        '{"insert":"\\n","attributes":{"list":"checked","indent":1}},'
+        '{"insert":"Fly"},{"insert":"\\n","attributes":{"list":"ordered"}},'
+        '{"insert":"\\nSwim"},{"insert":"\\n","attributes":{"list":"ordered"}}]',
+      );
+
+      expect(lines.map((l) => l.block?.text), ['Pack', null, 'Fly', 'Swim']);
+      expect(lines.map((l) => l.marker), ['1.', null, '2.', '1.']);
     });
   });
 }

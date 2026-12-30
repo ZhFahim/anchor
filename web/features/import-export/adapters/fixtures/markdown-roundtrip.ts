@@ -148,6 +148,30 @@ export const roundTripCases: RoundTripCase[] = [
     ),
   },
   {
+    name: "numbered steps around code and a quote",
+    ops: [
+      { insert: "Install" },
+      { insert: "\n", attributes: { list: "ordered" } },
+      { insert: "npm install" },
+      { insert: "\n", attributes: { "code-block": true } },
+      { insert: "Check" },
+      { insert: "\n", attributes: { list: "ordered" } },
+      { insert: "It takes a minute" },
+      { insert: "\n", attributes: { blockquote: true } },
+      { insert: "Start" },
+      { insert: "\n", attributes: { list: "ordered" } },
+    ],
+    markdown: md(
+      "1. Install",
+      "```",
+      "npm install",
+      "```",
+      "2. Check",
+      "> It takes a minute",
+      "3. Start",
+    ),
+  },
+  {
     name: "escaped markdown characters",
     ops: [
       { insert: "2 * 3 = 6" },

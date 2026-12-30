@@ -84,6 +84,7 @@ class _HtmlReader {
     var list = parent.list;
     var listDepth = parent.listDepth;
     final wordList = css['mso-list'];
+    final wordLevel = _wordLevel.firstMatch(wordList ?? '')?.group(1);
     switch (tag) {
       case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
         final level = int.parse(tag.substring(1));
@@ -100,11 +101,10 @@ class _HtmlReader {
           _itemListOf(element) ?? list ?? Attribute.ul.value!,
           _itemIndent(element, listDepth),
         );
-      case 'p' || 'div' when wordList != null && wordList != 'ignore':
-        final level = _wordLevel.firstMatch(wordList)?.group(1);
+      case 'p' || 'div' when wordLevel != null:
         kind = _LineKind.list(
           Attribute.ul.value!,
-          ((int.tryParse(level ?? '') ?? 1) - 1).clamp(0, maxListIndent),
+          (int.parse(wordLevel) - 1).clamp(0, maxListIndent),
         );
     }
 
@@ -659,7 +659,7 @@ final _unseen = RegExp('[\u200b\ufeff]');
 final _spacesAtEnd = RegExp(r'[ \t]+$');
 final _lineEnd = RegExp(r'\r\n?');
 final _important = RegExp(r'!\s*important', caseSensitive: false);
-final _wordLevel = RegExp(r'level(\d+)');
+final _wordLevel = RegExp(r'level(\d)');
 final _quillIndent = RegExp(r'\bql-indent-(\d+)\b');
 final _numberMarker = RegExp(r'^(\d+|[a-zA-Z]|[ivxlcdmIVXLCDM]+)[.)]$');
 

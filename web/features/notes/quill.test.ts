@@ -19,6 +19,12 @@ describe("orderedPreviewMarker", () => {
     expect(orderedPreviewMarker(4, 2)).toBe("iv.");
     expect(orderedPreviewMarker(3, 3)).toBe("3.");
   });
+
+  it("goes on with aa after z", () => {
+    expect(orderedPreviewMarker(26, 1)).toBe("z.");
+    expect(orderedPreviewMarker(27, 1)).toBe("aa.");
+    expect(orderedPreviewMarker(53, 1)).toBe("ba.");
+  });
 });
 
 describe("findTickedLines", () => {

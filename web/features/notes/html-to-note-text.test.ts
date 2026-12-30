@@ -131,6 +131,11 @@ describe("kinds of lines", () => {
     expect(ops(html)).toEqual([text("a"), text("\n", line)]);
   });
 
+  it("reads a Word paragraph taken out of its list as plain text", () => {
+    const html = '<p class="MsoListBullet" style="mso-list:none">a</p>';
+    expect(ops(html)).toEqual([text("a\n")]);
+  });
+
   it("puts a list inside an item one level deeper, up to the deepest", () => {
     const html = "<ul><li>a".repeat(5) + "</li></ul>".repeat(5);
     expect(

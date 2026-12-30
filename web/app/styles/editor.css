@@ -36,7 +36,6 @@
   line-height: 1.7;
   color: var(--foreground);
   overflow-y: visible;
-  counter-reset: none;
 }
 .anchor-quill .slash-hint {
   position: absolute;

@@ -17,10 +17,18 @@ class WordPart {
 enum ChangeKind { same, removed, added, changed }
 
 class VersionLine {
-  const VersionLine(this.kind, this.block, {this.words = const []});
+  const VersionLine(
+    this.kind,
+    this.block, {
+    this.emptyAbove = const [],
+    this.words = const [],
+  });
 
   final ChangeKind kind;
   final NoteBlock block;
+
+  /// Not shown, but an empty line ends a numbered list.
+  final List<NoteBlock> emptyAbove;
 
   /// Empty unless the line changed.
   final List<WordPart> words;
@@ -35,6 +43,17 @@ class VersionDiff {
   int get removed => lines.where((l) => l.kind == ChangeKind.removed).length;
   int get changed => lines.where((l) => l.kind == ChangeKind.changed).length;
   bool get isUnchanged => added == 0 && removed == 0 && changed == 0;
+
+  /// The number in front of each line, null for a line without one.
+  List<String?> get markers {
+    final counter = ListCounter();
+    final markers = <String?>[];
+    for (final line in lines) {
+      line.emptyAbove.forEach(counter.nextMarker);
+      markers.add(counter.nextMarker(line.block));
+    }
+    return markers;
+  }
 }
 
 /// Lines [from] up to, not including, [to].
@@ -139,39 +158,61 @@ double _similarity(String a, String b) {
       (wordsA.length + wordsB.length);
 }
 
+List<VersionLine> _linesOf(String? content, ChangeKind kind) {
+  final lines = <VersionLine>[];
+  var emptyAbove = <NoteBlock>[];
+  for (final block in parseNoteBlocks(content)) {
+    if (block.isEmpty) {
+      emptyAbove.add(block);
+    } else {
+      lines.add(VersionLine(kind, block, emptyAbove: emptyAbove));
+      emptyAbove = [];
+    }
+  }
+  return lines;
+}
+
 /// What changed from [before] (a version) to [after] (the one that came
 /// next): lines added, removed, or changed with their words marked.
 VersionDiff diffVersions(String? before, String? after) {
-  final oldBlocks = parseNoteBlocks(before).where((b) => !b.isEmpty).toList();
-  final newBlocks = parseNoteBlocks(after).where((b) => !b.isEmpty).toList();
-  final oldKeys = oldBlocks.map(_keyOf).toList();
-  final newKeys = newBlocks.map(_keyOf).toList();
+  final oldLines = _linesOf(before, ChangeKind.removed);
+  final newLines = _linesOf(after, ChangeKind.added);
+  final oldKeys = [for (final line in oldLines) _keyOf(line.block)];
+  final newKeys = [for (final line in newLines) _keyOf(line.block)];
 
   final raw = <VersionLine>[];
-  if ((oldBlocks.length + 1) * (newBlocks.length + 1) > _maxCells) {
+  if ((oldLines.length + 1) * (newLines.length + 1) > _maxCells) {
     raw
-      ..addAll(oldBlocks.map((b) => VersionLine(ChangeKind.removed, b)))
-      ..addAll(newBlocks.map((b) => VersionLine(ChangeKind.added, b)));
+      ..addAll(oldLines)
+      ..addAll(newLines);
   } else {
     final common = _longestCommonSubsequence(oldKeys, newKeys);
     var i = 0;
     var j = 0;
-    while (i < oldBlocks.length && j < newBlocks.length) {
+    while (i < oldLines.length && j < newLines.length) {
       if (oldKeys[i] == newKeys[j]) {
-        raw.add(VersionLine(ChangeKind.same, oldBlocks[i++]));
+        // Only the newer version has an added line above.
+        final isBelowAdded = raw.lastOrNull?.kind == ChangeKind.added;
+        final emptyAbove =
+            (isBelowAdded ? newLines[j] : oldLines[i]).emptyAbove;
+        raw.add(
+          VersionLine(
+            ChangeKind.same,
+            oldLines[i].block,
+            emptyAbove: emptyAbove,
+          ),
+        );
+        i++;
         j++;
       } else if (common(i + 1, j) >= common(i, j + 1)) {
-        raw.add(VersionLine(ChangeKind.removed, oldBlocks[i++]));
+        raw.add(oldLines[i++]);
       } else {
-        raw.add(VersionLine(ChangeKind.added, newBlocks[j++]));
+        raw.add(newLines[j++]);
       }
     }
-    while (i < oldBlocks.length) {
-      raw.add(VersionLine(ChangeKind.removed, oldBlocks[i++]));
-    }
-    while (j < newBlocks.length) {
-      raw.add(VersionLine(ChangeKind.added, newBlocks[j++]));
-    }
+    raw
+      ..addAll(oldLines.skip(i))
+      ..addAll(newLines.skip(j));
   }
 
   // In each run of changes, a removed line much like an added one is one
@@ -208,6 +249,7 @@ VersionDiff diffVersions(String? before, String? after) {
             return VersionLine(
               ChangeKind.changed,
               line.block,
+              emptyAbove: line.emptyAbove,
               words: diffWords(line.block.text, added[match].block.text),
             );
           }(),

@@ -57,11 +57,28 @@ function runsOf(
   return runs;
 }
 
+export class ListCounter {
+  private readonly counts = new Map<number, number>();
+
+  nextMarker({ type, level }: NoteBlock) {
+    // A list goes on past a quote or code between its items.
+    if (type === "quote" || type === "code") return undefined;
+    const isListItem =
+      type === "check" || type === "bullet" || type === "ordered";
+    for (const depth of [...this.counts.keys()])
+      if (!isListItem || depth > level) this.counts.delete(depth);
+    if (type !== "ordered") return undefined;
+    const count = (this.counts.get(level) ?? 0) + 1;
+    this.counts.set(level, count);
+    return orderedPreviewMarker(count, level);
+  }
+}
+
 /** One block per line, except code lines join into one. */
 export function deltaToBlocks(content: string | null | undefined): NoteBlock[] {
   const lines = deltaToLines(parseStoredContent(content).ops);
   const blocks: NoteBlock[] = [];
-  const counters = new Map<number, number>();
+  const counter = new ListCounter();
   for (const line of lines) {
     const attrs = line.newlineOp.attributes ?? {};
     const level = indentOf(line);
@@ -81,29 +98,16 @@ export function deltaToBlocks(content: string | null | undefined): NoteBlock[] {
       const text = runs.map((run) => run.text).join("");
       if (last?.type === "code") last.runs.push({ text: `\n${text}` });
       else blocks.push({ type, level: 0, runs: [{ text }] });
-      counters.clear();
       continue;
     }
-    if (type === "ordered") {
-      for (const depth of [...counters.keys()])
-        if (depth > level) counters.delete(depth);
-      const count = (counters.get(level) ?? 0) + 1;
-      counters.set(level, count);
-      blocks.push({
-        type,
-        level,
-        runs,
-        marker: orderedPreviewMarker(count, level),
-      });
-      continue;
-    }
-    if (type !== "check" && type !== "bullet") counters.clear();
-    blocks.push({
+    const block: NoteBlock = {
       type,
       level,
       runs,
       done: type === "check" ? attrs.list === "checked" : undefined,
-    });
+    };
+    block.marker = counter.nextMarker(block);
+    blocks.push(block);
   }
   return blocks;
 }

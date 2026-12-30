@@ -563,6 +563,20 @@ void main() {
         ],
       );
     });
+
+    test('a Word paragraph taken out of its list is plain', () {
+      expect(
+        ops(
+          '<p class=MsoListBullet style="mso-list:l0 level1 lfo1">In</p>'
+          '<p class=MsoListBullet style="text-indent:0cm;mso-list:none">Out</p>',
+        ),
+        [
+          text('In'),
+          lineEnd({'list': 'bullet'}),
+          text('Out\n'),
+        ],
+      );
+    });
   });
 
   group('quotes and code', () {

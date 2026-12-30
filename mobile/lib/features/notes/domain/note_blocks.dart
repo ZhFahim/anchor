@@ -5,7 +5,19 @@ const int maxListIndent = 3;
 
 bool isChecklistValue(Object? list) => list == 'checked' || list == 'unchecked';
 
-enum BlockType { paragraph, h1, h2, h3, quote, code, bullet, ordered, check }
+enum BlockType {
+  paragraph,
+  h1,
+  h2,
+  h3,
+  quote,
+  code,
+  bullet,
+  ordered,
+  check;
+
+  bool get isList => this == bullet || this == ordered || this == check;
+}
 
 class InlineRun {
   const InlineRun(
@@ -49,10 +61,7 @@ class NoteBlock {
 
   String get text => runs.map((r) => r.text).join();
 
-  bool get isList =>
-      type == BlockType.bullet ||
-      type == BlockType.ordered ||
-      type == BlockType.check;
+  bool get isList => type.isList;
 
   bool get isEmpty => text.trim().isEmpty;
 }
@@ -141,17 +150,23 @@ String plainTextOf(String? content) =>
     parseNoteBlocks(content).map((b) => b.text).join('\n').trim();
 
 class CardLine {
-  const CardLine.block(this.block) : checkedCount = null, isAllChecked = false;
+  const CardLine.block(this.block, {this.marker})
+    : checkedCount = null,
+      isAllChecked = false;
   const CardLine.checked(int count, {required this.isAllChecked})
     : block = null,
+      marker = null,
       checkedCount = count;
 
   final NoteBlock? block;
+  final String? marker;
   final int? checkedCount;
   final bool isAllChecked;
 }
 
-List<CardLine> foldCheckedItems(List<NoteBlock> blocks) {
+List<CardLine> cardLinesOf(String? content) {
+  final blocks = parseNoteBlocks(content);
+  final markers = orderedMarkers(blocks);
   final out = <CardLine>[];
   var checked = 0;
   var unchecked = 0;
@@ -165,7 +180,8 @@ List<CardLine> foldCheckedItems(List<NoteBlock> blocks) {
     unchecked = 0;
   }
 
-  for (final block in blocks) {
+  for (final (index, block) in blocks.indexed) {
+    if (block.isEmpty) continue;
     if (block.type == BlockType.check) {
       if (block.done) {
         checked++;
@@ -176,29 +192,33 @@ List<CardLine> foldCheckedItems(List<NoteBlock> blocks) {
       continue;
     }
     endList();
-    out.add(CardLine.block(block));
+    out.add(CardLine.block(block, marker: markers[index]));
   }
   endList();
   return out;
 }
 
-List<String?> orderedMarkers(List<NoteBlock?> blocks) {
-  final counts = List.filled(maxListIndent + 1, 0);
-  final out = <String?>[];
-  for (final block in blocks) {
-    if (block == null || block.type != BlockType.ordered) {
-      if (block == null || !block.isList) counts.fillRange(0, counts.length, 0);
-      out.add(null);
-      continue;
-    }
-    final level = block.level.clamp(0, maxListIndent);
-    counts[level]++;
-    for (var k = level + 1; k < counts.length; k++) {
-      counts[k] = 0;
-    }
-    out.add('${orderedMarker(counts[level], level)}.');
+class ListCounter {
+  final _counts = List.filled(maxListIndent + 1, 0);
+
+  /// The line's number, or 0 when it has none.
+  int next(BlockType type, int level) {
+    // A list goes on past a quote or code between its items.
+    if (type == BlockType.quote || type == BlockType.code) return 0;
+    _counts.fillRange(type.isList ? level + 1 : 0, _counts.length, 0);
+    return type == BlockType.ordered ? ++_counts[level] : 0;
   }
-  return out;
+
+  String? nextMarker(NoteBlock block) =>
+      switch (next(block.type, block.level)) {
+        0 => null,
+        final number => '${orderedMarker(number, block.level)}.',
+      };
+}
+
+List<String?> orderedMarkers(List<NoteBlock> blocks) {
+  final counter = ListCounter();
+  return [for (final block in blocks) counter.nextMarker(block)];
 }
 
 String orderedMarker(int number, int level) => switch (level % 3) {

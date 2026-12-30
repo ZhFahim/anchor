@@ -215,6 +215,53 @@ void main() {
     });
   });
 
+  group('markers', () {
+    List<Object> steps(List<String> texts) => [
+      for (final text in texts) (text, <String, dynamic>{'list': 'ordered'}),
+    ];
+
+    List<String> numbered(List<Object> before, List<Object> after) {
+      final diff = diffVersions(doc(before), doc(after));
+      final markers = diff.markers;
+      return [
+        for (final (i, line) in diff.lines.indexed)
+          '${markers[i]} ${line.block.text}',
+      ];
+    }
+
+    test('an empty line starts a new list and an empty item counts', () {
+      final note = [
+        ...steps(['pack', 'fly']),
+        '',
+        ...steps(['unpack', '', 'rest']),
+      ];
+
+      expect(numbered(note, note), [
+        '1. pack',
+        '2. fly',
+        '1. unpack',
+        '3. rest',
+      ]);
+    });
+
+    test('no number repeats beside a line added to or removed from a list', () {
+      final short = [
+        ...steps(['pack']),
+        '',
+        ...steps(['unpack', 'rest']),
+      ];
+      final long = [
+        ...steps(['pack', 'fly']),
+        '',
+        ...steps(['land', 'unpack', 'rest']),
+      ];
+      const expected = ['1. pack', '2. fly', '1. land', '2. unpack', '3. rest'];
+
+      expect(numbered(short, long), expected);
+      expect(numbered(long, short), expected);
+    });
+  });
+
   group('foldLines', () {
     const same = ChangeKind.same;
     const added = ChangeKind.added;

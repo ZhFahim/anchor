@@ -18,6 +18,9 @@ const doc = (...lines: (string | Line)[]) => {
   return JSON.stringify({ ops });
 };
 
+const steps = (...texts: string[]): Line[] =>
+  texts.map((text) => ({ text, attributes: { list: "ordered" } }));
+
 const text = (block: { runs: { text: string }[] }) =>
   block.runs.map((run) => run.text).join("");
 const marks = (before: string, after: string) =>
@@ -25,6 +28,10 @@ const marks = (before: string, after: string) =>
     line.kind,
     text(line.block),
   ]);
+const numbered = (before: string, after: string) =>
+  diffVersions(before, after).lines.map(
+    ({ block }) => `${block.marker} ${text(block)}`,
+  );
 
 describe("diffWords", () => {
   it("keeps what stayed and marks what went and came", () => {
@@ -100,6 +107,32 @@ describe("diffVersions", () => {
       ["same", "a"],
       ["same", "b"],
     ]);
+  });
+
+  it("starts a new list at an empty line and counts an empty item", () => {
+    const note = doc(
+      ...steps("pack", "fly"),
+      "",
+      ...steps("unpack", "", "rest"),
+    );
+    expect(numbered(note, note)).toEqual([
+      "1. pack",
+      "2. fly",
+      "1. unpack",
+      "3. rest",
+    ]);
+  });
+
+  it("repeats no number beside a line added to or removed from a list", () => {
+    const short = doc(...steps("pack"), "", ...steps("unpack", "rest"));
+    const long = doc(
+      ...steps("pack", "fly"),
+      "",
+      ...steps("land", "unpack", "rest"),
+    );
+    const expected = ["1. pack", "2. fly", "1. land", "2. unpack", "3. rest"];
+    expect(numbered(short, long)).toEqual(expected);
+    expect(numbered(long, short)).toEqual(expected);
   });
 });
 

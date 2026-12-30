@@ -91,7 +91,7 @@ class VersionDiffView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = DiffColors.of(context, appearance);
     final lines = diff.lines;
-    final markers = orderedMarkers([for (final l in lines) l.block]);
+    final markers = diff.markers;
     final items = showsAllLines
         ? List<Object>.generate(lines.length, (i) => i)
         : foldLines(lines, open);

@@ -30,9 +30,8 @@ class CardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blocks = parseNoteBlocks(content).where((b) => !b.isEmpty).toList();
-    if (blocks.isEmpty) return const SizedBox.shrink();
-    final lines = foldCheckedItems(blocks);
+    final lines = cardLinesOf(content);
+    if (lines.isEmpty) return const SizedBox.shrink();
     final density = context.density;
     final cap = switch (layout) {
       CardLayout.list => density.previewList,
@@ -41,7 +40,6 @@ class CardBody extends StatelessWidget {
     };
     final isTruncated = lines.length > cap;
     final shown = lines.take(cap).toList();
-    final numbers = orderedMarkers(shown.map((l) => l.block).toList());
     final colors = context.anchor;
     final base = context.noteTypography.cardBody
         .withSize(13) // off-scale: card text
@@ -76,7 +74,7 @@ class CardBody extends StatelessWidget {
       rows.add(
         _CardLine(
           block: line.block!,
-          marker: numbers[i],
+          marker: line.marker,
           base: base,
           appearance: appearance,
           isFirst: i == 0,

@@ -254,11 +254,9 @@ function kindOf(
       itemListOf(element) ?? list ?? "bullet",
       itemLevelOf(element, listDepth),
     );
-  if ((tag === "p" || tag === "div") && wordList && wordList !== "ignore")
-    return listKind(
-      "bullet",
-      Number(/level(\d+)/.exec(wordList)?.[1] ?? 1) - 1,
-    );
+  const wordLevel = /level(\d)/.exec(wordList ?? "")?.[1];
+  if ((tag === "p" || tag === "div") && wordLevel)
+    return listKind("bullet", Number(wordLevel) - 1);
   return null;
 }
 

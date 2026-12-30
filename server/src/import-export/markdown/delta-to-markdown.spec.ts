@@ -197,6 +197,36 @@ describe('deltaToMarkdown', () => {
     expect(markdown).toBe(['1. a', 'text', '1. b', ''].join('\n'));
   });
 
+  it('goes on numbering past a quote or code between items', () => {
+    const markdown = deltaToMarkdown([
+      { insert: 'a' },
+      { insert: '\n', attributes: { list: 'ordered' } },
+      { insert: 'a1' },
+      { insert: '\n', attributes: { list: 'ordered', indent: 1 } },
+      { insert: 'code' },
+      { insert: '\n', attributes: { 'code-block': true } },
+      { insert: 'a2' },
+      { insert: '\n', attributes: { list: 'ordered', indent: 1 } },
+      { insert: 'quote' },
+      { insert: '\n', attributes: { blockquote: true } },
+      { insert: 'b' },
+      { insert: '\n', attributes: { list: 'ordered' } },
+    ]);
+    expect(markdown).toBe(
+      [
+        '1. a',
+        '    1. a1',
+        '```',
+        'code',
+        '```',
+        '    2. a2',
+        '> quote',
+        '2. b',
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('joins consecutive code lines into one fence', () => {
     const markdown = deltaToMarkdown([
       { insert: 'a' },

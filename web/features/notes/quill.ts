@@ -934,12 +934,19 @@ export function deltaToFullPlainText(
 export function orderedPreviewMarker(count: number, indent: number): string {
   switch (indent % 3) {
     case 1:
-      return `${String.fromCharCode(97 + ((count - 1) % 26))}.`;
+      return `${toLetters(count)}.`;
     case 2:
       return `${toRoman(count)}.`;
     default:
       return `${count}.`;
   }
+}
+
+function toLetters(count: number): string {
+  let result = "";
+  for (let rest = count; rest > 0; rest = Math.floor((rest - 1) / 26))
+    result = String.fromCharCode(97 + ((rest - 1) % 26)) + result;
+  return result;
 }
 
 const ROMAN_PAIRS: [number, string][] = [

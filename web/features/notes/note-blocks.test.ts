@@ -3,6 +3,11 @@ import { cardCodeLines, deltaToBlocks, foldTickedItems } from "./note-blocks";
 
 const doc = (ops: unknown[]) => JSON.stringify({ ops });
 
+const line = (text: string, list: string, indent?: number) => [
+  { insert: text },
+  { insert: "\n", attributes: { list, ...(indent ? { indent } : {}) } },
+];
+
 describe("deltaToBlocks", () => {
   it("reads headings, checklists and inline styles", () => {
     const blocks = deltaToBlocks(
@@ -27,22 +32,55 @@ describe("deltaToBlocks", () => {
   });
 
   it("numbers ordered items by level, continuing after a nested run", () => {
-    const item = (text: string, indent = 0) => [
-      { insert: text },
-      {
-        insert: "\n",
-        attributes: { list: "ordered", ...(indent ? { indent } : {}) },
-      },
-    ];
     const blocks = deltaToBlocks(
       doc([
-        ...item("One"),
-        ...item("Sub", 1),
-        ...item("Sub two", 1),
-        ...item("Two"),
+        ...line("One", "ordered"),
+        ...line("Sub", "ordered", 1),
+        ...line("Sub two", "ordered", 1),
+        ...line("Two", "ordered"),
       ]),
     );
     expect(blocks.map((b) => b.marker)).toEqual(["1.", "a.", "b.", "2."]);
+  });
+
+  it("starts numbered sub-items over under every item", () => {
+    const blocks = deltaToBlocks(
+      doc([
+        ...line("Monday", "bullet"),
+        ...line("Call", "ordered", 1),
+        ...line("Email", "ordered", 1),
+        ...line("Tuesday", "unchecked"),
+        ...line("Shop", "ordered", 1),
+      ]),
+    );
+    expect(blocks.flatMap((b) => b.marker ?? [])).toEqual(["a.", "b.", "a."]);
+  });
+
+  it("goes on past a quote or code between numbered items", () => {
+    const blocks = deltaToBlocks(
+      doc([
+        ...line("Install", "ordered"),
+        ...line("Open a shell", "ordered", 1),
+        { insert: "npm install" },
+        { insert: "\n", attributes: { "code-block": "plain" } },
+        ...line("Check the version", "ordered", 1),
+        { insert: "It takes a minute" },
+        { insert: "\n", attributes: { blockquote: true } },
+        ...line("Start", "ordered"),
+        { insert: "\n" },
+        ...line("Milk", "ordered"),
+      ]),
+    );
+    expect(blocks.map((b) => b.marker)).toEqual([
+      "1.",
+      "a.",
+      undefined,
+      "b.",
+      undefined,
+      "2.",
+      undefined,
+      "1.",
+    ]);
   });
 
   it("joins code lines into one block", () => {

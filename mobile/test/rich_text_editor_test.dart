@@ -424,12 +424,13 @@ void main() {
     expect(find.text('3.'), findsNothing);
   });
 
+  Map<String, dynamic> line(String text, [String? list, int? indent]) => {
+    'insert': '$text\n',
+    'attributes': ?(list == null ? null : {'list': list, 'indent': ?indent}),
+  };
+
   testWidgets('a numbered list counts on after a sub-item of another kind, '
       'and from 1 again after plain text', (tester) async {
-    Map<String, dynamic> line(String text, [String? list, int? indent]) => {
-      'insert': '$text\n',
-      'attributes': ?(list == null ? null : {'list': list, 'indent': ?indent}),
-    };
     await pumpEditor(
       tester,
       content: jsonEncode({
@@ -459,6 +460,64 @@ void main() {
     ]) {
       expect(find.text(marker), findsNWidgets(count), reason: marker);
     }
+  });
+
+  testWidgets('numbered sub-items start over under every item', (tester) async {
+    await pumpEditor(
+      tester,
+      content: jsonEncode({
+        'ops': [
+          line('Monday', 'bullet'),
+          line('Call', 'ordered', 1),
+          line('Email', 'ordered', 1),
+          line('Tuesday', 'unchecked'),
+          line('Shop', 'ordered', 1),
+          line('Wednesday', 'checked'),
+          line('Cook', 'ordered', 1),
+        ],
+      }),
+    );
+
+    expect(find.text('a.'), findsNWidgets(3));
+    expect(find.text('b.'), findsOneWidget);
+    expect(find.text('c.'), findsNothing);
+  });
+
+  testWidgets('a numbered list goes on past a quote and code, and from 1 again '
+      'after an empty line', (tester) async {
+    final (state, _) = await pumpEditor(
+      tester,
+      content: jsonEncode({
+        'ops': [
+          line('Install', 'ordered'),
+          {
+            'insert': 'npm install\n',
+            'attributes': {'code-block': true},
+          },
+          line('Check', 'ordered'),
+          {
+            'insert': 'It takes a minute\n',
+            'attributes': {'blockquote': true},
+          },
+          line('Start', 'ordered'),
+          line(''),
+          line('Milk', 'ordered'),
+        ],
+      }),
+    );
+
+    void expectNumbers(Map<String, int> counts) {
+      for (final MapEntry(key: marker, value: count) in counts.entries) {
+        expect(find.text(marker), findsNWidgets(count), reason: marker);
+      }
+    }
+
+    expectNumbers({'1.': 2, '2.': 1, '3.': 1, '4.': 0});
+
+    state.controller.replaceText(0, 0, 'Download\n', null);
+    await tester.pump();
+
+    expectNumbers({'1.': 2, '2.': 1, '3.': 1, '4.': 1});
   });
 
   testWidgets('a change repaints the highlights in its own frame', (

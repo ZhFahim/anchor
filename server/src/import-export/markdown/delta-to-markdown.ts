@@ -201,13 +201,14 @@ function blockPrefix(line: DeltaLine, counters: Map<number, number>): string {
   const attrs = line.newlineOp.attributes ?? {};
   const list = attrs.list;
 
-  if (list === undefined) {
-    counters.clear();
-  } else {
+  if (list !== undefined) {
     // A shallower item ends the deeper runs
     for (const level of [...counters.keys()]) {
       if (level > indentOf(line)) counters.delete(level);
     }
+  } else if (!attrs.blockquote) {
+    // A list goes on past a quote or code between its items
+    counters.clear();
   }
 
   const header = Number(attrs.header);
@@ -255,7 +256,6 @@ export function linesToMarkdown(lines: DeltaLine[]): MarkdownLine[] {
         out.push({ text, source: start + offset }),
       );
       out.push({ text: fence, source: null });
-      counters.clear();
       continue;
     }
 

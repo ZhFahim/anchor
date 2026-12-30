@@ -1,4 +1,4 @@
-import { deltaToBlocks, type NoteBlock } from "./note-blocks";
+import { deltaToBlocks, ListCounter, type NoteBlock } from "./note-blocks";
 
 export interface WordPart {
   text: string;
@@ -8,6 +8,11 @@ export interface WordPart {
 export type VersionLine =
   | { kind: "same" | "removed" | "added"; block: NoteBlock }
   | { kind: "changed"; block: NoteBlock; words: WordPart[] };
+
+type UnnumberedLine = VersionLine & {
+  /** Not shown, but an empty line ends a numbered list. */
+  emptyAbove: NoteBlock[];
+};
 
 export interface VersionDiff {
   lines: VersionLine[];
@@ -82,38 +87,64 @@ function alike(a: string, b: string) {
   return (2 * common) / (wordsA.length + wordsB.length);
 }
 
+function linesOf(
+  content: string | null | undefined,
+  kind: "removed" | "added",
+): UnnumberedLine[] {
+  const lines: UnnumberedLine[] = [];
+  let emptyAbove: NoteBlock[] = [];
+  for (const block of deltaToBlocks(content)) {
+    if (hasText(block)) {
+      lines.push({ kind, block, emptyAbove });
+      emptyAbove = [];
+    } else emptyAbove.push(block);
+  }
+  return lines;
+}
+
+/** Removed and added lines count too, so no number repeats. */
+function numberLines(lines: UnnumberedLine[]): VersionLine[] {
+  const counter = new ListCounter();
+  return lines.map(({ emptyAbove, ...line }) => {
+    for (const block of emptyAbove) counter.nextMarker(block);
+    const marker = counter.nextMarker(line.block);
+    return { ...line, block: { ...line.block, marker } };
+  });
+}
+
 export function diffVersions(
   before: string | null | undefined,
   after: string | null | undefined,
 ): VersionDiff {
-  const oldBlocks = deltaToBlocks(before).filter(hasText);
-  const newBlocks = deltaToBlocks(after).filter(hasText);
-  const oldKeys = oldBlocks.map(keyOf);
-  const newKeys = newBlocks.map(keyOf);
+  const oldLines = linesOf(before, "removed");
+  const newLines = linesOf(after, "added");
+  const oldKeys = oldLines.map((line) => keyOf(line.block));
+  const newKeys = newLines.map((line) => keyOf(line.block));
 
-  const raw: { kind: "same" | "removed" | "added"; block: NoteBlock }[] = [];
-  if ((oldBlocks.length + 1) * (newBlocks.length + 1) > MAX_CELLS) {
-    for (const block of oldBlocks) raw.push({ kind: "removed", block });
-    for (const block of newBlocks) raw.push({ kind: "added", block });
+  const raw: UnnumberedLine[] = [];
+  if ((oldLines.length + 1) * (newLines.length + 1) > MAX_CELLS) {
+    for (const line of oldLines) raw.push(line);
+    for (const line of newLines) raw.push(line);
   } else {
     const common = lcs(oldKeys, newKeys, (x, y) => x === y);
     let i = 0;
     let j = 0;
-    while (i < oldBlocks.length && j < newBlocks.length) {
+    while (i < oldLines.length && j < newLines.length) {
       if (oldKeys[i] === newKeys[j]) {
-        raw.push({ kind: "same", block: oldBlocks[i++] });
+        // Only the newer version has an added line above.
+        const isBelowAdded = raw[raw.length - 1]?.kind === "added";
+        const { emptyAbove } = isBelowAdded ? newLines[j] : oldLines[i];
+        raw.push({ kind: "same", block: oldLines[i].block, emptyAbove });
+        i++;
         j++;
-      } else if (common(i + 1, j) >= common(i, j + 1))
-        raw.push({ kind: "removed", block: oldBlocks[i++] });
-      else raw.push({ kind: "added", block: newBlocks[j++] });
+      } else if (common(i + 1, j) >= common(i, j + 1)) raw.push(oldLines[i++]);
+      else raw.push(newLines[j++]);
     }
-    while (i < oldBlocks.length)
-      raw.push({ kind: "removed", block: oldBlocks[i++] });
-    while (j < newBlocks.length)
-      raw.push({ kind: "added", block: newBlocks[j++] });
+    while (i < oldLines.length) raw.push(oldLines[i++]);
+    while (j < newLines.length) raw.push(newLines[j++]);
   }
 
-  const lines: VersionLine[] = [];
+  const lines: UnnumberedLine[] = [];
   for (let start = 0; start < raw.length; ) {
     if (raw[start].kind === "same") {
       lines.push(raw[start++]);
@@ -124,7 +155,7 @@ export function diffVersions(
     const run = raw.slice(start, end);
     const added = run.filter((line) => line.kind === "added");
     const used = new Set<number>();
-    const out: (VersionLine | null)[] = run.map((line) => {
+    const out: (UnnumberedLine | null)[] = run.map((line) => {
       if (line.kind !== "removed") return line;
       const match = added.findIndex(
         (candidate, index) =>
@@ -137,6 +168,7 @@ export function diffVersions(
       return {
         kind: "changed",
         block: line.block,
+        emptyAbove: line.emptyAbove,
         words: diffWords(textOf(line.block), textOf(added[match].block)),
       };
     });
@@ -149,7 +181,7 @@ export function diffVersions(
   }
 
   return {
-    lines,
+    lines: numberLines(lines),
     added: lines.filter((line) => line.kind === "added").length,
     removed: lines.filter((line) => line.kind === "removed").length,
     changed: lines.filter((line) => line.kind === "changed").length,

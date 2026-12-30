@@ -71,17 +71,17 @@ class ListLines {
     final numbers = _numbersOf(all);
     var i = 0;
     while (i < all.length) {
-      final kind = _kindOf(all[i]);
-      if (kind == null) {
+      final type = _typeOf(all[i]);
+      if (!type.isList) {
         i++;
         continue;
       }
       var end = i;
-      while (end + 1 < all.length && _kindOf(all[end + 1]) == kind) {
+      while (end + 1 < all.length && _typeOf(all[end + 1]) == type) {
         end++;
       }
       var head = end + 1;
-      if (canFold && kind == _ListKind.checklist) {
+      if (canFold && type == BlockType.check) {
         while (head > i && _isChecked(all[head - 1])) {
           head--;
         }
@@ -92,7 +92,7 @@ class ListLines {
           checkedBelow: k == head ? end - head + 1 : 0,
           number: numbers[k],
         );
-        if (kind == _ListKind.checklist) {
+        if (type == BlockType.check) {
           _tag(all[k], isFolded: isFolded && k >= head);
         }
       }
@@ -121,28 +121,14 @@ class ListLines {
       folded.any((range) => offset >= range.start && offset <= range.end);
 
   static List<int> _numbersOf(List<Line> all) {
-    final counts = List.filled(maxListIndent + 1, 0);
+    final counter = ListCounter();
     return [
       for (final line in all)
-        switch (_kindOf(line)) {
-          null => _restart(counts),
-          _ListKind.numbered => _count(
-            counts,
-            line.style.attributes.indentLevel.clamp(0, maxListIndent),
-          ),
-          _ => 0,
-        },
+        counter.next(
+          _typeOf(line),
+          line.style.attributes.indentLevel.clamp(0, maxListIndent),
+        ),
     ];
-  }
-
-  static int _restart(List<int> counts) {
-    counts.fillRange(0, counts.length, 0);
-    return 0;
-  }
-
-  static int _count(List<int> counts, int level) {
-    counts.fillRange(level + 1, counts.length, 0);
-    return ++counts[level];
   }
 
   static void _tag(Line line, {required bool isFolded}) {
@@ -155,15 +141,18 @@ class ListLines {
   }
 }
 
-enum _ListKind { checklist, bullet, numbered }
-
-_ListKind? _kindOf(Line line) =>
-    switch (line.style.attributes[Attribute.list.key]?.value) {
-      'checked' || 'unchecked' => _ListKind.checklist,
-      'bullet' => _ListKind.bullet,
-      'ordered' => _ListKind.numbered,
-      _ => null,
-    };
+/// A heading is a paragraph here.
+BlockType _typeOf(Line line) {
+  final attributes = line.style.attributes;
+  return switch (attributes[Attribute.list.key]?.value) {
+    'checked' || 'unchecked' => BlockType.check,
+    'bullet' => BlockType.bullet,
+    'ordered' => BlockType.ordered,
+    _ when attributes.containsKey(Attribute.blockQuote.key) => BlockType.quote,
+    _ when attributes.containsKey(Attribute.codeBlock.key) => BlockType.code,
+    _ => BlockType.paragraph,
+  };
+}
 
 bool _isChecked(Line line) =>
     line.style.attributes[Attribute.list.key]?.value == 'checked';
