@@ -73,10 +73,12 @@ describe('two-factor when signing in through OIDC', () => {
     emailVerified = true,
   ) => {
     const client = ctx.get(OidcClientService);
-    vi.spyOn(client, 'exchangeCodeForTokens').mockResolvedValue({
+    const tokens = {
       access_token: 'idp-access-token',
       claims: () => ({ sub, email }),
-    } as unknown as TokenEndpointResponse);
+    } as unknown as TokenEndpointResponse;
+    vi.spyOn(client, 'exchangeCodeForTokens').mockResolvedValue(tokens);
+    vi.spyOn(client, 'exchangeMobileCode').mockResolvedValue(tokens);
     vi.spyOn(client, 'fetchUserInfo').mockResolvedValue({
       sub,
       email,
@@ -99,8 +101,8 @@ describe('two-factor when signing in through OIDC', () => {
 
   const phoneSignIn = () =>
     request(ctx.http)
-      .post('/api/auth/oidc/exchange/mobile')
-      .send({ access_token: 'idp-access-token' });
+      .post('/api/auth/oidc/exchange/mobile-code')
+      .send({ code: 'app-code', code_verifier: 'verifier' });
 
   const refreshTokensOf = (userId: string) =>
     ctx.prisma.refreshToken.count({ where: { userId } });

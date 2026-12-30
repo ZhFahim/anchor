@@ -158,32 +158,6 @@ export class OidcService {
   }
 
   /**
-   * Exchange mobile IdP access token for app tokens. Apps from before the
-   * code exchange use it.
-   */
-  async exchangeMobileToken(accessToken: string): Promise<OidcAuthResult> {
-    const userinfo = await this.oidcClientService.fetchUserInfo(accessToken);
-    if (!userinfo) {
-      throw coded(
-        new UnauthorizedException(
-          'Invalid or expired OIDC token. Please sign in again.',
-        ),
-        ErrorCode.OIDC_TOKEN_INVALID,
-      );
-    }
-
-    const emptyTokenResponse = {
-      claims: () => ({}),
-    } as unknown as TokenEndpointResponse;
-    const claims = this.extractUserClaims(emptyTokenResponse, userinfo);
-
-    const user = await this.oidcUserService.findOrCreateUser(claims);
-    this.refusePending(user.status);
-
-    return this.completeSignIn(user.id, '/');
-  }
-
-  /**
    * Redeems the phone's authorization code (#118). The phone runs the
    * authorization step and checks the state; the server redeems the code
    * with its own credentials, so providers that require a client secret work

@@ -133,6 +133,26 @@ describe('signing in through the provider', () => {
     expect(refusal.params).toEqual({ detail: 'Client authentication failed' });
   });
 
+  it("refuses the provider's access token, which older apps send", async () => {
+    const res = await request(ctx.http)
+      .post('/api/auth/oidc/exchange/mobile')
+      .send({ access_token: 'idp-access-token' })
+      .expect(426);
+
+    expect(res.body).toMatchObject({
+      statusCode: 426,
+      code: 'APP_OUTDATED',
+      message:
+        'This app is too old to sign in with your provider. Update the app to continue.',
+    });
+    expect(res.body).not.toHaveProperty('access_token');
+    const stored = await ctx.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { oidcSubject: true },
+    });
+    expect(stored.oidcSubject).toBeNull();
+  });
+
   it("lists the provider's endpoints, so the phone needs no discovery", async () => {
     const res = await request(ctx.http)
       .get('/api/auth/oidc/endpoints')

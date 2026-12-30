@@ -239,10 +239,13 @@ describe('OidcService redirects', () => {
     it('checks two-factor before the phone app gets a session', async () => {
       twoFactor.gateSignIn.mockRejectedValueOnce(codeRequired());
 
-      await expect(service.exchangeMobileToken('idp-token')).rejects.toThrow(
-        UnauthorizedException,
-      );
-      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1', undefined);
+      await expect(
+        service.handleMobileCodeExchange('app-code', 'verifier'),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(twoFactor.gateSignIn).toHaveBeenCalledWith('user-1', {
+        idToken: 'id-token',
+        sid: 'idp-session',
+      });
       expect(sessions.signIn).not.toHaveBeenCalled();
     });
 

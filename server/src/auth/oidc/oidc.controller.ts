@@ -19,6 +19,7 @@ import { getErrorMessage } from './oidc.utils';
 import { SIGNED_OUT_STATE } from './oidc.constants';
 import { coded } from '../../common/errors/coded';
 import { ErrorCode } from '../../common/errors/error-code';
+import { UPGRADE_REQUIRED } from '../../common/protocol/protocol.constants';
 
 @Controller('api/auth/oidc')
 export class OidcController {
@@ -141,17 +142,19 @@ export class OidcController {
   }
 
   /**
-   * Exchange mobile IdP access token for app tokens
+   * Tell apps older than 0.19.0 to update. Newer apps use
+   * `exchange/mobile-code`.
    */
   @Post('exchange/mobile')
-  async exchangeMobile(@Body('access_token') accessToken: string | undefined) {
-    if (!accessToken || typeof accessToken !== 'string') {
-      throw coded(
-        new BadRequestException('Missing or invalid access_token'),
-        ErrorCode.OIDC_TOKEN_INVALID,
-      );
-    }
-    return this.oidcService.exchangeMobileToken(accessToken);
+  refuseMobileToken() {
+    throw new HttpException(
+      {
+        code: 'APP_OUTDATED',
+        message:
+          'This app is too old to sign in with your provider. Update the app to continue.',
+      },
+      UPGRADE_REQUIRED,
+    );
   }
 
   /**

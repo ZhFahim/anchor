@@ -105,7 +105,7 @@ go in `test/` and are reused across specs.
 - `GET /api/auth/oidc/initiate` - Initiate OIDC login flow (redirects to provider)
 - `GET /api/auth/oidc/callback` - OIDC callback (handles provider redirect)
 - `POST /api/auth/oidc/exchange` - Exchange one-time code for tokens (web)
-- `POST /api/auth/oidc/exchange/mobile` - Exchange IdP access token for app tokens (mobile)
+- `POST /api/auth/oidc/exchange/mobile-code` - Exchange the provider's authorization code for app tokens (mobile)
 
 ### Notes
 

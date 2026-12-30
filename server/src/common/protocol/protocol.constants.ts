@@ -8,3 +8,6 @@ export const SUPPORTED_PROTOCOLS = Array.from(
   { length: ANCHOR_PROTOCOL - MIN_ANCHOR_PROTOCOL + 1 },
   (_, offset) => MIN_ANCHOR_PROTOCOL + offset,
 );
+
+// Nest's HttpStatus enum has no 426.
+export const UPGRADE_REQUIRED = 426;

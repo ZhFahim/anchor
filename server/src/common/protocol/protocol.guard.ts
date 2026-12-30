@@ -6,13 +6,14 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { ANCHOR_PROTOCOL, SUPPORTED_PROTOCOLS } from './protocol.constants';
+import {
+  ANCHOR_PROTOCOL,
+  SUPPORTED_PROTOCOLS,
+  UPGRADE_REQUIRED,
+} from './protocol.constants';
 import { SKIP_PROTOCOL_GATE } from './skip-protocol-gate.decorator';
 
 export const ANCHOR_PROTOCOL_HEADER = 'x-anchor-protocol';
-
-// Nest's HttpStatus enum has no 426.
-const UPGRADE_REQUIRED = 426;
 
 type ProtocolErrorCode = 'APP_OUTDATED' | 'SERVER_OUTDATED';
 
