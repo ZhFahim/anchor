@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger, ConflictException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  ConflictException,
+  FileTypeValidator,
+} from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -7,7 +13,12 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UserStatus } from '../../generated/prisma/enums';
 import type { OidcUserClaims } from './oidc.types';
-import { OIDC_USER_SELECT, CONTENT_TYPE_EXT_MAP } from './oidc.constants';
+import {
+  OIDC_USER_SELECT,
+  CONTENT_TYPE_EXT_MAP,
+  PROVIDER_PICTURE_TIMEOUT_MS,
+} from './oidc.constants';
+import { PROFILE_IMAGE_MAX_BYTES } from '../constants/auth.constants';
 import { StorageConfig } from '../../config/configuration';
 import { PUBLIC_PROFILES_PREFIX } from '../../config/storage.constants';
 import { coded } from '../../common/errors/coded';
@@ -217,23 +228,19 @@ export class OidcUserService {
     oldProfileImagePath: string | null,
   ): Promise<string | null> {
     try {
-      const response = await fetch(pictureUrl);
-      if (!response.ok) return null;
+      const picture = await this.fetchPicture(pictureUrl);
+      if (!picture) {
+        this.logger.warn(`No usable OIDC picture for user ${userId}`);
+        return null;
+      }
 
-      const contentType = response.headers
-        .get('content-type')
-        ?.split(';')[0]
-        ?.trim();
-      const ext = contentType
-        ? (CONTENT_TYPE_EXT_MAP[contentType] ?? '.jpg')
-        : '.jpg';
-      const filename = `${userId}-oidc-${Date.now()}${ext}`;
+      const filename = `${userId}-oidc-${Date.now()}${picture.ext}`;
       const profilesDir = this.storageConfig.profilesDir;
       const filePath = path.join(profilesDir, filename);
       const imagePath = `${PUBLIC_PROFILES_PREFIX}/${filename}`;
 
       await fs.mkdir(profilesDir, { recursive: true });
-      await fs.writeFile(filePath, Buffer.from(await response.arrayBuffer()));
+      await fs.writeFile(filePath, picture.content);
 
       if (
         oldProfileImagePath?.startsWith(PUBLIC_PROFILES_PREFIX) &&
@@ -254,5 +261,35 @@ export class OidcUserService {
       );
       return null;
     }
+  }
+
+  /**
+   * Fetch a picture, or null when it is not a supported image or is larger
+   * than an upload may be.
+   */
+  private async fetchPicture(
+    pictureUrl: string,
+  ): Promise<{ content: Buffer; ext: string } | null> {
+    const response = await fetch(pictureUrl, {
+      signal: AbortSignal.timeout(PROVIDER_PICTURE_TIMEOUT_MS),
+    });
+    if (!response.ok || !response.body) return null;
+
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.byteLength;
+      if (size > PROFILE_IMAGE_MAX_BYTES) return null;
+      chunks.push(chunk);
+    }
+
+    const file = { buffer: Buffer.concat(chunks), size, mimetype: '' };
+    const isSupportedImage = await new FileTypeValidator({
+      fileType: /^image\/(jpeg|png|gif|webp)$/,
+      overrideMimeType: true,
+    }).isValid(file);
+    return isSupportedImage
+      ? { content: file.buffer, ext: CONTENT_TYPE_EXT_MAP[file.mimetype] }
+      : null;
   }
 }

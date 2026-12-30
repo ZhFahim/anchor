@@ -8,16 +8,22 @@ import {
   it,
   vi,
 } from 'vitest';
+import * as fs from 'fs';
+import { createServer, type RequestListener, type Server } from 'http';
+import type { AddressInfo } from 'net';
 import request from 'supertest';
 import { Configuration, type TokenEndpointResponse } from 'openid-client';
 import { OidcClientService } from 'src/auth/oidc/oidc-client.service';
 import { OidcStateService } from 'src/auth/oidc/oidc-state.service';
+import { PROFILE_IMAGE_MAX_BYTES } from 'src/auth/constants/auth.constants';
+import { PROVIDER_PICTURE_TIMEOUT_MS } from 'src/auth/oidc/oidc.constants';
 import {
   Actor,
   bodyOf,
   createE2EApp,
   E2EApp,
   enableTotp,
+  PNG_1PX,
   type Tokens,
 } from '../support';
 
@@ -162,6 +168,92 @@ describe('signing in through the provider', () => {
       authorizationEndpoint: `${ISSUER}/auth`,
       tokenEndpoint: `${ISSUER}/token`,
       endSessionEndpoint: `${ISSUER}/logout`,
+    });
+  });
+
+  describe('the profile picture', () => {
+    let host: Server;
+    let answer: RequestListener;
+
+    beforeAll(async () => {
+      host = createServer((req, res) => void answer(req, res));
+      await new Promise<void>((resolve) =>
+        host.listen(0, '127.0.0.1', resolve),
+      );
+    });
+
+    afterAll(() => {
+      host.closeAllConnections();
+      host.close();
+    });
+
+    const signInWithPicture = async () => {
+      const { port } = host.address() as AddressInfo;
+      vi.spyOn(ctx.get(OidcClientService), 'fetchUserInfo').mockResolvedValue({
+        sub: 'sub-1',
+        email: user.email,
+        email_verified: true,
+        name: 'Person',
+        picture: `http://127.0.0.1:${port}/me`,
+      });
+      await phoneSignIn().expect(201);
+      const stored = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { profileImage: true },
+      });
+      return stored.profileImage;
+    };
+
+    const savedFiles = () =>
+      fs
+        .readdirSync(ctx.storage.profilesDir)
+        .filter((name) => name.startsWith(user.id));
+
+    it('is saved under the type of its content', async () => {
+      answer = (_, res) =>
+        res.writeHead(200, { 'content-type': 'image/jpeg' }).end(PNG_1PX);
+
+      const picture = await signInWithPicture();
+
+      expect(picture).toMatch(/\.png$/);
+      const image = await request(ctx.http)
+        .get(picture as string)
+        .expect(200);
+      expect(image.body).toEqual(PNG_1PX);
+    });
+
+    it('is left out when the address answers with something else', async () => {
+      answer = (_, res) =>
+        res.writeHead(200, { 'content-type': 'image/png' }).end('router page');
+
+      expect(await signInWithPicture()).toBeNull();
+      expect(savedFiles()).toEqual([]);
+    });
+
+    it('is left out when it is larger than an upload may be', async () => {
+      answer = (_, res) =>
+        res
+          .writeHead(200, { 'content-type': 'image/png' })
+          .end(Buffer.concat([PNG_1PX, Buffer.alloc(PROFILE_IMAGE_MAX_BYTES)]));
+
+      expect(await signInWithPicture()).toBeNull();
+      expect(savedFiles()).toEqual([]);
+    });
+
+    it('does not hold the sign-in up when the answer never ends', async () => {
+      const timeout = vi
+        .spyOn(AbortSignal, 'timeout')
+        .mockImplementation(() => {
+          const controller = new AbortController();
+          setTimeout(() => controller.abort(), 100);
+          return controller.signal;
+        });
+      answer = (_, res) =>
+        void res.writeHead(200, { 'content-type': 'image/png' }).write(PNG_1PX);
+
+      expect(await signInWithPicture()).toBeNull();
+      expect(timeout).toHaveBeenCalledWith(PROVIDER_PICTURE_TIMEOUT_MS);
+      expect(savedFiles()).toEqual([]);
     });
   });
 

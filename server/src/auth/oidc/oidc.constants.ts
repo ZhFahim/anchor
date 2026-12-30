@@ -22,6 +22,8 @@ export const CONTENT_TYPE_EXT_MAP: Record<string, string> = {
   'image/webp': '.webp',
 };
 
+export const PROVIDER_PICTURE_TIMEOUT_MS = 5000;
+
 // The state a provider sends back after signing out, to the callback URL.
 export const SIGNED_OUT_STATE = 'signed-out';
 
