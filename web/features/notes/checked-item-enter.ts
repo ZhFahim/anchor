@@ -12,6 +12,7 @@ import {
   indentOf,
   isCheckedLine,
   isChecklistLine,
+  isFoldedAway,
 } from "./quill-lines";
 
 type Range = { index: number; length: number };
@@ -110,14 +111,57 @@ export function buildLineBelowCheckedDelta(
   return { delta: { ops: change.ops as QuillOp[] }, caret: lineBreak };
 }
 
+/** Null unless `index` is the end of an item with sub-items. */
+export function buildItemBelowSubItemsDelta(
+  contents: QuillDelta,
+  index: number,
+): { delta: QuillDelta; caret: number } | null {
+  const lines = deltaToLines(contents.ops);
+  const itemIndex = findLineIndexAtPosition(lines, index);
+  const item = lines[itemIndex];
+  const lastIndex = blockEndIndex(lines, itemIndex, lines.length - 1);
+  if (
+    lastIndex === itemIndex ||
+    index !== getLineStartPosition(lines, itemIndex + 1) - 1
+  )
+    return null;
+  const lineBreak = getLineStartPosition(lines, lastIndex + 1) - 1;
+  const change = new Delta()
+    .retain(lineBreak)
+    .insert("\n", lines[lastIndex].newlineOp.attributes)
+    .retain(1, {
+      list: item.newlineOp.attributes?.list,
+      indent: indentOf(item) || null,
+    });
+  return { delta: { ops: change.ops as QuillOp[] }, caret: lineBreak + 1 };
+}
+
+function openLine(
+  quill: QuillInstance,
+  { delta, caret }: { delta: QuillDelta; caret: number },
+) {
+  quill.updateContents(delta, "user");
+  quill.setSelection(caret, 0, "silent");
+  // Quill scrolls to the caret when it gets the focus.
+  quill.focus();
+}
+
 export function stepOutBelowChecked(quill: QuillInstance, index: number) {
   if (!usePreferencesStore.getState().editor.sortChecklistItems) return false;
   const steppedOut = buildLineBelowCheckedDelta(quill.getContents(), index);
   if (!steppedOut) return false;
-  quill.updateContents(steppedOut.delta, "user");
-  quill.setSelection(steppedOut.caret, 0, "silent");
-  // Quill scrolls to the caret when it gets the focus.
-  quill.focus();
+  openLine(quill, steppedOut);
+  return true;
+}
+
+/** False unless `index` is the end of an item whose sub-items are folded. */
+export function openItemBelowFolded(quill: QuillInstance, index: number) {
+  const [next] = quill.getLine(index + 1);
+  if (!next || !isFoldedAway(next.domNode)) return false;
+  const opened = buildItemBelowSubItemsDelta(quill.getContents(), index);
+  if (!opened) return false;
+  openLine(quill, opened);
+  linkAddressBefore(quill, index);
   return true;
 }
 
@@ -130,10 +174,7 @@ export function openItemAfterEnter(quill: QuillInstance, range: Range) {
     sortChecklistItems,
   );
   if (!opened) return false;
-  quill.updateContents(opened.delta, "user");
-  quill.setSelection(opened.caret, 0, "silent");
-  // Quill scrolls to the caret when it gets the focus.
-  quill.focus();
+  openLine(quill, opened);
   const typedEnd = new Delta(opened.delta.ops as never).transformPosition(
     range.index,
     true,

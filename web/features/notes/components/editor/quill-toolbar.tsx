@@ -34,10 +34,9 @@ import {
   clearTextStyles,
   getTextFormat,
   hasTextStyle,
-  LIST_FORMATS,
   toggleTextFormat,
 } from "../../quill";
-import { buildListIndentDelta } from "../../quill-lines";
+import { buildListIndentDelta, LIST_FORMATS } from "../../quill-lines";
 import type { UndoRedoAction } from "../../undo-shortcuts";
 import {
   HighlightSplitButton,

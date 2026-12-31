@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../../../core/theme/tokens/anchor_tokens.dart';
+import '../../notes/domain/checklist_blocks.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/note_blocks.dart';
 import '../../reminders/domain/reminder_schedule.dart';
@@ -12,7 +13,7 @@ import '../../tags/domain/tag.dart';
 
 const widgetSnapshotVersion = 1;
 
-/// Lines a note sends to Android widgets, which scroll.
+/// Lines a note sends to Android widgets.
 const maxWidgetLines = 40;
 
 /// iPhone widgets show at most a name and 13 lines. Fewer lines also keep the
@@ -20,11 +21,9 @@ const maxWidgetLines = 40;
 const maxIosWidgetLines = 14;
 const maxWidgetLineLength = 160;
 
-/// Ten daily reminders still fill the window.
 const maxWidgetReminders = 300;
 const widgetReminderWindow = Duration(days: 30);
 
-/// One line of a note as a widget draws it.
 sealed class WidgetLine {
   const WidgetLine();
 
@@ -75,7 +74,6 @@ class WidgetCheckLine extends WidgetLine {
   };
 }
 
-/// Checked items at the end of a checklist, folded as the editor folds them.
 class WidgetFoldedLine extends WidgetLine {
   const WidgetFoldedLine(this.count);
 
@@ -120,10 +118,13 @@ WidgetNoteLines widgetLinesOf(
       while (end < blocks.length && blocks[end].type == BlockType.check) {
         end++;
       }
-      var foldFrom = end;
-      while (foldFrom > index && blocks[foldFrom - 1].done) {
-        foldFrom--;
-      }
+      final start = index;
+      final folds = findCheckedRuns([
+        for (final item in blocks.getRange(start, end))
+          (level: item.level, isChecked: item.done),
+      ]);
+      bool isFolded(int at) =>
+          folds.any((fold) => at >= start + fold.$1 && at <= start + fold.$2);
       var folded = 0;
       for (var at = index; at < end; at++) {
         final item = blocks[at];
@@ -133,7 +134,7 @@ WidgetNoteLines widgetLinesOf(
         } else {
           openCount++;
         }
-        if (at >= foldFrom) {
+        if (isFolded(at)) {
           folded++;
         } else {
           lines.add(
@@ -224,8 +225,7 @@ class WidgetReminder {
   };
 }
 
-/// Every ring in the next [widgetReminderWindow], soonest first, so a widget
-/// can move on by itself as each one passes.
+/// Every ring in the next [widgetReminderWindow], soonest first.
 List<WidgetReminder> upcomingReminders(
   Iterable<Note> notes, {
   required DateTime now,

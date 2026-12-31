@@ -5,7 +5,7 @@ import { DURATION, EASE } from "@/lib/design/tokens";
 import { paintHighlights } from "@/lib/highlight-paint";
 import { isNearScreen, prefersReducedMotion } from "@/lib/motion";
 import type { QuillDelta, QuillInstance, QuillLine } from "../../quill";
-import { findTickedLines, LIST_FORMATS } from "../../quill";
+import { findTickedLines, nearestShownIndex } from "../../quill";
 import {
   didChangeChecklistItemState,
   getToggledLinePosition,
@@ -16,13 +16,11 @@ import {
   deltaToLines,
   findLineIndexAtPosition,
   getLineLength,
+  isFoldedAway,
+  LIST_FORMATS,
 } from "../../quill-lines";
 import { planChecklistSort } from "./checklist-sort";
-import {
-  isFoldedAway,
-  nearestShownIndex,
-  rollLines,
-} from "./use-checked-folds";
+import { rollLines } from "./use-checked-folds";
 
 const TICKED = "ticked";
 const SORTING = "sorting";
@@ -40,6 +38,8 @@ function lineStarts(lines: DeltaLine[]) {
 function lineElement(quill: QuillInstance, position: number) {
   return quill.getLine(position)[0]?.domNode ?? null;
 }
+
+const isRendered = (line: Element) => line.getClientRects().length > 0;
 
 type Slide = { animations: Animation[]; frame: number };
 
@@ -171,11 +171,11 @@ export function useChecklistSort({
     const hasFoldedItems = live.current.isFoldActive();
     starts.forEach((start, index) => {
       const element = lineElement(quill, start);
-      if (!element) return;
+      if (!element || !isRendered(element)) return;
       const rect = element.getBoundingClientRect();
-      if (rect.height === 0 || !isNearScreen(rect)) return;
+      if (!isNearScreen(rect)) return;
       tops.set(index, rect.top);
-      if (hasFoldedItems && moved.includes(index))
+      if (hasFoldedItems && rect.height > 0 && moved.includes(index))
         copies.set(index, [element.cloneNode(true) as HTMLElement, rect]);
     });
     stopSlide();
@@ -232,12 +232,13 @@ export function useChecklistSort({
       const element = lineElement(quill, start);
       const from = tops.get(plan.origins[index]);
       if (!element || from === undefined) return [];
-      if (isFoldedAway(element)) {
-        const copy = copies.get(plan.origins[index]);
-        if (copy) sunk.push(copy);
+      const copy = copies.get(plan.origins[index]);
+      if (copy && isFoldedAway(element)) {
+        sunk.push(copy);
         return [];
       }
-      return [{ element, from }];
+      // The row of folded items follows its first item.
+      return isRendered(element) ? [{ element, from }] : [];
     });
     if (isMoving && host)
       for (const [copy, rect] of sunk)

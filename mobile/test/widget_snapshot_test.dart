@@ -79,6 +79,40 @@ void main() {
       expect(lines.checkedCount, 3);
     });
 
+    test('ticked sub-items fold, a parent with an open one stays', () {
+      final lines = widgetLinesOf(
+        _ops([
+          for (final (text, isDone, level) in [
+            ('Trip', false, 0),
+            ('Map', false, 1),
+            ('Coat', true, 1),
+            ('', true, 1),
+            ('Bank', true, 0),
+            ('Card', false, 1),
+            ('Mail', true, 0),
+            ('Stamp', true, 1),
+          ]) ...[
+            _line(text),
+            _line('\n', {
+              'list': isDone ? 'checked' : 'unchecked',
+              if (level > 0) 'indent': level,
+            }),
+          ],
+          _line('Notes\n'),
+        ]),
+      );
+      expect(_json(lines), [
+        {'k': 'check', 't': 'Trip', 'd': false, 'i': 0},
+        {'k': 'check', 't': 'Map', 'd': false, 'i': 1, 'l': 1},
+        {'k': 'check', 't': 'Bank', 'd': true, 'i': 4},
+        {'k': 'check', 't': 'Card', 'd': false, 'i': 5, 'l': 1},
+        {'k': 'folded', 'n': 3},
+        {'k': 'text', 't': 'Notes'},
+      ]);
+      expect(lines.openCount, 3);
+      expect(lines.checkedCount, 4);
+    });
+
     test('item numbers count the lines before them, blank ones too', () {
       final lines = widgetLinesOf(
         _ops([

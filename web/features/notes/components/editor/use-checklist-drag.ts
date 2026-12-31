@@ -106,17 +106,19 @@ type ActiveDrag = {
 /**
  * Drag-to-reorder for checklist items: a grip handle appears next to the
  * hovered item; dragging it moves the line within its checklist group and
- * the drop is applied as a single move delta (one undo entry, selection
- * untouched).
+ * the drop is applied as a single move delta (one undo entry, the selection
+ * stays in its item).
  */
 export function useChecklistDrag({
   containerEl,
   getQuill,
   enabled,
+  isFoldActive,
 }: {
   containerEl: HTMLElement | null;
   getQuill: () => QuillInstance | null;
   enabled: boolean;
+  isFoldActive: () => boolean;
 }) {
   const [handle, setHandle] = useState<ChecklistDragHandle | null>(null);
   const [drag, setDrag] = useState<ChecklistDragState | null>(null);
@@ -213,13 +215,10 @@ export function useChecklistDrag({
         if (!bands[rel].height) return prev.top + prev.height;
         return (prev.top + prev.height + bands[rel].top) / 2;
       };
-      const shownGaps = plan.gaps.filter(
-        (g) => bands[g.gap - plan.groupStart - 1]?.height !== 0,
-      );
       // Snap to the nearest structurally valid gap.
-      let entry = shownGaps[0] ?? plan.gaps[0];
+      let entry = plan.gaps[0];
       let bestDistance = Number.POSITIVE_INFINITY;
-      for (const g of shownGaps) {
+      for (const g of plan.gaps) {
         const distance = Math.abs(contentY - gapEdge(g.gap));
         if (distance < bestDistance) {
           bestDistance = distance;
@@ -280,14 +279,29 @@ export function useChecklistDrag({
       if (!moveDelta) return;
       const lines = deltaToLines(contents.ops);
       const line = active.plan.lineIndex;
+      const start = getLineStartPosition(lines, line);
+      const moved = moveDelta.ops.find((op) => op.delete)?.delete ?? 0;
+      const gapStart = getLineStartPosition(lines, active.gap);
+      const target = gapStart > start ? gapStart - moved : gapStart;
+      const selection = quill.getSelection();
       const restoreCaret = setUndoCaret(
         quill,
-        getLineStartPosition(lines, line) + getLineLength(lines[line]) - 1,
+        start + getLineLength(lines[line]) - 1,
       );
       // Cutoffs keep the move out of the surrounding typing's undo batches.
       quill.history.cutoff();
       quill.updateContents(moveDelta, "user");
       quill.history.cutoff();
+      if (
+        selection &&
+        selection.index >= start &&
+        selection.index + selection.length < start + moved
+      )
+        quill.setSelection(
+          target + selection.index - start,
+          selection.length,
+          "silent",
+        );
       restoreCaret();
     },
     [getQuill],
@@ -342,7 +356,7 @@ export function useChecklistDrag({
       const contents = quill.getContents();
       const lineIndex = checklistLineIndexFromOrdinal(contents, ordinal);
       if (lineIndex === -1) return;
-      const plan = getChecklistDragPlan(contents, lineIndex);
+      const plan = getChecklistDragPlan(contents, lineIndex, isFoldActive());
       if (!plan) return;
 
       const groupSize = plan.groupEnd - plan.groupStart + 1;
@@ -353,10 +367,16 @@ export function useChecklistDrag({
       if (items.length !== groupSize) return;
 
       const scroller = scrollerOf(containerEl);
-      const bands = items.map((el) => {
+      const bands: ActiveDrag["bands"] = [];
+      for (const el of items) {
         const rect = el.getBoundingClientRect();
-        return { top: rect.top + scroller.scrollTop, height: rect.height };
-      });
+        const isInFold = !el.getClientRects().length;
+        bands.push(
+          isInFold
+            ? bands[bands.length - 1]
+            : { top: rect.top + scroller.scrollTop, height: rect.height },
+        );
+      }
       const blockEls = items.slice(
         plan.lineIndex - plan.groupStart,
         plan.blockEnd - plan.groupStart + 1,
@@ -415,7 +435,15 @@ export function useChecklistDrag({
       updateDrag(e.clientX, e.clientY);
       startAutoScroll();
     },
-    [enabled, containerEl, getQuill, updateDrag, finishDrag, startAutoScroll],
+    [
+      enabled,
+      containerEl,
+      getQuill,
+      isFoldActive,
+      updateDrag,
+      finishDrag,
+      startAutoScroll,
+    ],
   );
 
   useEffect(() => {

@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-// Quill keeps a line's spacing on its render object and exports no hook for
-// one line's spacing.
 // ignore: implementation_imports
 import 'package:flutter_quill/src/editor/widgets/text/text_line.dart'
     show RenderEditableTextLine;
@@ -227,13 +228,14 @@ class RenderListLineLeading extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     if (_guides > 0 && _guideColor.a > 0) {
       final paint = Paint()..color = _guideColor;
+      final reachAbove = math.max(_guideReach, _rowAbove);
       for (var level = 0; level < _guides; level++) {
         context.canvas.drawRect(
           Rect.fromLTWH(
             offset.dx + _guideLeft + level * AnchorTokens.sizeListIndent,
-            offset.dy - _guideReach,
+            offset.dy - reachAbove,
             1,
-            size.height + 2 * _guideReach,
+            reachAbove + size.height + _guideReach,
           ),
           paint,
         );
@@ -248,6 +250,22 @@ class RenderListLineLeading extends RenderBox
     if (!hitTestChildren(result, position: position)) return false;
     result.add(BoxHitTestEntry(this, position));
     return true;
+  }
+
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    if (event is PointerDownEvent) {
+      GestureBinding.instance.pointerRouter.addRoute(event.pointer, _settleTap);
+    }
+  }
+
+  /// Gives the tap to the checkbox or the row before Quill sees the release:
+  /// its recognizer also takes a tap it loses after that.
+  void _settleTap(PointerEvent event) {
+    if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+    final gestures = GestureBinding.instance;
+    gestures.pointerRouter.removeRoute(event.pointer, _settleTap);
+    if (event is PointerUpEvent) gestures.gestureArena.sweep(event.pointer);
   }
 
   @override

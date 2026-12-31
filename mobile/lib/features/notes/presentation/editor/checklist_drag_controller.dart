@@ -19,12 +19,12 @@ class ChecklistDragController extends ChangeNotifier {
     required TickerProvider vsync,
     required this.onDrop,
     required Rect Function() visibleArea,
-    bool Function(int offset)? isFolded,
+    bool Function()? isFolded,
     double Function()? listEndGap,
   }) : _controller = controller,
        _editor = editor,
        _overlay = overlay,
-       _isFolded = isFolded ?? ((_) => false),
+       _isFolded = isFolded ?? (() => false),
        _listEndGap = listEndGap ?? (() => 0) {
     _scroller = EdgeScroller(
       scrollController: scrollController,
@@ -42,11 +42,12 @@ class ChecklistDragController extends ChangeNotifier {
 
   final RenderBox? Function() _overlay;
 
-  final bool Function(int offset) _isFolded;
+  final bool Function() _isFolded;
 
   final double Function() _listEndGap;
 
-  final ValueChanged<Delta> onDrop;
+  /// The selection is null when it reaches out of the moved item.
+  final void Function(Delta move, TextSelection? selection) onDrop;
 
   late final EdgeScroller _scroller;
 
@@ -60,6 +61,7 @@ class ChecklistDragController extends ChangeNotifier {
   int _groupStart = 0;
   int _groupEnd = 0;
   List<ChecklistGap> _validGaps = const [];
+  List<(int, int)> _folds = const [];
   int? _hoverGap;
   int? _hoverIndent;
   double _startX = 0;
@@ -135,13 +137,19 @@ class ChecklistDragController extends ChangeNotifier {
     final below = isOwn ? _blockEnd + 1 : gap;
     return (
       above >= _groupStart
-          ? _lineCenterY(editor, lines[above])
+          ? _lineCenterY(editor, lines, above)
           : double.negativeInfinity,
-      below <= _groupEnd ? _lineCenterY(editor, lines[below]) : double.infinity,
+      below <= _groupEnd ? _lineCenterY(editor, lines, below) : double.infinity,
     );
   }
 
-  double _lineCenterY(RenderEditor editor, ParsedLine line) {
+  double _lineCenterY(RenderEditor editor, List<ParsedLine> lines, int index) {
+    for (final (first, last) in _folds) {
+      if (index < first || index > last) continue;
+      final row = _lineBox(editor, lines[first]);
+      return (row.top + row.bottom) / 2;
+    }
+    final line = lines[index];
     final top = editor.getLocalRectForCaret(
       TextPosition(offset: line.startOffset),
     );
@@ -180,16 +188,15 @@ class ChecklistDragController extends ChangeNotifier {
 
     final (groupStart, groupEnd) = checklistGroupAround(lines, index);
     final blockEnd = checklistBlockEnd(lines, index, groupEnd);
-    final gaps = [
-      for (final gap in checklistDropGaps(
-        lines,
-        groupStart,
-        groupEnd,
-        index,
-        blockEnd,
-      ))
-        if (!_isFoldedGap(lines, gap.gap)) gap,
-    ];
+    final folds = _isFolded() ? findCheckedFolds(lines) : const <(int, int)>[];
+    final gaps = checklistDropGaps(
+      lines,
+      groupStart,
+      groupEnd,
+      index,
+      blockEnd,
+      folds: folds,
+    );
     final isNoOp = gaps.every(
       (g) =>
           g.gap >= index && g.gap <= blockEnd + 1 && g.minIndent == g.maxIndent,
@@ -210,6 +217,7 @@ class ChecklistDragController extends ChangeNotifier {
     _groupStart = groupStart;
     _groupEnd = groupEnd;
     _validGaps = gaps;
+    _folds = folds;
     _hoverGap = null;
     _hoverIndent = null;
     _startX = details.globalPosition.dx;
@@ -223,9 +231,6 @@ class ChecklistDragController extends ChangeNotifier {
     HardwareKeyboard.instance.addHandler(_onKey);
     _updateHover(details.globalPosition);
   }
-
-  bool _isFoldedGap(List<ParsedLine> lines, int gap) =>
-      gap > 0 && _isFolded(lines[gap - 1].startOffset);
 
   void update(LongPressMoveUpdateDetails details) {
     if (!isDragging) return;
@@ -276,9 +281,31 @@ class ChecklistDragController extends ChangeNotifier {
             gap,
             indentDelta: indentDelta,
           );
+    final selection = _selectionAfterDrop(lines, index, blockEnd, gap);
     _reset();
-    onDrop(move);
+    onDrop(move, selection);
     Haptics.light();
+  }
+
+  TextSelection? _selectionAfterDrop(
+    List<ParsedLine> lines,
+    int first,
+    int last,
+    int gap,
+  ) {
+    int startOf(int index) => index < lines.length
+        ? lines[index].startOffset
+        : lines.last.startOffset + lines.last.length;
+    final selection = _controller.selection;
+    final start = startOf(first);
+    final end = startOf(last + 1);
+    if (selection.start < start || selection.end >= end) return null;
+    final target = startOf(gap);
+    final shift = target > start ? target - end : target - start;
+    return selection.copyWith(
+      baseOffset: selection.baseOffset + shift,
+      extentOffset: selection.extentOffset + shift,
+    );
   }
 
   void cancel() {
@@ -349,6 +376,7 @@ class ChecklistDragController extends ChangeNotifier {
     _groupStart = 0;
     _groupEnd = 0;
     _validGaps = const [];
+    _folds = const [];
     _hoverGap = null;
     _hoverIndent = null;
     _globalPosition = null;

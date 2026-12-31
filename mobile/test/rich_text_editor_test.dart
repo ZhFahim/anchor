@@ -6,6 +6,7 @@ import 'package:anchor/features/notes/presentation/editor/document_lines.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_format.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_link.dart';
 import 'package:anchor/features/notes/presentation/editor/editor_palette.dart';
+import 'package:anchor/features/notes/presentation/editor/editor_text_menu.dart';
 import 'package:anchor/features/notes/presentation/editor/line_kind.dart';
 import 'package:anchor/features/notes/presentation/editor/rich_text_editor.dart';
 import 'package:anchor/features/notes/presentation/editor/slash_hint.dart';
@@ -15,7 +16,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 // ignore: experimental_member_use
 import 'package:flutter_quill/internal.dart';
-// Quill doesn't export its line's render object.
 // ignore: implementation_imports
 import 'package:flutter_quill/src/editor/widgets/text/text_line.dart'
     show RenderEditableTextLine;
@@ -947,66 +947,118 @@ void main() {
     expect(scrollController.offset, 200);
   });
 
-  group('editor-level duplicate of a checkbox tap', () {
+  group('quick taps on checkboxes', () {
+    const phones = TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    });
     const checklist =
-        '{"ops":[{"insert":"a"},{"insert":"\\n","attributes":{"list":"unchecked"}},'
-        '{"insert":"b"},{"insert":"\\n","attributes":{"list":"unchecked"}}]}';
+        '{"ops":[{"insert":"Trip to town\\nBread"},'
+        '{"insert":"\\n","attributes":{"list":"unchecked"}},'
+        '{"insert":"Milk"},{"insert":"\\n","attributes":{"list":"unchecked"}},'
+        '{"insert":"Eggs"},{"insert":"\\n","attributes":{"list":"unchecked"}},'
+        '{"insert":"Tea"},{"insert":"\\n","attributes":{"list":"checked"}}]}';
+    const caret = TextSelection.collapsed(offset: 15);
+    const quickly = Duration(milliseconds: 60);
+    // A held finger reaches the editor's own recognizer before it lifts.
+    const held = Duration(milliseconds: 160);
 
-    // Quill's transparent tap recognizer delivers a checkbox tap to the
-    // editor a second time.
-    testWidgets('cannot drag the cursor to the tapped line', (tester) async {
-      final (state, _) = await pumpEditor(
-        tester,
-        content: checklist,
-        sortChecklistItems: false,
-      );
-      state.controller.updateSelection(
-        const TextSelection.collapsed(offset: 3),
-        ChangeSource.local,
-      );
-      await tester.pump();
+    int checkedIn(RichTextEditorState state) =>
+        '"list":"checked"'.allMatches(state.getContent()).length;
 
-      await tester.tap(checkboxSlot(0));
-      await tester.pump();
+    Future<void> press(
+      WidgetTester tester,
+      Offset place, {
+      Duration hold = Duration.zero,
+    }) async {
+      final finger = await tester.startGesture(place);
+      await tester.pump(hold);
+      await finger.up();
+      await tester.pump(quickly);
+    }
 
-      expect(state.getContent(), contains('"list":"checked"'));
-      expect(
-        state.controller.selection,
-        const TextSelection.collapsed(offset: 3),
-      );
-    });
+    Offset wordOf(WidgetTester tester, String word) =>
+        tester.getTopLeft(find.text(word, findRichText: true)) +
+        const Offset(10, 10);
 
-    testWidgets('consumption does not leak into later editor taps', (
-      tester,
-    ) async {
-      final (state, _) = await pumpEditor(
-        tester,
-        content: checklist,
-        sortChecklistItems: false,
-      );
-
-      await tester.tap(checkboxSlot(0));
-      await tester.pump();
-
-      final onTapUp = tester
-          .widget<QuillEditor>(find.byType(QuillEditor))
-          .config
-          .onTapUp!;
-      expect(
-        onTapUp(
-          TapUpDetails(kind: PointerDeviceKind.touch),
-          (_) => const TextPosition(offset: 0),
-        ),
-        isFalse,
-      );
-
-      final selectionBefore = state.controller.selection;
-      await tester.tap(find.text('b', findRichText: true));
-      await tester.pump();
-      expect(state.controller.selection, isNot(selectionBefore));
-      // Let the tap recognizer's double-tap window expire.
+    Future<RichTextEditorState> pumpList(
+      WidgetTester tester, {
+      required bool isEditing,
+    }) async {
+      final (state, focusNode) = await pumpEditor(tester, content: checklist);
+      if (isEditing) focusNode.requestFocus();
+      state.controller.updateSelection(caret, ChangeSource.local);
       await tester.pump(const Duration(seconds: 1));
-    });
+      return state;
+    }
+
+    Future<void> expectNothingSelected(
+      WidgetTester tester,
+      RichTextEditorState state,
+    ) async {
+      expect(state.controller.selection, caret);
+      await tester.pump(const Duration(seconds: 1));
+      expect(state.controller.selection.isCollapsed, isTrue);
+      expect(find.byType(EditorTextMenu), findsNothing);
+    }
+
+    testWidgets('leave the caret where it is', (tester) async {
+      final state = await pumpList(tester, isEditing: true);
+
+      await press(tester, tester.getCenter(checkboxSlot(1)));
+
+      expect(checkedIn(state), 2);
+      await expectNothingSelected(tester, state);
+    }, variant: phones);
+
+    for (final isEditing in [false, true]) {
+      final mode = isEditing ? 'editing' : 'reading';
+
+      testWidgets('tick each one and select nothing, $mode', (tester) async {
+        final state = await pumpList(tester, isEditing: isEditing);
+
+        await press(tester, tester.getCenter(checkboxSlot(2)));
+        await press(tester, tester.getCenter(checkboxSlot(1)));
+        await press(tester, tester.getCenter(checkboxSlot(0)), hold: held);
+
+        expect(checkedIn(state), 4);
+        await expectNothingSelected(tester, state);
+      }, variant: phones);
+    }
+
+    testWidgets('let the next tap put the caret in the text', (tester) async {
+      final state = await pumpList(tester, isEditing: true);
+
+      await press(tester, tester.getCenter(checkboxSlot(0)));
+      await press(tester, wordOf(tester, 'Milk'));
+
+      expect(state.controller.selection.isCollapsed, isTrue);
+      expect(
+        state.controller.selection.start,
+        inInclusiveRange(
+          state.getPlainText().indexOf('Milk'),
+          state.getPlainText().indexOf('Milk') + 'Milk'.length,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }, variant: phones);
+
+    testWidgets('leave a double tap to select a word', (tester) async {
+      final state = await pumpList(tester, isEditing: true);
+
+      await press(tester, tester.getCenter(checkboxSlot(0)));
+      await tester.pump(const Duration(seconds: 1));
+      await press(tester, wordOf(tester, 'Milk'));
+      await press(tester, wordOf(tester, 'Milk'));
+
+      expect(
+        state.controller.selection.textInside(
+          state.controller.document.toPlainText(),
+        ),
+        'Milk',
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }, variant: phones);
   });
 
   group('external content sync', () {
@@ -2368,7 +2420,6 @@ void main() {
       state.focusEnd();
       await tester.pump();
 
-      // Pasted.
       state.controller.replaceText(
         2,
         0,

@@ -27,20 +27,23 @@ class ChecklistSorter {
 
   void handleChange(DocChange change) {
     if (_isDisposed) return;
+    final history = _controller.document.history;
+    // Undo and Redo leave each item where it was.
+    if (history.stack.redo.isNotEmpty) return cancelAll();
     for (final pending in _waiting) {
       pending.newline = change.change.transformPosition(pending.newline);
     }
     if (change.source != ChangeSource.local || !_isEnabled()) return;
 
     final newline = _toggledNewlineOffset(change);
-    if (newline == null) return;
+    // Zero after a Redo with no more to come.
+    if (newline == null || history.lastRecorded == 0) return;
 
     final waiting = _waiting.where((s) => s.newline == newline).firstOrNull;
     if (waiting != null) {
       _cancel(waiting);
       return;
     }
-    final history = _controller.document.history;
     final pending = _PendingSort(
       newline,
       lastRecorded: history.lastRecorded,
@@ -118,7 +121,7 @@ class ChecklistSorter {
 
     final (groupStart, groupEnd) = checklistGroupAround(lines, lineIndex);
     final order = checklistSortOrder(lines, groupStart, groupEnd, lineIndex);
-    if (order == null) return;
+    if (order == null) return _compose?.call(Delta(), _controller.selection);
 
     final move = buildGroupReorderDelta(
       _controller.document,
@@ -126,17 +129,7 @@ class ChecklistSorter {
       groupStart,
       order,
     );
-    int follow(int offset) {
-      final index = lineIndexAt(lines, offset);
-      final position = order.indexOf(index);
-      if (position == -1) return offset;
-      var start = lines[groupStart].startOffset;
-      for (final moved in order.take(position)) {
-        start += lines[moved].length;
-      }
-      return start + offset - lines[index].startOffset;
-    }
-
+    int follow(int offset) => offsetInOrder(lines, groupStart, order, offset);
     final selection = _controller.selection;
     final kept = selection.copyWith(
       baseOffset: follow(selection.baseOffset),

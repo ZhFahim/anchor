@@ -36,6 +36,7 @@ import type { QuillDelta, QuillInstance } from "../../quill";
 import {
   dropPendingFormat,
   isInCodeBlock,
+  nearestShownIndex,
   QUILL_FORMATS,
   QUILL_MODULES,
   startTypedBlock,
@@ -62,7 +63,7 @@ import { LinkPopover } from "./link-popover";
 import { QuillToolbar } from "./quill-toolbar";
 import { SlashMenu } from "./slash-menu";
 import type { UndoableEdit } from "./undoable-edit";
-import { nearestShownIndex, useCheckedFolds } from "./use-checked-folds";
+import { useCheckedFolds } from "./use-checked-folds";
 import { useChecklistBoxes } from "./use-checklist-boxes";
 import { scrollerOf, useChecklistDrag } from "./use-checklist-drag";
 import { useChecklistEdits } from "./use-checklist-edits";
@@ -251,19 +252,20 @@ export const RichTextEditor = forwardRef<
       () => (quillRef.current?.getEditor?.() as QuillInstance | null) ?? null,
       [],
     );
-    const checklistDrag = useChecklistDrag({
-      containerEl: editorContainerEl,
-      getQuill,
-      enabled: !readOnly,
-    });
-    useChecklistBoxes({ containerEl: editorContainerEl, getQuill, readOnly });
-    useCodeIndents({ containerEl: editorContainerEl });
     const checkedFolds = useCheckedFolds({
       containerEl: editorContainerEl,
       getQuill,
       isEnabled: sortChecklistItems,
       noteId,
     });
+    const checklistDrag = useChecklistDrag({
+      containerEl: editorContainerEl,
+      getQuill,
+      enabled: !readOnly,
+      isFoldActive: checkedFolds.isActive,
+    });
+    useChecklistBoxes({ containerEl: editorContainerEl, getQuill, readOnly });
+    useCodeIndents({ containerEl: editorContainerEl });
     const checklistSort = useChecklistSort({
       containerEl: editorContainerEl,
       getQuill,
@@ -391,7 +393,6 @@ export const RichTextEditor = forwardRef<
         setEditorValue(currentDelta);
         checklistEdits.follow(changeDelta as QuillDelta);
 
-        // Ignore non-user changes (hydration, API updates)
         if (source !== "user" || readOnly) return;
 
         const currentStr = stringifyEditorDelta(currentDelta);
@@ -414,13 +415,12 @@ export const RichTextEditor = forwardRef<
             const isWriting =
               changesText || document.activeElement === quill.root;
             const caret = isWriting ? quill.getSelection() : null;
-            if (
-              caret &&
-              !caret.length &&
-              (changesText ||
-                nearestShownIndex(quill, caret.index) === caret.index)
-            )
-              checkedFolds.revealSelection(caret.index);
+            if (!caret || caret.length) return;
+            const shown = changesText
+              ? caret.index
+              : nearestShownIndex(quill, caret.index);
+            if (shown === caret.index) checkedFolds.revealSelection(shown);
+            else quill.setSelection(shown, 0, "silent");
           });
         }
         onChange(currentStr);
@@ -1001,7 +1001,13 @@ export const RichTextEditor = forwardRef<
               type="button"
               className="ck-fold"
               aria-expanded={!checkedFolds.isFolded}
-              style={{ top: row.top, left: row.left }}
+              style={
+                {
+                  top: row.top,
+                  left: row.left,
+                  "--lvl": row.indent,
+                } as CSSProperties
+              }
               onMouseDown={(e) => e.preventDefault()}
               onClick={checkedFolds.toggle}
             >

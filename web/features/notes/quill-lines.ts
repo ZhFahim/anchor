@@ -1,5 +1,12 @@
 import type { QuillDelta, QuillInstance, QuillOp } from "./quill";
 
+export const LIST_FORMATS = {
+  ORDERED: "ordered",
+  BULLET: "bullet",
+  CHECKED: "checked",
+  UNCHECKED: "unchecked",
+} as const;
+
 /**
  * Represents a single line in the editor (content ops + trailing newline op).
  */
@@ -167,15 +174,16 @@ export const LINE_FORMATS = [
 
 /**
  * Delta that indents (direction 1) or outdents (direction -1) the list lines
- * intersecting the selection [index, index+length]. Indenting is clamped to
- * MAX_LIST_INDENT and to one level deeper than the line above, which must be
- * a list line itself. Null when nothing changes.
+ * intersecting the selection [index, index+length], except those `isLeftOut`
+ * names. Indenting is clamped to MAX_LIST_INDENT and to one level deeper than
+ * the line above, which must be a list line itself. Null when nothing changes.
  */
 export function buildListIndentDelta(
   currentDelta: { ops: QuillOp[] },
   index: number,
   length: number,
   direction: 1 | -1,
+  isLeftOut: (line: number) => boolean = () => false,
 ): { ops: QuillOp[] } | null {
   const lines = deltaToLines(currentDelta.ops);
   const selEnd = length > 0 ? index + length : index + 1;
@@ -187,7 +195,7 @@ export function buildListIndentDelta(
     const isList = line.newlineOp.attributes?.list !== undefined;
     let newIndent = indentOf(line);
 
-    if (inRange && isList) {
+    if (inRange && isList && !isLeftOut(i)) {
       if (direction === 1) {
         const prevIsList =
           i > 0 && lines[i - 1].newlineOp.attributes?.list !== undefined;
@@ -208,6 +216,9 @@ export function buildListIndentDelta(
 
   return ops.length ? { ops } : null;
 }
+
+export const isFoldedAway = (line: Element) =>
+  line.getBoundingClientRect().height === 0;
 
 /** Quill's getText leaves embeds out. */
 export function textWithEmbeds(

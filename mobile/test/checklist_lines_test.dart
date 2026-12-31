@@ -1,6 +1,7 @@
 import 'package:anchor/features/notes/presentation/editor/checklist_lines.dart';
 import 'package:anchor/features/notes/presentation/editor/document_lines.dart';
 import 'package:dart_quill_delta/dart_quill_delta.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -379,6 +380,61 @@ void main() {
       ]);
     });
 
+    test(
+      'a checked parent with an open child stays above the finished ones',
+      () {
+        final doc = nestedDoc([
+          ('p', 'checked', 0),
+          ('c1', 'unchecked', 1),
+          ('a', 'unchecked', 0),
+          ('x', 'checked', 0),
+          ('y', 'checked', 0),
+          ('y1', 'checked', 1),
+        ]);
+        final lines = parseDocumentLines(doc);
+        expect(checklistSortOrder(lines, 0, 5, 0), [2, 0, 1, 3, 4, 5]);
+      },
+    );
+
+    test(
+      'checking the last open child puts its parent with the finished ones',
+      () {
+        final doc = nestedDoc([
+          ('p', 'checked', 0),
+          ('c1', 'checked', 1),
+          ('q', 'checked', 0),
+          ('d1', 'unchecked', 1),
+          ('x', 'checked', 0),
+        ]);
+        final lines = parseDocumentLines(doc);
+        expect(checklistSortOrder(lines, 0, 4, 1), [2, 3, 0, 1, 4]);
+      },
+    );
+
+    test('unchecking a child brings its checked parent above the finished '
+        'ones', () {
+      final doc = nestedDoc([
+        ('a', 'unchecked', 0),
+        ('x', 'checked', 0),
+        ('p', 'checked', 0),
+        ('c1', 'checked', 1),
+        ('c2', 'unchecked', 1),
+      ]);
+      final lines = parseDocumentLines(doc);
+      expect(checklistSortOrder(lines, 0, 4, 4), [0, 2, 4, 3, 1]);
+    });
+
+    test('an item above a shallower one keeps its place and its parent', () {
+      final doc = nestedDoc([
+        ('Food', 'bullet', 0),
+        ('Milk', 'unchecked', 1),
+        ('Eggs', 'checked', 1),
+        ('Shop', 'unchecked', 0),
+      ]);
+      final lines = parseDocumentLines(doc);
+      expect(checklistSortOrder(lines, 1, 3, 2), isNull);
+    });
+
     test('checklistSortOrder is null for an ordered nested group', () {
       final doc = nestedDoc([
         ('p', 'unchecked', 0),
@@ -448,6 +504,78 @@ void main() {
         ChecklistGap(3, 0, 2),
         ChecklistGap(4, 0, 1),
       ]);
+    });
+
+    group('drop gaps with checked items folded:', () {
+      List<ChecklistGap> gapsFor(
+        List<(String, String?, int)> rows,
+        int first,
+        int last,
+      ) {
+        final lines = parseDocumentLines(nestedDoc(rows));
+        return checklistDropGaps(
+          lines,
+          0,
+          lines.length - 1,
+          first,
+          last,
+          folds: findCheckedFolds(lines),
+        );
+      }
+
+      const folded = [
+        ('p', 'unchecked', 0),
+        ('p1', 'unchecked', 1),
+        ('p2', 'checked', 1),
+        ('p3', 'checked', 1),
+        ('q', 'unchecked', 0),
+        ('x', 'checked', 0),
+        ('x1', 'checked', 1),
+      ];
+
+      test('a drop keeps folded sub-items with their parent, at its end', () {
+        expect(gapsFor(folded, 4, 4), const [
+          ChecklistGap(0, 0, 0),
+          ChecklistGap(1, 0, 1),
+          ChecklistGap(2, 1, 2),
+          ChecklistGap(4, 0, 0),
+          ChecklistGap(5, 0, 0),
+        ]);
+      });
+
+      test("a sub-item can't leave its parent right above folded ones", () {
+        expect(gapsFor(folded, 1, 1), const [
+          ChecklistGap(0, 0, 0),
+          ChecklistGap(1, 1, 1),
+          ChecklistGap(2, 1, 1),
+          ChecklistGap(4, 0, 0),
+          ChecklistGap(5, 0, 1),
+        ]);
+      });
+
+      test('an item takes no others in below its own folded sub-items', () {
+        const rows = [
+          ('p', 'unchecked', 0),
+          ('p1', 'unchecked', 1),
+          ('q', 'unchecked', 0),
+          ('q1', 'checked', 1),
+        ];
+        expect(gapsFor(rows, 2, 3), contains(const ChecklistGap(1, 1, 1)));
+      });
+
+      test('an item drops between two rows and at the end of the list', () {
+        const rows = [
+          ('a', 'unchecked', 0),
+          ('p', 'unchecked', 0),
+          ('p1', 'checked', 1),
+          ('x', 'checked', 0),
+        ];
+        expect(gapsFor(rows, 0, 0).last, const ChecklistGap(3, 0, 0));
+        expect(
+          gapsFor(rows.sublist(0, 3), 0, 0).last,
+          const ChecklistGap(3, 0, 0),
+        );
+      });
     });
 
     test('a moved block re-indents to the target level with its subtree', () {
@@ -624,6 +752,203 @@ void main() {
         ..compose(delta, ChangeSource.local)
         ..compose(inverted, ChangeSource.local);
       expect(doc.toDelta(), before);
+    });
+  });
+
+  group('findCheckedFolds', () {
+    List<(int, int)> foldsOf(List<(String, String?, int)> rows) =>
+        findCheckedFolds(parseDocumentLines(nestedDoc(rows)));
+
+    test('folds the checked items that end each checklist', () {
+      expect(
+        foldsOf([
+          ('a', 'unchecked', 0),
+          ('b', 'checked', 0),
+          ('c', 'checked', 0),
+          ('text', null, 0),
+          ('d', 'checked', 0),
+          ('e', 'unchecked', 0),
+          ('f', 'bullet', 0),
+          ('g', 'checked', 0),
+        ]),
+        [(1, 2), (7, 7)],
+      );
+    });
+
+    test("folds each item's checked sub-items on their own", () {
+      expect(
+        foldsOf([
+          ('Trip', 'unchecked', 0),
+          ('Coat', 'checked', 1),
+          ('Home', 'unchecked', 0),
+          ('Map', 'unchecked', 1),
+          ('Key', 'checked', 1),
+          ('Tag', 'checked', 2),
+          ('Bank', 'checked', 0),
+          ('Card', 'checked', 1),
+        ]),
+        [(1, 1), (4, 5), (6, 7)],
+      );
+    });
+
+    test('shows a checked item with open sub-items and folds the rest', () {
+      expect(
+        foldsOf([
+          ('Trip', 'checked', 0),
+          ('Map', 'unchecked', 1),
+          ('Coat', 'checked', 1),
+          ('Bank', 'checked', 0),
+        ]),
+        [(2, 2), (3, 3)],
+      );
+    });
+
+    test('keeps checked items above an open one in view', () {
+      expect(
+        foldsOf([
+          ('Bank', 'checked', 0),
+          ('Card', 'checked', 1),
+          ('Trip', 'unchecked', 0),
+        ]),
+        [(1, 1)],
+      );
+    });
+
+    test('folds the checked items above a shallower one', () {
+      expect(
+        foldsOf([
+          ('Food', 'bullet', 0),
+          ('Milk', 'unchecked', 1),
+          ('Eggs', 'checked', 1),
+          ('Shop', 'unchecked', 0),
+        ]),
+        [(2, 2)],
+      );
+    });
+  });
+
+  group('indenting with checked items folded', () {
+    const below = [
+      ('Trip', 'unchecked', 0),
+      ('Bags', 'checked', 1),
+      ('Coat', 'checked', 1),
+      ('Map', 'unchecked', 0),
+      ('Home', 'unchecked', 0),
+    ];
+    const inside = [
+      ('Trip', 'unchecked', 0),
+      ('Map', 'unchecked', 1),
+      ('Bags', 'checked', 1),
+      ('Coat', 'checked', 1),
+      ('Home', 'unchecked', 0),
+    ];
+
+    /// Null when nothing changes.
+    List<(String, String?, int)>? shifted(
+      List<(String, String?, int)> rows,
+      String first, {
+      required bool increase,
+      String? last,
+    }) {
+      final doc = nestedDoc(rows);
+      final before = doc.toDelta();
+      final text = doc.toPlainText();
+      final end = last ?? first;
+      final selection = TextSelection(
+        baseOffset: text.indexOf(first),
+        extentOffset: text.indexOf(end) + end.length,
+      );
+      final result = buildIndentAroundFoldsDelta(
+        doc,
+        parseDocumentLines(doc),
+        selection,
+        increase: increase,
+      );
+      if (result == null) return null;
+      final inverted = result.change.invert(before);
+      doc.compose(result.change, ChangeSource.local);
+      final after = doc.toPlainText();
+      expect(after.substring(result.selection.start), startsWith(first));
+      expect(after.substring(0, result.selection.end), endsWith(end));
+      final rowsAfter = nestedLinesOf(doc);
+      doc.compose(inverted, ChangeSource.local);
+      expect(doc.toDelta(), before);
+      return rowsAfter;
+    }
+
+    test('an item joins the sub-items above the folded ones', () {
+      expect(shifted(below, 'Map', increase: true), inside);
+    });
+
+    test('an item leaves the sub-items and the folded ones stay', () {
+      expect(shifted(inside, 'Map', increase: false), below);
+    });
+
+    test('folded sub-items go along with their item', () {
+      const outer = [
+        ('Trip', 'unchecked', 0),
+        ('Bags', 'unchecked', 0),
+        ('Tag', 'checked', 1),
+      ];
+      const inner = [
+        ('Trip', 'unchecked', 0),
+        ('Bags', 'unchecked', 1),
+        ('Tag', 'checked', 2),
+      ];
+      expect(shifted(outer, 'Bags', increase: true), inner);
+      expect(shifted(inner, 'Bags', increase: false), outer);
+    });
+
+    test('folded items go along with an open one an item takes in', () {
+      expect(
+        shifted(
+          [
+            ('Trip', 'unchecked', 0),
+            ('Map', 'unchecked', 1),
+            ('Tent', 'unchecked', 1),
+            ('Bags', 'checked', 1),
+          ],
+          'Map',
+          increase: false,
+        ),
+        [
+          ('Trip', 'unchecked', 0),
+          ('Map', 'unchecked', 0),
+          ('Tent', 'unchecked', 1),
+          ('Bags', 'checked', 1),
+        ],
+      );
+    });
+
+    test('several items at once keep their folded sub-items', () {
+      const rows = [
+        ('Trip', 'unchecked', 0),
+        ('Bags', 'checked', 1),
+        ('Home', 'unchecked', 0),
+        ('Key', 'checked', 1),
+        ('Work', 'unchecked', 0),
+        ('Mail', 'checked', 1),
+      ];
+      expect(shifted(rows, 'Home', last: 'Work', increase: true), [
+        ('Trip', 'unchecked', 0),
+        ('Home', 'unchecked', 1),
+        ('Key', 'checked', 2),
+        ('Work', 'unchecked', 1),
+        ('Mail', 'checked', 2),
+        ('Bags', 'checked', 1),
+      ]);
+      expect(shifted(rows, 'Trip', last: 'Work', increase: false), isNull);
+    });
+
+    test('an item stays when its folded sub-items would get too deep', () {
+      const rows = [
+        ('a', 'unchecked', 0),
+        ('b', 'unchecked', 1),
+        ('c', 'unchecked', 2),
+        ('d', 'unchecked', 2),
+        ('e', 'checked', 3),
+      ];
+      expect(shifted(rows, 'd', increase: true), isNull);
     });
   });
 

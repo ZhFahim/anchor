@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n/translate";
+import { findCheckedRuns } from "../../quill-checklist";
 
 export interface CheckedFold {
   /** 1-based, among the editor's blocks. */
@@ -8,30 +9,37 @@ export interface CheckedFold {
   last: number;
 }
 
-/** [blocks]: each list's item states (`data-list`), and null for any other block. */
+export interface ListItem {
+  list: string | null;
+  indent: number;
+}
+
+const isChecklistItem = ({ list }: ListItem) =>
+  list === "checked" || list === "unchecked";
+
+/** [blocks]: each list's items, and null for any other block. */
 export function findCheckedFolds(
-  blocks: (readonly (string | null)[] | null)[],
+  blocks: (readonly ListItem[] | null)[],
 ): CheckedFold[] {
   const folds: CheckedFold[] = [];
-  const isChecklist = (state: string | null) =>
-    state === "checked" || state === "unchecked";
   blocks.forEach((items, blockIndex) => {
     if (!items) return;
     for (let start = 0; start < items.length; ) {
-      if (!isChecklist(items[start])) {
+      if (!isChecklistItem(items[start])) {
         start++;
         continue;
       }
       let end = start;
-      while (end + 1 < items.length && isChecklist(items[end + 1])) end++;
-      let firstChecked = end + 1;
-      while (firstChecked > start && items[firstChecked - 1] === "checked")
-        firstChecked--;
-      if (firstChecked <= end)
+      while (end + 1 < items.length && isChecklistItem(items[end + 1])) end++;
+      const checklist = items.slice(start, end + 1).map((item) => ({
+        indent: item.indent,
+        isChecked: item.list === "checked",
+      }));
+      for (const [first, last] of findCheckedRuns(checklist))
         folds.push({
           block: blockIndex + 1,
-          first: firstChecked + 1,
-          last: end + 1,
+          first: start + first + 1,
+          last: start + last + 1,
         });
       start = end + 1;
     }

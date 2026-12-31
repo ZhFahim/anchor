@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
 import '../../domain/note_blocks.dart';
+import 'checklist_fold.dart';
 import 'checklist_lines.dart';
 import 'document_lines.dart';
 import 'line_kind.dart';
@@ -196,7 +197,8 @@ extension EditorFormat on QuillController {
       change = Delta()..delete(1);
       caret = 0;
     } else if (kind.isList && line.indent > 0) {
-      change = buildListIndentDelta(lines, offset, offset, increase: false)!;
+      _outdentLineAt(offset);
+      return true;
     } else if (kind == LineKind.code &&
         index > 0 &&
         lineKindOf(lines[index - 1].newlineAttributes) == LineKind.code) {
@@ -288,6 +290,14 @@ extension EditorFormat on QuillController {
     compose(change, selection, ChangeSource.local);
   }
 
+  void _outdentLineAt(int offset) {
+    updateSelection(
+      TextSelection.collapsed(offset: offset),
+      ChangeSource.local,
+    );
+    indentSelection(false);
+  }
+
   int get indentLevel => _style.attributes.indentLevel;
 
   /// Opens the item Enter has just made in a checked one, with [caret] after
@@ -332,6 +342,28 @@ extension EditorFormat on QuillController {
     return true;
   }
 
+  /// Enter in an item whose sub-items are folded: opens an item after them, or
+  /// moves an empty one up a level with them. False elsewhere.
+  bool enterAboveFolded(int offset) {
+    final next = document.queryChild(offset + 1).node;
+    if (next is! Line || !isFoldedLine(next)) return false;
+    final lines = parseDocumentLines(document);
+    final item = lines[lineIndexAt(lines, offset)];
+    final opened = buildItemBelowSubItemsDelta(lines, offset);
+    if (opened == null || item.isChecked) return false;
+    if (item.length == 1) {
+      if (item.indent == 0) return false;
+      _outdentLineAt(offset);
+      return true;
+    }
+    compose(opened.change, selection, ChangeSource.local);
+    updateSelection(
+      TextSelection.collapsed(offset: opened.caret),
+      ChangeSource.local,
+    );
+    return true;
+  }
+
   bool _isCheckedAt(int offset) {
     final line = document.queryChild(offset).node;
     return line is Line &&
@@ -340,17 +372,23 @@ extension EditorFormat on QuillController {
   }
 
   /// Puts the caret on a new empty line of [kind] at the end of the note. A
-  /// new checklist item goes above the checked items that end it.
+  /// new checklist item goes above the checked items that end it, and on the
+  /// level of their parent after checked sub-items.
   void appendLine(LineKind kind) {
     final lines = parseDocumentLines(document);
     var at = lines.length;
-    if (kind == LineKind.checklist) {
-      while (at > 0 && lines[at - 1].isChecked) {
-        at--;
+    int? parentLevel;
+    final checkedRun = findCheckedFolds(lines).lastOrNull;
+    if (kind == LineKind.checklist && checkedRun?.$2 == lines.length - 1) {
+      final first = checkedRun!.$1;
+      if (lines[first].indent == 0) {
+        at = first;
+      } else {
+        parentLevel = lines[first].indent - 1;
       }
     }
     final ParsedLine line;
-    if (at == lines.length && lines.last.length == 1) {
+    if (at == lines.length && parentLevel == null && lines.last.length == 1) {
       line = lines.last;
     } else {
       // Composed as is: Quill's insert rules would copy the line's style.
@@ -370,7 +408,10 @@ extension EditorFormat on QuillController {
       line = parseDocumentLines(document)[at];
     }
     final caret = TextSelection.collapsed(offset: line.startOffset);
-    final change = lineAttributesChange(kind, line.newlineAttributes);
+    final change = {
+      ...lineAttributesChange(kind, line.newlineAttributes),
+      if (parentLevel != null) ...indentAttributes(parentLevel),
+    };
     if (change.isNotEmpty) {
       compose(
         Delta()

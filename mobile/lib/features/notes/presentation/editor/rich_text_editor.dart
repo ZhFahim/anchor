@@ -155,7 +155,6 @@ class RichTextEditorState extends State<RichTextEditor>
   int? _typedSlashOffset;
   late TextSelection _selection;
   bool _isEditing = false;
-  bool _consumeEditorTapUp = false;
   late bool _isBlank;
   SlashHint? _slashHint;
 
@@ -200,9 +199,9 @@ class RichTextEditorState extends State<RichTextEditor>
       overlay: () => _overlayBox,
       scrollController: () => widget.scrollController,
       vsync: this,
-      onDrop: _composeWithoutFocus,
+      onDrop: _composeMove,
       visibleArea: _visibleArea,
-      isFolded: (offset) => _lists.isFolded(offset),
+      isFolded: () => _lists.folded.isNotEmpty,
       listEndGap: () => context.noteTypography.listEndGap,
     )..dragged.addListener(_dragChanged);
     _caretHandle = CaretHandleController(
@@ -287,13 +286,26 @@ class RichTextEditorState extends State<RichTextEditor>
   void _checkSelection() {
     if (_isMovingItem) return;
     final selection = _controller.selection;
-    if (selection == _selection) return;
-    _caretHandle.selectionChanged(_selection, selection);
+    final previous = _selection;
+    if (selection == previous) return;
+    _caretHandle.selectionChanged(previous, selection);
     _selection = selection;
     _selectionHandles.update(hasFocus: hasFocus);
-    if (hasFocus && _overlapsFoldedLines(selection)) _unfoldSoon();
+    if (hasFocus &&
+        !_isCharacterBefore(previous, selection) &&
+        _overlapsFoldedLines(selection)) {
+      // Undo moves the caret before its change arrives here.
+      _refreshLists();
+      if (_overlapsFoldedLines(selection)) _unfoldSoon();
+    }
     widget.onSelectionChanged?.call(selection);
   }
+
+  /// For Backspace, an iPhone's keyboard first selects what it takes out.
+  bool _isCharacterBefore(TextSelection caret, TextSelection selection) =>
+      caret.isCollapsed &&
+      selection.start == caret.start - 1 &&
+      selection.end == caret.start;
 
   bool _overlapsFoldedLines(TextSelection selection) {
     if (!selection.isValid || _lists.folded.isEmpty) return false;
@@ -332,7 +344,6 @@ class RichTextEditorState extends State<RichTextEditor>
   }
 
   void _toggleFold() {
-    _consumeNextEditorTap();
     _hideTextMenu();
     _setFolded(!_isFolded);
   }
@@ -362,19 +373,27 @@ class RichTextEditorState extends State<RichTextEditor>
     () => _controller.compose(move, _controller.selection, ChangeSource.local),
   );
 
-  void _composeMove(Delta move, TextSelection selection) =>
-      _editWithoutFocus(() {
-        final toggledStyle = _controller.toggledStyle;
-        final caretBefore = _controller.selection.baseOffset;
-        _isMovingItem = true;
-        _controller.compose(move, _controller.selection, ChangeSource.local);
-        _isMovingItem = false;
-        _refreshLists();
-        _controller
-          ..updateSelection(_outsideFold(selection), ChangeSource.local)
-          ..keepStepCarets(undone: caretBefore)
-          ..forceToggledStyle(toggledStyle);
-      });
+  void _composeMove(Delta move, TextSelection? selection) {
+    if (move.isEmpty &&
+        !_overlapsFoldedLines(selection ?? _controller.selection)) {
+      return;
+    }
+    _editWithoutFocus(() {
+      final toggledStyle = _controller.toggledStyle;
+      final caretBefore = _controller.selection.baseOffset;
+      _isMovingItem = true;
+      _controller.compose(move, _controller.selection, ChangeSource.local);
+      _isMovingItem = false;
+      _refreshLists();
+      _controller
+        ..updateSelection(
+          _outsideFold(selection ?? _controller.selection),
+          ChangeSource.local,
+        )
+        ..keepStepCarets(undone: caretBefore)
+        ..forceToggledStyle(toggledStyle);
+    });
+  }
 
   TextSelection _outsideFold(TextSelection selection) => selection.isCollapsed
       ? TextSelection.collapsed(
@@ -552,6 +571,7 @@ class RichTextEditorState extends State<RichTextEditor>
       config: config,
       onReplaceText: (index, length, data) =>
           _typing.replaceText(index, length, data),
+      isFloatingCursorActive: () => _geometry.isFloatingCursorActive,
     );
   }
 
@@ -885,7 +905,6 @@ class RichTextEditorState extends State<RichTextEditor>
         () => _justCheckedTimers.remove(line),
       );
     }
-    _consumeNextEditorTap();
     _editWithoutFocus(
       () => _controller.formatText(
         line.documentOffset,
@@ -895,23 +914,10 @@ class RichTextEditorState extends State<RichTextEditor>
     );
   }
 
-  /// Quill's own tap recognizer gets a tap on a control in the text too;
-  /// _onEditorTapUp drops it.
-  void _consumeNextEditorTap() {
-    _consumeEditorTapUp = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _consumeEditorTapUp = false;
-    });
-  }
-
   bool _onEditorTapUp(
     TapUpDetails details,
     TextPosition Function(Offset offset) getPosition,
   ) {
-    if (_consumeEditorTapUp) {
-      _consumeEditorTapUp = false;
-      return true;
-    }
     final position = getPosition(details.globalPosition);
     // True ends the tap here: Quill won't move the caret or raise the keyboard.
     if (_showLinkAt(position.offset)) {

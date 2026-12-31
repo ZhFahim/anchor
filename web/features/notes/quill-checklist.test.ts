@@ -4,6 +4,7 @@ import type { QuillDelta, QuillOp } from "./quill";
 import {
   buildChecklistDropDelta,
   buildDeleteCheckedDelta,
+  buildIndentAroundFoldsDelta,
   buildUncheckAllDelta,
   checklistLineIndexFromOrdinal,
   countChecklistItems,
@@ -328,6 +329,76 @@ describe("nested checklists", () => {
     expect(getChecklistDragPlan(full, 0)).toBeNull();
   });
 
+  describe("with checked items folded", () => {
+    const folded = doc([
+      ["p", "unchecked"],
+      ["p1", "unchecked", 1],
+      ["p2", "checked", 1],
+      ["p3", "checked", 1],
+      ["q", "unchecked"],
+      ["x", "checked"],
+      ["x1", "checked", 1],
+    ]);
+
+    it("a drop keeps folded sub-items with their parent, at its end", () => {
+      expect(getChecklistDragPlan(folded, 4, true)?.gaps).toEqual([
+        { gap: 0, minIndent: 0, maxIndent: 0 },
+        { gap: 1, minIndent: 0, maxIndent: 1 },
+        { gap: 2, minIndent: 1, maxIndent: 2 },
+        { gap: 4, minIndent: 0, maxIndent: 0 },
+        { gap: 5, minIndent: 0, maxIndent: 0 },
+      ]);
+    });
+
+    it("a sub-item can't leave its parent right above folded ones", () => {
+      expect(getChecklistDragPlan(folded, 1, true)?.gaps).toEqual([
+        { gap: 0, minIndent: 0, maxIndent: 0 },
+        { gap: 1, minIndent: 1, maxIndent: 1 },
+        { gap: 2, minIndent: 1, maxIndent: 1 },
+        { gap: 4, minIndent: 0, maxIndent: 0 },
+        { gap: 5, minIndent: 0, maxIndent: 1 },
+      ]);
+    });
+
+    it("an item takes no others in below its own folded sub-items", () => {
+      const above = doc([
+        ["p", "unchecked"],
+        ["p1", "unchecked", 1],
+        ["q", "unchecked"],
+        ["q1", "checked", 1],
+      ]);
+      expect(getChecklistDragPlan(above, 2, true)?.gaps).toContainEqual({
+        gap: 1,
+        minIndent: 1,
+        maxIndent: 1,
+      });
+    });
+
+    it("an item drops between two rows and at the end of the list", () => {
+      const rows = doc([
+        ["a", "unchecked"],
+        ["p", "unchecked"],
+        ["p1", "checked", 1],
+        ["x", "checked"],
+      ]);
+      expect(getChecklistDragPlan(rows, 0, true)?.gaps).toContainEqual({
+        gap: 3,
+        minIndent: 0,
+        maxIndent: 0,
+      });
+      const last = doc([
+        ["a", "unchecked"],
+        ["p", "unchecked"],
+        ["p1", "checked", 1],
+      ]);
+      expect(getChecklistDragPlan(last, 0, true)?.gaps).toContainEqual({
+        gap: 3,
+        minIndent: 0,
+        maxIndent: 0,
+      });
+    });
+  });
+
   it("a parent drops with its whole subtree", () => {
     expectApplied(nested, buildChecklistDropDelta(nested, 0, 4), [
       ["b", "unchecked"],
@@ -441,6 +512,71 @@ describe("nested checklists", () => {
     ]);
   });
 
+  it("a checked parent with an open child stays above the finished ones", () => {
+    const toggled = doc([
+      ["p", "checked"],
+      ["c1", "unchecked", 1],
+      ["a", "unchecked"],
+      ["x", "checked"],
+      ["y", "checked"],
+      ["y1", "checked", 1],
+    ]);
+    expectApplied(toggled, createChecklistSortDelta("p".length, toggled), [
+      ["a", "unchecked"],
+      ["p", "checked"],
+      ["c1", "unchecked", 1],
+      ["x", "checked"],
+      ["y", "checked"],
+      ["y1", "checked", 1],
+    ]);
+  });
+
+  it("checking the last open child puts its parent with the finished ones", () => {
+    const toggled = doc([
+      ["p", "checked"],
+      ["c1", "checked", 1],
+      ["q", "checked"],
+      ["d1", "unchecked", 1],
+      ["x", "checked"],
+    ]);
+    expectApplied(toggled, createChecklistSortDelta("p\nc1".length, toggled), [
+      ["q", "checked"],
+      ["d1", "unchecked", 1],
+      ["p", "checked"],
+      ["c1", "checked", 1],
+      ["x", "checked"],
+    ]);
+  });
+
+  it("unchecking a child brings its checked parent above the finished ones", () => {
+    const toggled = doc([
+      ["a", "unchecked"],
+      ["x", "checked"],
+      ["p", "checked"],
+      ["c1", "checked", 1],
+      ["c2", "unchecked", 1],
+    ]);
+    const position = "a\nx\np\nc1\nc2".length;
+    expectApplied(toggled, createChecklistSortDelta(position, toggled), [
+      ["a", "unchecked"],
+      ["p", "checked"],
+      ["c2", "unchecked", 1],
+      ["c1", "checked", 1],
+      ["x", "checked"],
+    ]);
+  });
+
+  it("an item above a shallower one keeps its place and its parent", () => {
+    const indented = doc([
+      ["Food", "bullet"],
+      ["Milk", "unchecked", 1],
+      ["Eggs", "checked", 1],
+      ["Shop", "unchecked"],
+    ]);
+    const eggs = "Food\nMilk\nEggs".length;
+    expect(createChecklistSortDelta(eggs, indented)).toBeNull();
+  });
+
   it("returns null when the nested group is already ordered", () => {
     const sorted = doc([
       ["p", "unchecked"],
@@ -450,6 +586,116 @@ describe("nested checklists", () => {
     ]);
     expect(createChecklistSortDelta("p\nc1\nc2".length, sorted)).toBeNull();
     expect(createChecklistSortDelta("p\nc1\nc2\nq".length, sorted)).toBeNull();
+  });
+});
+
+describe("indenting with checked items folded", () => {
+  type Lines = [string, string | null, number?][];
+
+  function indent(
+    lines: Lines,
+    direction: 1 | -1,
+    first: string,
+    last = first,
+  ) {
+    const text = lines.map(([line]) => `${line}\n`).join("");
+    const start = text.indexOf(first);
+    return buildIndentAroundFoldsDelta(
+      doc(lines),
+      start,
+      last === first ? 0 : text.indexOf(last) + last.length - start,
+      direction,
+    );
+  }
+
+  const below: Lines = [
+    ["Trip", "unchecked"],
+    ["Bags", "checked", 1],
+    ["Coat", "checked", 1],
+    ["Map", "unchecked"],
+    ["Home", "unchecked"],
+  ];
+  const inside: Lines = [
+    ["Trip", "unchecked"],
+    ["Map", "unchecked", 1],
+    ["Bags", "checked", 1],
+    ["Coat", "checked", 1],
+    ["Home", "unchecked"],
+  ];
+
+  it("an item joins the sub-items above the folded ones", () => {
+    expectApplied(doc(below), indent(below, 1, "Map"), inside);
+  });
+
+  it("an item leaves the sub-items and the folded ones stay", () => {
+    expectApplied(doc(inside), indent(inside, -1, "Map"), below);
+  });
+
+  it("the caret stays in its item", () => {
+    const change = new Delta(indent(below, 1, "Map")?.ops as never);
+    const caret = "Trip\nBags\nCoat\nMa".length;
+    expect(change.transformPosition(caret)).toBe("Trip\nMa".length);
+  });
+
+  it("folded sub-items go along with their item", () => {
+    const outer: Lines = [
+      ["Trip", "unchecked"],
+      ["Bags", "unchecked"],
+      ["Tag", "checked", 1],
+    ];
+    const inner: Lines = [
+      ["Trip", "unchecked"],
+      ["Bags", "unchecked", 1],
+      ["Tag", "checked", 2],
+    ];
+    expectApplied(doc(outer), indent(outer, 1, "Bags"), inner);
+    expectApplied(doc(inner), indent(inner, -1, "Bags"), outer);
+  });
+
+  it("folded items go along with an open one an item takes in", () => {
+    const lines: Lines = [
+      ["Trip", "unchecked"],
+      ["Map", "unchecked", 1],
+      ["Tent", "unchecked", 1],
+      ["Bags", "checked", 1],
+    ];
+    expectApplied(doc(lines), indent(lines, -1, "Map"), [
+      ["Trip", "unchecked"],
+      ["Map", "unchecked"],
+      ["Tent", "unchecked", 1],
+      ["Bags", "checked", 1],
+    ]);
+  });
+
+  it("several items at once keep their folded sub-items", () => {
+    const lines: Lines = [
+      ["Trip", "unchecked"],
+      ["Bags", "checked", 1],
+      ["Home", "unchecked"],
+      ["Key", "checked", 1],
+      ["Work", "unchecked"],
+      ["Mail", "checked", 1],
+    ];
+    expectApplied(doc(lines), indent(lines, 1, "Home", "Work"), [
+      ["Trip", "unchecked"],
+      ["Home", "unchecked", 1],
+      ["Key", "checked", 2],
+      ["Work", "unchecked", 1],
+      ["Mail", "checked", 2],
+      ["Bags", "checked", 1],
+    ]);
+    expect(indent(lines, -1, "Trip", "Work")).toBeNull();
+  });
+
+  it("an item stays when its folded sub-items would get too deep", () => {
+    const lines: Lines = [
+      ["a", "unchecked"],
+      ["b", "unchecked", 1],
+      ["c", "unchecked", 2],
+      ["d", "unchecked", 2],
+      ["e", "checked", 3],
+    ];
+    expect(indent(lines, 1, "d")).toBeNull();
   });
 });
 

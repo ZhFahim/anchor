@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { isMac } from "@/lib/platform";
 import type { QuillInstance, QuillOp } from "../../quill";
-import { LIST_FORMATS, setUndoCaret } from "../../quill";
+import { setUndoCaret } from "../../quill";
+import { LIST_FORMATS } from "../../quill-lines";
 
 const CHECKLIST_ITEM = 'li[data-list="checked"], li[data-list="unchecked"]';
 

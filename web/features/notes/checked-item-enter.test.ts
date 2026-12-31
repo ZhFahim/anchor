@@ -1,6 +1,7 @@
 import Delta from "quill-delta";
 import { describe, expect, it } from "vitest";
 import {
+  buildItemBelowSubItemsDelta,
   buildLineBelowCheckedDelta,
   buildOpenItemDelta,
 } from "./checked-item-enter";
@@ -248,5 +249,44 @@ describe("Enter on an empty item above checked ones", () => {
     ["the line is in another list", ["- |", "[x]Eggs"]],
   ])("steps out where it is when %s", (_, note) => {
     expect(stepOut(note)).toBeNull();
+  });
+});
+
+describe("Enter on an item with its sub-items folded", () => {
+  function enterAbove(note: string[]) {
+    const { contents, range } = parse(note);
+    const opened = buildItemBelowSubItemsDelta(contents, range.index);
+    if (!opened) return null;
+    const after = new Delta(contents.ops as never).compose(
+      new Delta(opened.delta.ops as never),
+    );
+    return show({ ops: after.ops as QuillOp[] }, opened.caret);
+  }
+
+  it.each([
+    [
+      "before another item",
+      ["[ ]Trip|", "  [x]Bags", "    [x]Tag", "[ ]Shop"],
+      ["[ ]Trip", "  [x]Bags", "    [x]Tag", "[ ]|", "[ ]Shop"],
+    ],
+    [
+      "at the end of the note",
+      ["[ ]Trip", "  [ ]Bags|", "    [x]Tag"],
+      ["[ ]Trip", "  [ ]Bags", "    [x]Tag", "  [ ]|"],
+    ],
+    [
+      "in a bullet list",
+      ["- Trip|", "  [x]Bags", "After"],
+      ["- Trip", "  [x]Bags", "- |", "After"],
+    ],
+  ])("opens the next one below them, %s", (_, note, expected) => {
+    expect(enterAbove(note)).toEqual(expected);
+  });
+
+  it.each([
+    ["the caret is between its words", ["[ ]Tr|ip", "  [x]Bags"]],
+    ["it has no sub-items", ["[ ]Trip|", "[x]Bags"]],
+  ])("leaves it to the editor when %s", (_, note) => {
+    expect(enterAbove(note)).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens/anchor_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
+import '../../domain/checklist_blocks.dart';
 import '../../domain/note_blocks.dart';
 import 'document_lines.dart';
 
@@ -38,7 +39,8 @@ class ListLine {
 
   final bool endsList;
 
-  /// Set on the first of a checklist's trailing checked items, to their count.
+  /// Set on the first of the checked items that fold away together, to their
+  /// count.
   final int checkedBelow;
 
   /// 0 for lines without a number.
@@ -80,30 +82,37 @@ class ListLines {
       while (end + 1 < all.length && _typeOf(all[end + 1]) == type) {
         end++;
       }
-      var head = end + 1;
-      if (canFold && type == BlockType.check) {
-        while (head > i && _isChecked(all[head - 1])) {
-          head--;
-        }
-      }
+      final checkedRuns = {
+        if (canFold && type == BlockType.check)
+          for (final (first, last) in findCheckedRuns([
+            for (final line in all.getRange(i, end + 1))
+              (
+                level: line.style.attributes.indentLevel,
+                isChecked: _isChecked(line),
+              ),
+          ]))
+            i + first: i + last,
+      };
+      var runEnd = -1;
       for (var k = i; k <= end; k++) {
+        final last = checkedRuns[k];
+        if (last != null) runEnd = last;
         lines[all[k]] = ListLine(
           endsList: k == end,
-          checkedBelow: k == head ? end - head + 1 : 0,
+          checkedBelow: last == null ? 0 : last - k + 1,
           number: numbers[k],
         );
         if (type == BlockType.check) {
-          _tag(all[k], isFolded: isFolded && k >= head);
+          _tag(all[k], isFolded: isFolded && k <= runEnd);
         }
-      }
-      if (isFolded && head <= end) {
-        final last = all[end];
-        folded.add(
-          TextRange(
-            start: all[head].documentOffset,
-            end: last.documentOffset + last.length - 1,
-          ),
-        );
+        if (isFolded && last != null) {
+          folded.add(
+            TextRange(
+              start: all[k].documentOffset,
+              end: all[last].documentOffset + all[last].length - 1,
+            ),
+          );
+        }
       }
       i = end + 1;
     }
@@ -162,12 +171,14 @@ class CheckedFoldRow extends StatelessWidget {
     super.key,
     required this.count,
     required this.isFolded,
+    this.left = 0,
     required this.color,
     required this.onTap,
   });
 
   final int count;
   final bool isFolded;
+  final double left;
   final Color color;
   final VoidCallback onTap;
 
@@ -200,6 +211,7 @@ class CheckedFoldRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                SizedBox(width: left),
                 SizedBox(
                   width: AnchorTokens.space32,
                   child: Align(

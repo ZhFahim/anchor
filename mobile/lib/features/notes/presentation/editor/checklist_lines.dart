@@ -1,9 +1,33 @@
+import 'dart:math' as math;
+
 import 'package:dart_quill_delta/dart_quill_delta.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_quill/flutter_quill.dart';
 
+import '../../domain/checklist_blocks.dart';
 import '../../domain/note_blocks.dart';
 import 'document_lines.dart';
+
+List<ChecklistItem> _itemsOf(Iterable<ParsedLine> lines) => [
+  for (final line in lines) (level: line.indent, isChecked: line.isChecked),
+];
+
+/// The checked items that fold away in every checklist of the note, as the
+/// first and last line of each fold.
+List<(int, int)> findCheckedFolds(List<ParsedLine> lines) {
+  final folds = <(int, int)>[];
+  for (var start = 0; start < lines.length; start++) {
+    if (!lines[start].isChecklist) continue;
+    final (_, end) = checklistGroupAround(lines, start);
+    final items = _itemsOf(lines.getRange(start, end + 1));
+    for (final (first, last) in findCheckedRuns(items)) {
+      folds.add((start + first, start + last));
+    }
+    start = end;
+  }
+  return folds;
+}
 
 /// First and last line of the checklist run holding line [index].
 (int, int) checklistGroupAround(List<ParsedLine> lines, int index) {
@@ -51,14 +75,16 @@ class ChecklistGap {
 }
 
 /// Gaps where block [blockStart..blockEnd] can drop, including its own
-/// boundaries, with the indent range its head line may take at each.
+/// boundaries, with the indent range its head line may take at each. Next to
+/// one of [folds], its items keep their parent and stay last.
 List<ChecklistGap> checklistDropGaps(
   List<ParsedLine> lines,
   int groupStart,
   int groupEnd,
   int blockStart,
-  int blockEnd,
-) {
+  int blockEnd, {
+  List<(int, int)> folds = const [],
+}) {
   final head = lines[blockStart].indent;
   var maxRelativeIndent = 0;
   for (var i = blockStart; i <= blockEnd; i++) {
@@ -66,7 +92,13 @@ List<ChecklistGap> checklistDropGaps(
       maxRelativeIndent = lines[i].indent - head;
     }
   }
-  final lastRelativeIndent = lines[blockEnd].indent - head;
+  (int, int)? foldAt(int index) =>
+      folds.where((fold) => index >= fold.$1 && index <= fold.$2).firstOrNull;
+  final lastFold = foldAt(blockEnd);
+  // How much deeper than the head the line below the block may be.
+  final maxBelow = lastFold == null
+      ? lines[blockEnd].indent - head + 1
+      : lines[lastFold.$1].indent - head - 1;
 
   final gaps = <ChecklistGap>[];
   for (var g = groupStart; g <= groupEnd + 1; g++) {
@@ -80,8 +112,16 @@ List<ChecklistGap> checklistDropGaps(
     var maxIndent = maxListIndent - maxRelativeIndent;
     final aboveCap = above == null ? 0 : above + 1;
     if (aboveCap < maxIndent) maxIndent = aboveCap;
-    var minIndent = below == null ? 0 : below - 1 - lastRelativeIndent;
-    if (minIndent < 0) minIndent = 0;
+    var minIndent = below == null ? 0 : math.max(0, below - maxBelow);
+    final foldAbove = foldAt(aboveIndex);
+    final foldBelow = foldAt(belowIndex);
+    if (foldAbove != null && foldAbove == foldBelow) continue;
+    if (foldAbove != null) {
+      maxIndent = math.min(maxIndent, lines[foldAbove.$1].indent - 1);
+    }
+    if (foldBelow != null) {
+      minIndent = math.max(minIndent, lines[foldBelow.$1].indent);
+    }
     if (minIndent > maxIndent) continue;
     gaps.add(ChecklistGap(g, minIndent, maxIndent));
   }
@@ -149,6 +189,12 @@ Map<String, dynamic>? _withIndent(
   return next.isEmpty ? null : next;
 }
 
+ParsedLine _reindented(ParsedLine line, int indent) => ParsedLine(
+  startOffset: line.startOffset,
+  length: line.length,
+  newlineAttributes: _withIndent(line.newlineAttributes, indent),
+);
+
 /// Moves lines [fromStart..fromEnd] to before line [gap], which must lie
 /// outside the span, shifting their indent by [indentDelta].
 Delta buildBlockMoveDelta(
@@ -179,14 +225,7 @@ Delta buildBlockMoveDelta(
   );
   final patched = [...lines];
   for (var i = fromStart; i <= fromEnd; i++) {
-    patched[i] = ParsedLine(
-      startOffset: lines[i].startOffset,
-      length: lines[i].length,
-      newlineAttributes: _withIndent(
-        lines[i].newlineAttributes,
-        lines[i].indent + indentDelta,
-      ),
-    );
+    patched[i] = _reindented(lines[i], lines[i].indent + indentDelta);
   }
   final move = _buildSpanMoveDelta(
     document.toDelta().compose(reindent),
@@ -268,8 +307,9 @@ Delta _buildSpanMoveDelta(
   return move;
 }
 
-/// Unchecked blocks before checked at each level, in document order, with
-/// the toggled block last in its section. Null when already in order.
+/// At each level the open blocks, then the checked ones with an open line
+/// inside, then the ones with every line checked, each in document order with
+/// the toggled block last. Null when already in order.
 List<int>? checklistSortOrder(
   List<ParsedLine> lines,
   int groupStart,
@@ -277,45 +317,65 @@ List<int>? checklistSortOrder(
   int toggledIndex,
 ) {
   final order = <int>[];
-  _orderSiblingBlocks(lines, groupStart, groupEnd, toggledIndex, order);
-  for (var k = 0; k < order.length; k++) {
-    if (order[k] != groupStart + k) return order;
-  }
-  return null;
+  _orderSiblingBlocks(
+    _itemsOf(lines),
+    groupStart,
+    groupEnd,
+    toggledIndex,
+    order,
+  );
+  return _isInOrder(order, groupStart) ? null : order;
 }
 
+bool _isInOrder(List<int> order, int groupStart) =>
+    order.indexed.every((entry) => entry.$2 == groupStart + entry.$1);
+
 void _orderSiblingBlocks(
-  List<ParsedLine> lines,
+  List<ChecklistItem> items,
   int start,
   int end,
   int toggledIndex,
   List<int> out,
 ) {
-  final unchecked = <(int, int)>[];
-  final checked = <(int, int)>[];
-  (int, int)? toggled;
-
-  var i = start;
-  while (i <= end) {
-    final blockEnd = checklistBlockEnd(lines, i, end);
-    final block = (i, blockEnd);
-    if (i == toggledIndex) {
-      toggled = block;
-    } else {
-      (lines[i].isChecked ? checked : unchecked).add(block);
-    }
-    i = blockEnd + 1;
-  }
-  if (toggled != null) {
-    (lines[toggled.$1].isChecked ? checked : unchecked).add(toggled);
+  if (start > end) return;
+  final open = <ChecklistBlock>[];
+  final checked = <ChecklistBlock>[];
+  final allChecked = <ChecklistBlock>[];
+  void add(ChecklistBlock block) {
+    final section = !items[block.$1].isChecked
+        ? open
+        : isAllChecked(items, block)
+        ? allChecked
+        : checked;
+    section.add(block);
   }
 
-  for (final (blockStart, blockEnd) in [...unchecked, ...checked]) {
-    out.add(blockStart);
-    if (blockEnd > blockStart) {
-      _orderSiblingBlocks(lines, blockStart + 1, blockEnd, toggledIndex, out);
-    }
+  final blocks = siblingBlocks(items, start, end);
+  blocks.where((block) => block.$1 != toggledIndex).forEach(add);
+  blocks.where((block) => block.$1 == toggledIndex).forEach(add);
+
+  for (final (first, last) in [...open, ...checked, ...allChecked]) {
+    out.add(first);
+    _orderSiblingBlocks(items, first + 1, last, toggledIndex, out);
   }
+  _orderSiblingBlocks(items, blocks.last.$2 + 1, end, toggledIndex, out);
+}
+
+/// Where [offset] is once the lines from [groupStart] on are in [order].
+int offsetInOrder(
+  List<ParsedLine> lines,
+  int groupStart,
+  List<int> order,
+  int offset,
+) {
+  final index = lineIndexAt(lines, offset);
+  final position = order.indexOf(index);
+  if (position == -1) return offset;
+  var start = lines[groupStart].startOffset;
+  for (final moved in order.take(position)) {
+    start += lines[moved].length;
+  }
+  return start + offset - lines[index].startOffset;
 }
 
 /// [order] holds indices into [lines] and must differ from the current order.
@@ -324,9 +384,15 @@ Delta buildGroupReorderDelta(
   List<ParsedLine> lines,
   int groupStart,
   List<int> order,
+) => _buildReorderDelta(document.toDelta(), lines, groupStart, order);
+
+Delta _buildReorderDelta(
+  Delta docDelta,
+  List<ParsedLine> lines,
+  int groupStart,
+  List<int> order,
 ) {
-  var docDelta = document.toDelta();
-  final docLength = document.length;
+  final docLength = lines.last.startOffset + lines.last.length;
   final model = [...lines];
   // current[k] = original index of the line now at position groupStart + k.
   final current = [for (var i = 0; i < order.length; i++) groupStart + i];
@@ -363,6 +429,97 @@ Delta buildGroupReorderDelta(
   }
 
   return total!;
+}
+
+/// [buildListIndentDelta] while checked items are folded: these go with the
+/// item above them and stay at the end of their level. Null when nothing
+/// changes or a folded item would get too deep.
+({Delta change, TextSelection selection})? buildIndentAroundFoldsDelta(
+  Document document,
+  List<ParsedLine> lines,
+  TextSelection selection, {
+  required bool increase,
+}) {
+  final folds = findCheckedFolds(lines);
+  bool isFolded(int index) =>
+      folds.any((fold) => index >= fold.$1 && index <= fold.$2);
+  final indents = shiftedIndents(
+    lines,
+    selection.start,
+    selection.end,
+    increase: increase,
+    isLeftOut: isFolded,
+  );
+  int lineAbove(int index, int indent) {
+    var above = index - 1;
+    while (above >= 0 && lines[above].indent > indent) {
+      above--;
+    }
+    return above;
+  }
+
+  final foldsAt = <int, List<(int, int)>>{};
+  for (final (first, last) in folds) {
+    final level = lines[first].indent;
+    var above = lineAbove(first, level);
+    final hasLeftLevel =
+        level > 0 &&
+        above >= 0 &&
+        lines[above].indent == level &&
+        indents[above] != level;
+    if (hasLeftLevel) above = lineAbove(above, level - 1);
+    final shift = above >= 0 && lines[above].indent < level
+        ? indents[above] - lines[above].indent
+        : 0;
+    bool isAboveFold(int index) =>
+        isFolded(index) ||
+        indents[index] >= level + shift &&
+            (index < first || lines[index].isChecklist);
+    var gap = above + 1;
+    while (gap < lines.length && isAboveFold(gap)) {
+      gap++;
+    }
+    for (var i = first; i <= last; i++) {
+      indents[i] += shift;
+    }
+    (foldsAt[gap] ??= []).add((first, last));
+  }
+  if (indents.any((indent) => indent > maxListIndent)) return null;
+  final reindent = buildReindentDelta(lines, indents);
+  if (reindent == null) return null;
+
+  final order = <int>[];
+  for (var index = 0; index <= lines.length; index++) {
+    final foldsHere = [...?foldsAt[index]]
+      ..sort((a, b) {
+        final byLevel = indents[b.$1] - indents[a.$1];
+        return byLevel == 0 ? a.$1 - b.$1 : byLevel;
+      });
+    for (final (first, last) in foldsHere) {
+      for (var i = first; i <= last; i++) {
+        order.add(i);
+      }
+    }
+    if (index < lines.length && !isFolded(index)) order.add(index);
+  }
+  if (_isInOrder(order, 0)) return (change: reindent, selection: selection);
+
+  final reindented = [
+    for (final (i, line) in lines.indexed) _reindented(line, indents[i]),
+  ];
+  final move = _buildReorderDelta(
+    document.toDelta().compose(reindent),
+    reindented,
+    0,
+    order,
+  );
+  return (
+    change: reindent.compose(move),
+    selection: selection.copyWith(
+      baseOffset: offsetInOrder(lines, 0, order, selection.baseOffset),
+      extentOffset: offsetInOrder(lines, 0, order, selection.extentOffset),
+    ),
+  );
 }
 
 /// Opens the checked item [index], which Enter has just split off its
@@ -436,6 +593,31 @@ Delta buildGroupReorderDelta(
       if (last.indent > 0) ...indentAttributes(level > 0 ? level - 1 : 0),
     });
   return (change: change, caret: lineBreak);
+}
+
+/// Null unless [offset] is the end of a list item with sub-items.
+({Delta change, int caret})? buildItemBelowSubItemsDelta(
+  List<ParsedLine> lines,
+  int offset,
+) {
+  final index = lineIndexAt(lines, offset);
+  final item = lines[index];
+  final lastIndex = checklistBlockEnd(lines, index, lines.length - 1);
+  if (item.listType == null ||
+      lastIndex == index ||
+      offset != item.startOffset + item.length - 1) {
+    return null;
+  }
+  final last = lines[lastIndex];
+  final lineBreak = last.startOffset + last.length - 1;
+  final change = Delta()
+    ..retain(lineBreak)
+    ..insert('\n', last.newlineAttributes)
+    ..retain(1, {
+      Attribute.list.key: item.listType,
+      ...indentAttributes(item.indent),
+    });
+  return (change: change, caret: lineBreak + 1);
 }
 
 /// The gap after the last open item next to item [index], or before the first

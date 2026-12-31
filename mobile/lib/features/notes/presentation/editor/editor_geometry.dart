@@ -1,5 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+// ignore: implementation_imports
+import 'package:flutter_quill/src/editor/widgets/text/text_block.dart'
+    show RenderEditableTextBlock;
+// ignore: implementation_imports
+import 'package:flutter_quill/src/editor/widgets/text/text_line.dart'
+    show RenderEditableTextLine;
 
 /// Where the text of the note is on the screen, in global coordinates.
 class EditorGeometry {
@@ -26,6 +32,15 @@ class EditorGeometry {
   RenderEditor? get editor {
     final editor = _editor();
     return editor != null && editor.attached ? editor : null;
+  }
+
+  bool get isFloatingCursorActive {
+    RenderObject? line = editor?.firstChild;
+    while (line is RenderEditableTextBlock) {
+      line = line.firstChild;
+    }
+    return line is RenderEditableTextLine &&
+        line.cursorCont.isFloatingCursorActive;
   }
 
   /// The caret at [position]; null until its line is laid out.

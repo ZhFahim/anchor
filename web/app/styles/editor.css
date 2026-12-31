@@ -237,7 +237,8 @@
 .anchor-quill .ql-editor li.ql-indent-3 {
   --lvl: 3;
 }
-.anchor-quill .ql-editor li[class*="ql-indent-"]::before {
+.anchor-quill .ql-editor li[class*="ql-indent-"]::before,
+.anchor-quill .ck-fold::before {
   content: "";
   position: absolute;
   top: 0;

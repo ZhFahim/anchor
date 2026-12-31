@@ -26,7 +26,6 @@ class ParsedLine {
 extension LineAttributes on Map<String, Attribute> {
   int get indentLevel => this[Attribute.indent.key]?.value as int? ?? 0;
 
-  /// A checklist item, checked or not.
   bool get isChecklist => isChecklistValue(this[Attribute.list.key]?.value);
 }
 
@@ -81,46 +80,62 @@ Map<String, dynamic> indentAttributes(int indent) => {
   Attribute.indent.key: indent == 0 ? null : indent,
 };
 
-/// Indenting stops at [maxListIndent] and one level deeper than the list
-/// line above. Null when nothing changes.
-Delta? buildListIndentDelta(
+/// The indents once the list lines from [start] to [end], except those
+/// [isLeftOut] names, are a level deeper or shallower. Indenting stops at
+/// [maxListIndent] and one level deeper than the list line above.
+List<int> shiftedIndents(
   List<ParsedLine> lines,
   int start,
   int end, {
   required bool increase,
+  bool Function(int index)? isLeftOut,
 }) {
   final rangeEnd = end > start ? end : start + 1;
-  final effective = <int>[];
-  final delta = Delta();
-  var cursor = 0;
+  final indents = <int>[];
 
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
     final newlineOffset = line.startOffset + line.length - 1;
     final inRange = line.startOffset < rangeEnd && start <= newlineOffset;
-    var newIndent = line.indent;
+    var indent = line.indent;
 
-    if (inRange && line.listType != null) {
+    if (inRange && line.listType != null && !(isLeftOut?.call(i) ?? false)) {
       if (increase) {
         final isAfterList = i > 0 && lines[i - 1].listType != null;
-        var cap = isAfterList ? effective[i - 1] + 1 : 0;
+        var cap = isAfterList ? indents[i - 1] + 1 : 0;
         if (cap > maxListIndent) cap = maxListIndent;
-        final proposed = newIndent + 1;
-        if (proposed <= cap) newIndent = proposed;
-      } else if (newIndent > 0) {
-        newIndent -= 1;
+        final proposed = indent + 1;
+        if (proposed <= cap) indent = proposed;
+      } else if (indent > 0) {
+        indent -= 1;
       }
     }
-    effective.add(newIndent);
-
-    if (newIndent != line.indent) {
-      if (newlineOffset > cursor) {
-        delta.retain(newlineOffset - cursor);
-      }
-      delta.retain(1, indentAttributes(newIndent));
-      cursor = newlineOffset + 1;
-    }
+    indents.add(indent);
   }
+  return indents;
+}
 
+/// Null when no line gets another indent.
+Delta? buildReindentDelta(List<ParsedLine> lines, List<int> indents) {
+  final delta = Delta();
+  var cursor = 0;
+  for (final (i, line) in lines.indexed) {
+    if (indents[i] == line.indent) continue;
+    final newlineOffset = line.startOffset + line.length - 1;
+    if (newlineOffset > cursor) delta.retain(newlineOffset - cursor);
+    delta.retain(1, indentAttributes(indents[i]));
+    cursor = newlineOffset + 1;
+  }
   return cursor > 0 ? delta : null;
 }
+
+/// Null when nothing changes.
+Delta? buildListIndentDelta(
+  List<ParsedLine> lines,
+  int start,
+  int end, {
+  required bool increase,
+}) => buildReindentDelta(
+  lines,
+  shiftedIndents(lines, start, end, increase: increase),
+);

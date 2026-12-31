@@ -719,6 +719,168 @@ void main() {
     ]);
   });
 
+  group('next to folded sub-items', () {
+    const trip = [
+      ('Trip', 'unchecked', 0),
+      ('Map', 'unchecked', 1),
+      ('Tent', 'unchecked', 1),
+      ('Coat', 'checked', 1),
+      ('Bag', 'checked', 1),
+      ('Home', 'unchecked', 0),
+      ('Key', 'checked', 1),
+      ('Bank', 'checked', 0),
+    ];
+
+    Future<RichTextEditorState> pumpTrip(WidgetTester tester) async {
+      final (state, _) = await pumpEditor(
+        tester,
+        content: nestedChecklist(trip),
+        sortChecklistItems: true,
+        isCheckedFolded: true,
+      );
+      return state;
+    }
+
+    Rect row(WidgetTester tester, int index) =>
+        tester.getRect(find.byType(CheckedFoldRow).at(index));
+
+    /// Drags the shown item [slot] so that the finger is at [y], [levels] to
+    /// the right of where it was. Gives where the drop line was.
+    Future<double> drag(
+      WidgetTester tester,
+      RichTextEditorState state,
+      int slot,
+      double y, {
+      int levels = 0,
+    }) async {
+      final from = tester.getCenter(checkboxSlot(slot));
+      final gesture = await startDrag(tester, checkboxSlot(slot));
+      await dragTo(
+        tester,
+        gesture,
+        Offset(from.dx + levels * AnchorTokens.sizeListIndent, y),
+      );
+      final top = tester.getTopLeft(find.byType(RichTextEditor)).dy;
+      final line = state.checklistDrag.indicatorY! + top;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 500));
+      return line;
+    }
+
+    testWidgets('an item lands right above their row', (tester) async {
+      final state = await pumpTrip(tester);
+      final tentRow = row(tester, 0);
+      final line = await drag(tester, state, 1, tentRow.top + 4);
+
+      expect(line, moreOrLessEquals(tentRow.top, epsilon: 0.5));
+      expect(nestedLines(state).take(5), const [
+        ('Trip', 'unchecked', 0),
+        ('Tent', 'unchecked', 1),
+        ('Map', 'unchecked', 1),
+        ('Coat', 'checked', 1),
+        ('Bag', 'checked', 1),
+      ]);
+    });
+
+    testWidgets('an item lands right below their row, on the level of their '
+        'parent', (tester) async {
+      final state = await pumpTrip(tester);
+      final tentRow = row(tester, 0);
+      final line = await drag(tester, state, 1, tentRow.bottom - 4);
+
+      expect(line, moreOrLessEquals(tentRow.bottom, epsilon: 0.5));
+      expect(nestedLines(state).take(6), const [
+        ('Trip', 'unchecked', 0),
+        ('Tent', 'unchecked', 1),
+        ('Coat', 'checked', 1),
+        ('Bag', 'checked', 1),
+        ('Map', 'unchecked', 0),
+        ('Home', 'unchecked', 0),
+      ]);
+    });
+
+    testWidgets('an item takes its own along', (tester) async {
+      final state = await pumpTrip(tester);
+      final top = tester.getTopLeft(checkboxSlot(0)).dy;
+      await drag(tester, state, 3, top);
+
+      expect(nestedLines(state), const [
+        ('Home', 'unchecked', 0),
+        ('Key', 'checked', 1),
+        ('Trip', 'unchecked', 0),
+        ('Map', 'unchecked', 1),
+        ('Tent', 'unchecked', 1),
+        ('Coat', 'checked', 1),
+        ('Bag', 'checked', 1),
+        ('Bank', 'checked', 0),
+      ]);
+      expect(find.byType(CheckedFoldRow), findsNWidgets(3));
+    });
+
+    testWidgets('the caret goes with its item and comes back on Undo', (
+      tester,
+    ) async {
+      final (state, focusNode) = await pumpEditor(
+        tester,
+        content: nestedChecklist(trip),
+        sortChecklistItems: true,
+        isCheckedFolded: true,
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+      String textBeforeCaret() => state.controller.document
+          .toPlainText()
+          .substring(0, state.controller.selection.baseOffset);
+
+      for (final slot in [1, 2]) {
+        final before = 'Trip\nMap\nTent'.substring(0, slot == 1 ? 7 : 11);
+        state.controller.updateSelection(
+          TextSelection.collapsed(offset: before.length),
+          ChangeSource.local,
+        );
+        await tester.pump();
+        final other = tester.getRect(checkboxSlot(slot == 1 ? 2 : 1));
+        await drag(
+          tester,
+          state,
+          slot,
+          slot == 1 ? other.bottom - 2 : other.top + 2,
+        );
+        expect(
+          textBeforeCaret(),
+          slot == 1 ? 'Trip\nTent\nMa' : 'Trip\nTe',
+          reason: 'item $slot',
+        );
+        expect(find.byType(CheckedFoldRow), findsNWidgets(3));
+
+        state.controller.undo();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(textBeforeCaret(), before);
+        expect(find.byType(CheckedFoldRow), findsNWidgets(3));
+      }
+    });
+
+    testWidgets('an item drops between two rows, never below the last', (
+      tester,
+    ) async {
+      final state = await pumpTrip(tester);
+      final last = row(tester, 2);
+      final line = await drag(tester, state, 0, last.bottom + 40);
+
+      expect(line, moreOrLessEquals(last.top, epsilon: 0.5));
+      expect(nestedLines(state), const [
+        ('Home', 'unchecked', 0),
+        ('Key', 'checked', 1),
+        ('Trip', 'unchecked', 0),
+        ('Map', 'unchecked', 1),
+        ('Tent', 'unchecked', 1),
+        ('Coat', 'checked', 1),
+        ('Bag', 'checked', 1),
+        ('Bank', 'checked', 0),
+      ]);
+    });
+  });
+
   testWidgets('the ghost is a small chip up and left of the finger, kept off '
       'the sides', (tester) async {
     await pumpEditor(

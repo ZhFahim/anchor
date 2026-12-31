@@ -64,7 +64,9 @@ class EditorTyping {
       return !_controller.handleBackspaceAtLineStart(index + 1);
     }
     if (_isApplying || data is! String || data.isEmpty) return true;
-    if (data == '\n' && length == 0 && _stepOutBelowChecked(index)) {
+    if (data == '\n' &&
+        length == 0 &&
+        (_stepOutBelowChecked(index) || _enterAboveFolded(index))) {
       return false;
     }
     if (length > 0 && _isToTheEnd(index, length)) {
@@ -251,6 +253,16 @@ class EditorTyping {
       _controller.ownStepFromCaret(
         () => _controller.stepOutBelowChecked(index),
       );
+
+  bool _enterAboveFolded(int index) {
+    final didEnter = _controller.ownStepFromCaret(
+      () => _controller.enterAboveFolded(index),
+    );
+    if (didEnter) {
+      _controller.ownUndoStep(() => _controller.linkTypedAddress(index));
+    }
+    return didEnter;
+  }
 
   /// Runs once Quill has moved the caret past what was typed.
   void _afterTyping(int caret, {required bool isTyped}) {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:anchor/core/theme/legacy_material_bridge.dart';
 import 'package:anchor/core/theme/tokens/anchor_tokens.dart';
 import 'package:anchor/core/widgets/app_text_magnifier.dart';
 import 'package:anchor/features/notes/presentation/editor/caret_handle_controller.dart';
@@ -104,6 +105,7 @@ void main() {
         localizationsDelegates:
             FlutterQuillLocalizations.localizationsDelegates,
         theme: ThemeData(platform: defaultTargetPlatform),
+        builder: (context, child) => LegacyMaterialBridge(child: child!),
         home: Scaffold(
           body: SingleChildScrollView(
             controller: scroll,

@@ -538,5 +538,37 @@ void main() {
 
       expect(docLines(controller), initial);
     });
+
+    testWidgets('Undo and Redo put items back without sorting them', (
+      tester,
+    ) async {
+      const unsorted = <(String, String?)>[
+        ('c', 'checked'),
+        ('a', 'unchecked'),
+        ('b', 'unchecked'),
+      ];
+      final controller = await pumpHost(tester, unsorted, delay: pause);
+      controller.formatText(0, 0, Attribute.unchecked);
+      await tester.pump(pause * 2);
+      // Makes the next tick an Undo step of its own.
+      controller.document.history.lastRecorded = 0;
+      controller.formatText('a\nb\n'.length, 0, Attribute.checked);
+      await tester.pump(pause * 2);
+      const sorted = [('a', 'unchecked'), ('b', 'unchecked'), ('c', 'checked')];
+      expect(docLines(controller), sorted);
+
+      controller.undo();
+      await tester.pump(const Duration(milliseconds: 100));
+      controller.undo();
+      await tester.pump(pause * 2);
+      expect(docLines(controller), unsorted);
+
+      controller.redo();
+      await tester.pump(const Duration(milliseconds: 100));
+      controller.redo();
+      await tester.pump(pause * 2);
+      expect(docLines(controller), sorted);
+      expect(controller.hasUndo, isTrue);
+    });
   });
 }
