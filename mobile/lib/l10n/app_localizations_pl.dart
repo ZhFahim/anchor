@@ -146,7 +146,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldName => 'Imię i nazwisko';
 
   @override
-  String get fieldNameHint => 'Twoje imię';
+  String get fieldNameHint => 'Twoje imię i nazwisko';
 
   @override
   String get fieldEmail => 'E-mail';
@@ -177,7 +177,7 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get authEnterName => 'Wpisz swoje imię.';
+  String get authEnterName => 'Wpisz swoje imię i nazwisko.';
 
   @override
   String get authEnterEmail => 'Wpisz adres e-mail.';
@@ -1272,7 +1272,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String reminderRepeatsWeekly(String weekday) {
-    return 'Powtarza się co: $weekday';
+    return 'Powtarza się co tydzień: $weekday';
   }
 
   @override
@@ -2206,13 +2206,13 @@ class AppLocalizationsPl extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Tej operacji nie można cofnąć. Osoby, którym je udostępniłeś, również stracą dostęp.',
+          'Tej operacji nie można cofnąć. Osoby, które mają do nich dostęp, również go stracą.',
       many:
-          'Tej operacji nie można cofnąć. Osoby, którym je udostępniłeś, również stracą dostęp.',
+          'Tej operacji nie można cofnąć. Osoby, które mają do nich dostęp, również go stracą.',
       few:
-          'Tej operacji nie można cofnąć. Osoby, którym je udostępniłeś, również stracą dostęp.',
+          'Tej operacji nie można cofnąć. Osoby, które mają do nich dostęp, również go stracą.',
       one:
-          'Tej operacji nie można cofnąć. Osoby, którym ją udostępniłeś, również stracą dostęp.',
+          'Tej operacji nie można cofnąć. Osoby, które mają do niej dostęp, również go stracą.',
     );
     return '$_temp0';
   }
