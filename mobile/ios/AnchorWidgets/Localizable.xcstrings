@@ -29,6 +29,12 @@
             "value": "Notatki"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckningar"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twoje notatki jako karty: wszystkie, przypięte lub z wybranego tagu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina anteckningar som kort: alla, de fästa eller en tagg."
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Notatka"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jedna notatka na ekranie głównym, z listą zadań do odhaczania."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En anteckning på hemskärmen, med en att göra-lista du kan bocka av."
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Szybki zapis"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabbregistrering"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Napisz notatkę, zacznij listę zadań, zrób zdjęcie lub nagraj głos jednym stuknięciem."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv en anteckning, starta en att göra-lista, ta en bild eller spela in en röstanteckning med ett tryck."
           }
         },
         "zh": {
@@ -281,6 +317,12 @@
             "value": "Przypomnienia"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -321,6 +363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nadchodzące przypomnienia, każde w kolorze swojej notatki."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina kommande påminnelser, var och en i anteckningens färg."
           }
         },
         "zh": {
@@ -365,6 +413,12 @@
             "value": "Notatka"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -405,6 +459,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zdjęcie"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
           }
         },
         "zh": {
@@ -449,6 +509,12 @@
             "value": "Głos"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Röst"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -489,6 +555,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zostało: %1$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kvar"
           }
         },
         "zh": {
@@ -533,6 +605,12 @@
             "value": "Zaznaczono: %1$@"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ markerade"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -573,6 +651,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeszcze %1$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ till"
           }
         },
         "zh": {
@@ -617,6 +701,12 @@
             "value": "Zaloguj się, aby zobaczyć notatki"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga in för att se dina anteckningar"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -657,6 +747,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brak notatek"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga anteckningar än"
           }
         },
         "zh": {
@@ -701,6 +797,12 @@
             "value": "Stuknij +, aby napisać pierwszą."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på + för att skriva din första."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -741,6 +843,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta notatka jest niedostępna"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här anteckningen är inte tillgänglig"
           }
         },
         "zh": {
@@ -785,6 +893,12 @@
             "value": "Przytrzymaj, aby wybrać inną notatkę."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll kvar för att välja en annan anteckning."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -825,6 +939,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tylko odczyt"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endast visning"
           }
         },
         "zh": {
@@ -869,6 +989,12 @@
             "value": "Brak nadchodzących przypomnień"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga påminnelser på gång"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -909,6 +1035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj element"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till en punkt"
           }
         },
         "zh": {
@@ -953,6 +1085,12 @@
             "value": "Pokaż"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -993,6 +1131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wszystkie notatki"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla anteckningar"
           }
         },
         "zh": {
@@ -1037,6 +1181,12 @@
             "value": "Przypięte notatki"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fästa anteckningar"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1077,6 +1227,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notatki z tagiem"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckningar med en tagg"
           }
         },
         "zh": {
@@ -1121,6 +1277,12 @@
             "value": "Tag"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagg"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1161,6 +1323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz, co ma pokazywać widżet"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj vad widgeten visar"
           }
         },
         "zh": {
@@ -1205,6 +1373,12 @@
             "value": "Wybierz notatkę"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en anteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1245,6 +1419,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaznacz element"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bocka av en punkt"
           }
         },
         "zh": {
@@ -1289,6 +1469,12 @@
             "value": "Nowa lista zadań"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny att göra-lista"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1329,6 +1515,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nagraj notatkę głosową"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela in en röstanteckning"
           }
         },
         "zh": {
@@ -1373,6 +1565,12 @@
             "value": "Notatki"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckningar"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1413,6 +1611,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przypięte"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fästa"
           }
         },
         "zh": {
@@ -1457,6 +1661,12 @@
             "value": "Nowa notatka"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny anteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1497,6 +1707,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lista zadań"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att göra-lista"
           }
         },
         "zh": {
@@ -1541,6 +1757,12 @@
             "value": "Notatka głosowa"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Röstanteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1581,6 +1803,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bez tytułu"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan rubrik"
           }
         },
         "zh": {
@@ -1625,6 +1853,12 @@
             "value": "Otwórz Anchor"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Anchor"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1665,6 +1899,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dzisiaj"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag"
           }
         },
         "zh": {
@@ -1709,6 +1949,12 @@
             "value": "Jutro"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I morgon"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1749,6 +1995,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutaj pojawią się Twoje notatki"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina anteckningar visas här"
           }
         },
         "zh": {
@@ -1793,6 +2045,12 @@
             "value": "Brak przypiętych notatek"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga fästa anteckningar"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1833,6 +2091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przypnij notatkę, aby ją tu zobaczyć."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fäst en anteckning för att se den här."
           }
         },
         "zh": {
@@ -1877,6 +2141,12 @@
             "value": "Brak notatek z tym tagiem"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga anteckningar med den här taggen"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1917,6 +2187,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nowe notatki utworzone tutaj otrzymają ten tag."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nya anteckningar du skapar här får den här taggen."
           }
         },
         "zh": {
@@ -1961,6 +2237,12 @@
             "value": "Zaznaczone"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerad"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -2001,6 +2283,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niezaznaczone"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte markerad"
           }
         },
         "zh": {

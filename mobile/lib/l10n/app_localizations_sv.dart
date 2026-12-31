@@ -102,7 +102,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorOffline => 'Ingen internetanslutning.';
 
   @override
-  String get errorTimeout => 'Servern tog för lång tid att svara.';
+  String get errorTimeout => 'Servern tog för lång tid på sig att svara.';
 
   @override
   String get errorCertificate => 'Serverns certifikat är inte betrott.';
@@ -114,7 +114,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorSignInAgain => 'Logga in igen för att fortsätta.';
 
   @override
-  String get errorForbidden => 'Du har inte behörighet att göra det.';
+  String get errorForbidden => 'Du har inte behörighet att utföra åtgärden.';
 
   @override
   String get errorNotFound => 'Det gick inte att hitta objektet.';
@@ -152,7 +152,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get fieldEmail => 'E-post';
 
   @override
-  String get fieldEmailHint => 'du@example.com';
+  String get fieldEmailHint => 'du@exempel.com';
 
   @override
   String get fieldPassword => 'Lösenord';
@@ -201,7 +201,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get authIncorrectCredentials => 'Fel e-post eller lösenord.';
+  String get authIncorrectCredentials => 'Felaktig e-post eller lösenord.';
 
   @override
   String get authPasswordless =>
@@ -223,15 +223,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get authPasswordSignInOffHere =>
-      'Inloggning med e-post och lösenord är avstängd på den här servern.';
+      'Inloggning med e-post och lösenord är avstängt på den här servern.';
 
   @override
   String get authPasswordSignUpOffHere =>
-      'Registrering med e-post och lösenord är avstängd på den här servern.';
+      'Registrering med e-post och lösenord är avstängt på den här servern.';
 
   @override
   String get authRegistrationClosed =>
-      'Den här servern tar inte emot nya konton.';
+      'Den här servern accepterar inte nya konton.';
 
   @override
   String get authEmailTaken =>
@@ -250,11 +250,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get authUnreachable =>
-      'Kunde inte nå din server. Kontrollera anslutningen och försök igen.';
+      'Kunde inte nå servern. Kontrollera anslutningen och försök igen.';
 
   @override
   String get authProviderNotSetUp =>
-      'Inloggning med leverantör är inte inställd på den här servern.';
+      'Inloggning med leverantör är inte inställt på den här servern.';
 
   @override
   String get authProviderFailed =>
@@ -372,7 +372,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get authRecoverySubtitle =>
-      'Ange en av koderna du sparade när du aktiverade tvåfaktor. Varje kod fungerar en gång.';
+      'Ange en av koderna du sparade när du aktiverade tvåfaktor. Varje kod fungerar bara en gång.';
 
   @override
   String get fieldRecoveryCode => 'Återställningskod';
@@ -396,7 +396,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get authTwoFactorUnavailable =>
-      'Tvåfaktor är på för ditt konto, men servern kan inte kontrollera koder just nu. Fråga din administratör.';
+      'Tvåfaktorsautentisering är på för ditt konto, men servern kan inte kontrollera koder just nu. Fråga din administratör.';
 
   @override
   String get twoFactorRequiredByAdmin =>
@@ -484,22 +484,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get twoFactorNewCodes => 'Hämta nya återställningskoder';
 
   @override
-  String get twoFactorTurnOff => 'Stäng av tvåfaktor';
+  String get twoFactorTurnOff => 'Stäng av tvåfaktorsautentisering';
 
   @override
   String get twoFactorLoadFailed =>
-      'Kunde inte läsa in dina tvåfaktorinställningar.';
+      'Kunde inte läsa in dina inställningar för tvåfaktorsautentisering.';
 
   @override
   String get twoFactorOffline =>
-      'Du är offline. Anslut till internet för att ändra tvåfaktor.';
+      'Du är offline. Anslut till internet för att ändra tvåfaktorsautentisering.';
 
   @override
   String get twoFactorUnavailable =>
-      'Tvåfaktor är inte tillgängligt på den här servern.';
+      'Tvåfaktorsautentisering är inte tillgängligt på den här servern.';
 
   @override
-  String get twoFactorTurnOnTitle => 'Aktivera tvåfaktor';
+  String get twoFactorTurnOnTitle => 'Aktivera tvåfaktorsautentisering';
 
   @override
   String get twoFactorPasswordHint => 'Ange ditt lösenord för att fortsätta.';
@@ -538,7 +538,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get twoFactorGettingCodes => 'Hämtar koder…';
 
   @override
-  String get twoFactorTurnedOff => 'Tvåfaktor avstängd';
+  String get twoFactorTurnedOff => 'Tvåfaktorsautentisering avstängd';
 
   @override
   String get twoFactorSetupTitle => 'Ställ in autentiserare';
@@ -734,7 +734,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String commonCollapsedItem(String label) {
-    return '$label, fäll ihop';
+    return '$label, ihopfälld';
   }
 
   @override
@@ -790,19 +790,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get serverHeaderNameLabel => 'Rubriknamn';
 
   @override
-  String get serverHeaderValueLabel => 'Rubrikvärde';
+  String get serverHeaderValueLabel => 'Rubrikinnehåll';
 
   @override
-  String get serverShowHeaderValue => 'Visa värde';
+  String get serverShowHeaderValue => 'Visa innehåll';
 
   @override
-  String get serverHideHeaderValue => 'Dölj värde';
+  String get serverHideHeaderValue => 'Dölj innehåll';
 
   @override
   String get serverHeaderNameHint => 'Namn';
 
   @override
-  String get serverHeaderValueHint => 'Värde';
+  String get serverHeaderValueHint => 'Innehåll';
 
   @override
   String serverHeaderLimit(int max) {
@@ -816,7 +816,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get serverHeaderInvalidName => 'Ange ett giltigt rubriknamn.';
 
   @override
-  String get serverHeaderInvalidValue => 'Ange ett giltigt rubrikvärde.';
+  String get serverHeaderInvalidValue => 'Ange ett giltigt rubrikinnehåll.';
 
   @override
   String get serverHeaderReserved => 'Anchor sätter den här rubriken själv.';
@@ -904,7 +904,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsDensityHelp =>
-      'Kompakt rymmer fler anteckningar på skärmen.';
+      'Tätare rymmer fler anteckningar på skärmen.';
 
   @override
   String get settingsTheme => 'Tema';
@@ -1043,7 +1043,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsAppNameShort => 'Anchor';
 
   @override
-  String get settingsTagline => 'Dina tankar, säkrade.';
+  String get settingsTagline => 'Dina tankar, säkert samlade.';
 
   @override
   String get logsTitle => 'Loggar';
@@ -1263,7 +1263,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String reminderRepeatsMonthlyEnd(int day) {
-    return 'Upprepas månadsvis den $day eller sista dagen';
+    return 'Upprepas månadsvis den $day eller sista dagen i månaden';
   }
 
   @override
@@ -1312,7 +1312,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get reminderNotifyMessage =>
-      'Anchor behöver tillstånd att skicka aviseringar så att dina påminnelser kan ringa på den här telefonen.';
+      'Anchor behöver tillstånd att skicka aviseringar så att dina påminnelser kan visas på den här telefonen.';
 
   @override
   String get reminderExactTitle => 'Tillåt exakta larm?';
@@ -1418,7 +1418,7 @@ class AppLocalizationsSv extends AppLocalizations {
       locale: localeName,
       other:
           'Taggen tas bort från $count anteckningar. Dina anteckningar raderas inte.',
-      one: 'Taggen tas bort från 1 anteckning. Dina anteckningar raderas inte.',
+      one: 'Taggen tas bort från 1 anteckning. Din anteckning raderas inte.',
     );
     return '$_temp0';
   }
@@ -1520,21 +1520,21 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get syncServerOutdatedText =>
-      'Den är för gammal för att synka med den här appen.';
+      'Serverns version är för gammal för att synka med den här appen.';
 
   @override
   String get syncServerOutdatedTitle => 'Uppdatera din server';
 
   @override
   String get syncServerOutdatedMessage =>
-      'Din Anchor-server är för gammal för att synka med den här appen. Uppdatera servern för att fortsätta.';
+      'Din Anchor-serverns version är för gammal för att synka med den här appen. Uppdatera servern för att fortsätta.';
 
   @override
   String get syncAppOutdatedLead => 'Uppdatera Anchor.';
 
   @override
   String get syncAppOutdatedText =>
-      'Den här appen är för gammal för att synka med din server.';
+      'Den här appens version är för gammal för att synka med din server.';
 
   @override
   String get syncAppOutdatedTitle => 'Uppdatera Anchor';
@@ -1656,7 +1656,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String dayYesterdayAt(String time) {
-    return 'I går kl. $time';
+    return 'Igår kl. $time';
   }
 
   @override
@@ -1696,7 +1696,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String editedYesterdayAt(String time) {
-    return 'Redigerad i går kl. $time';
+    return 'Redigerad igår kl. $time';
   }
 
   @override
@@ -1784,7 +1784,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get historyNotSaved => 'Inte sparad';
 
   @override
-  String get historyBeforeRestore => 'Före en återställning';
+  String get historyBeforeRestore => 'Före återställning';
 
   @override
   String get historySomeone => 'Någon';
@@ -2569,7 +2569,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get diffCheckedMark => 'Markerad:';
 
   @override
-  String get diffUncheckedMark => 'Inte markerad:';
+  String get diffUncheckedMark => 'Avmarkerad:';
 
   @override
   String get diffRemovedTitle => 'Borttagen rubrik:';
@@ -2749,7 +2749,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recordingStoppedAtLimit =>
-      'Stoppad vid maximal längd. Lyssna och behåll den eller spela in igen.';
+      'Inspelningen stoppad vid maximal längd. Lyssna och behåll den eller spela in igen.';
 
   @override
   String recordingElapsed(String time) {
@@ -2846,7 +2846,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get patternWaves => 'Vågor';
 
   @override
-  String get patternGroceries => 'Livsmedel';
+  String get patternGroceries => 'Hushållsartiklar';
 
   @override
   String get patternMusic => 'Musik';
