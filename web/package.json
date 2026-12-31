@@ -1,6 +1,6 @@
 {
   "name": "anchor-web",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
