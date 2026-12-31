@@ -71,4 +71,20 @@ void main() {
     );
     expect(appLocaleFor(null, supported), const Locale('en'));
   });
+
+  test('a phone in no language the app has gets English', () {
+    const supported = AppLocalizations.supportedLocales;
+
+    for (final phone in const [
+      [Locale('sv', 'SE')],
+      [Locale('fr', 'FR'), Locale('es', 'ES')],
+      <Locale>[],
+    ]) {
+      expect(appLocaleFor(phone, supported).languageCode, 'en');
+    }
+    expect(
+      appLocaleFor(const [Locale('sv', 'SE'), Locale('de', 'DE')], supported),
+      const Locale('de', 'DE'),
+    );
+  });
 }
