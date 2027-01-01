@@ -29,6 +29,12 @@
             "value": "Notatki"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twoje notatki jako karty: wszystkie, przypięte lub z wybranego tagu."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки в виде карточек: все, закреплённые или с выбранным тегом."
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Notatka"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jedna notatka na ekranie głównym, z listą zadań do odhaczania."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна заметка на главном экране. Задачи можно отмечать прямо в виджете."
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Szybki zapis"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрое создание"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Napisz notatkę, zacznij listę zadań, zrób zdjęcie lub nagraj głos jednym stuknięciem."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создавайте заметки и списки задач, фотографируйте или записывайте голосовые заметки одним касанием."
           }
         },
         "zh": {
@@ -281,6 +317,12 @@
             "value": "Przypomnienia"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Напоминания"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -321,6 +363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nadchodzące przypomnienia, każde w kolorze swojej notatki."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближайшие напоминания в цветах соответствующих заметок."
           }
         },
         "zh": {
@@ -365,6 +413,12 @@
             "value": "Notatka"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -405,6 +459,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zdjęcie"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
           }
         },
         "zh": {
@@ -449,6 +509,12 @@
             "value": "Głos"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Голос"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -489,6 +555,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zostało: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось: %1$@"
           }
         },
         "zh": {
@@ -533,6 +605,12 @@
             "value": "Zaznaczono: %1$@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмечено: %1$@"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -573,6 +651,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeszcze %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё: %1$@"
           }
         },
         "zh": {
@@ -617,6 +701,12 @@
             "value": "Zaloguj się, aby zobaczyć notatki"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войдите, чтобы увидеть свои заметки"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -657,6 +747,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brak notatek"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметок пока нет"
           }
         },
         "zh": {
@@ -701,6 +797,12 @@
             "value": "Stuknij +, aby napisać pierwszą."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите +, чтобы создать первую заметку."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -741,6 +843,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta notatka jest niedostępna"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта заметка недоступна"
           }
         },
         "zh": {
@@ -785,6 +893,12 @@
             "value": "Przytrzymaj, aby wybrać inną notatkę."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите и удерживайте, чтобы выбрать другую заметку."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -825,6 +939,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tylko odczyt"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только просмотр"
           }
         },
         "zh": {
@@ -869,6 +989,12 @@
             "value": "Brak nadchodzących przypomnień"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет предстоящих напоминаний"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -909,6 +1035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj element"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить пункт"
           }
         },
         "zh": {
@@ -953,6 +1085,12 @@
             "value": "Pokaż"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -993,6 +1131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wszystkie notatki"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все заметки"
           }
         },
         "zh": {
@@ -1037,6 +1181,12 @@
             "value": "Przypięte notatki"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закреплённые заметки"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1077,6 +1227,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notatki z tagiem"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки с тегом"
           }
         },
         "zh": {
@@ -1121,6 +1277,12 @@
             "value": "Tag"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тег"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1161,6 +1323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz, co ma pokazywać widżet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите, что показывать в виджете"
           }
         },
         "zh": {
@@ -1205,6 +1373,12 @@
             "value": "Wybierz notatkę"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите заметку"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1245,6 +1419,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaznacz element"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметить пункт как выполненный"
           }
         },
         "zh": {
@@ -1289,6 +1469,12 @@
             "value": "Nowa lista zadań"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый список задач"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1329,6 +1515,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nagraj notatkę głosową"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записать голосовую заметку"
           }
         },
         "zh": {
@@ -1373,6 +1565,12 @@
             "value": "Notatki"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1413,6 +1611,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przypięte"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закреплённые"
           }
         },
         "zh": {
@@ -1457,6 +1661,12 @@
             "value": "Nowa notatka"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая заметка"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1497,6 +1707,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lista zadań"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список задач"
           }
         },
         "zh": {
@@ -1541,6 +1757,12 @@
             "value": "Notatka głosowa"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Голосовая заметка"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1581,6 +1803,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bez tytułu"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без названия"
           }
         },
         "zh": {
@@ -1625,6 +1853,12 @@
             "value": "Otwórz Anchor"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Anchor"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1665,6 +1899,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dzisiaj"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня"
           }
         },
         "zh": {
@@ -1709,6 +1949,12 @@
             "value": "Jutro"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завтра"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1749,6 +1995,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutaj pojawią się Twoje notatki"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь появятся ваши заметки"
           }
         },
         "zh": {
@@ -1793,6 +2045,12 @@
             "value": "Brak przypiętych notatek"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет закреплённых заметок"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1833,6 +2091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przypnij notatkę, aby ją tu zobaczyć."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрепите заметку, чтобы она появилась здесь."
           }
         },
         "zh": {
@@ -1877,6 +2141,12 @@
             "value": "Brak notatek z tym tagiem"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет заметок с этим тегом"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -1917,6 +2187,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nowe notatki utworzone tutaj otrzymają ten tag."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые заметки, созданные здесь, получат этот тег."
           }
         },
         "zh": {
@@ -1961,6 +2237,12 @@
             "value": "Zaznaczone"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмечено"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -2001,6 +2283,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niezaznaczone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отмечено"
           }
         },
         "zh": {

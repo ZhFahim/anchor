@@ -29,6 +29,12 @@
             "value": "Nowa notatka"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая заметка"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tytuł"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заголовок"
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Zacznij pisać"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните писать"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anuluj"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Zapisz"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamknij"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
           }
         },
         "zh": {
@@ -281,6 +317,12 @@
             "value": "Zaloguj się do Anchor, aby zapisać udostępnione treści."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войдите в Anchor, чтобы сохранить то, чем вы делитесь."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -321,6 +363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie ma tu nic, co Anchor mógłby zapisać."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь нет ничего, что Anchor может сохранить."
           }
         },
         "zh": {
@@ -420,6 +468,36 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Nie udało się dodać %1$lld pliku."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Не удалось добавить: %1$lld файл."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Не удалось добавить: %1$lld файла."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Не удалось добавить: %1$lld файлов."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Не удалось добавить: %1$lld файлов."
                 }
               }
             }
@@ -539,6 +617,36 @@
             }
           }
         },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нельзя добавить: %1$lld файл. Anchor поддерживает изображения и аудио."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нельзя добавить: %1$lld файла. Anchor поддерживает изображения и аудио."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нельзя добавить: %1$lld файлов. Anchor поддерживает изображения и аудио."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нельзя добавить: %1$lld файлов. Anchor поддерживает изображения и аудио."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -653,6 +761,36 @@
             }
           }
         },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Размер превышает 50 МБ, поэтому нельзя добавить: %1$lld файл."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Размер превышает 50 МБ, поэтому нельзя добавить: %1$lld файла."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Размер превышает 50 МБ, поэтому нельзя добавить: %1$lld файлов."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Размер превышает 50 МБ, поэтому нельзя добавить: %1$lld файлов."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -707,6 +845,12 @@
             "value": "Dodano tylko pierwsze 20 plików."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляются только первые 20 файлов."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -749,6 +893,12 @@
             "value": "Usuń %1$@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить %1$@"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -789,6 +939,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тег %1$@"
           }
         },
         "zh": {

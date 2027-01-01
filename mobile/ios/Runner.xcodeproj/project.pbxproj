@@ -408,6 +408,7 @@
 				da,
 				de,
 				pl,
+				ru,
 				zh,
 				"zh-Hant",
 				Base,

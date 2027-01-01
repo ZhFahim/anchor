@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Заметки</string>
+    <string name="widget_notes_description">Заметки в виде карточек: все, закреплённые или с выбранным тегом.</string>
+    <string name="widget_note_name">Заметка</string>
+    <string name="widget_note_description">Одна заметка на главном экране. Задачи можно отмечать прямо в виджете.</string>
+    <string name="widget_capture_name">Быстрое создание</string>
+    <string name="widget_capture_description">Создавайте заметки и списки задач, фотографируйте или записывайте голосовые заметки одним касанием.</string>
+    <string name="widget_reminders_name">Напоминания</string>
+    <string name="widget_reminders_description">Ближайшие напоминания в цветах соответствующих заметок.</string>
+    <string name="widget_capture_note">Заметка</string>
+    <string name="widget_capture_photo">Фото</string>
+    <string name="widget_capture_voice">Голос</string>
+    <string name="widget_items_left">Осталось: %1$d</string>
+    <string name="widget_items_checked">Отмечено: %1$d</string>
+    <string name="widget_more">Ещё: %1$d</string>
+    <string name="widget_signed_out">Войдите, чтобы увидеть свои заметки</string>
+    <string name="widget_empty">Заметок пока нет</string>
+    <string name="widget_empty_hint">Нажмите +, чтобы создать первую заметку.</string>
+    <string name="widget_note_gone">Эта заметка недоступна</string>
+    <string name="widget_pick_another">Нажмите, чтобы выбрать другую заметку.</string>
+    <string name="widget_view_only">Только просмотр</string>
+    <string name="widget_no_reminders">Нет предстоящих напоминаний</string>
+    <string name="widget_add_item">Добавить пункт</string>
+    <string name="widget_notes">Заметки</string>
+    <string name="widget_pinned">Закреплённые</string>
+    <string name="widget_new_note">Новая заметка</string>
+    <string name="widget_checklist">Список задач</string>
+    <string name="widget_untitled">Без названия</string>
+    <string name="widget_open_app">Открыть Anchor</string>
+    <string name="widget_today">Сегодня</string>
+    <string name="widget_tomorrow">Завтра</string>
+    <string name="widget_not_loaded">Здесь появятся ваши заметки</string>
+    <string name="widget_no_pinned">Нет закреплённых заметок</string>
+    <string name="widget_no_pinned_hint">Закрепите заметку, чтобы она появилась здесь.</string>
+    <string name="widget_no_tagged">Нет заметок с этим тегом</string>
+    <string name="widget_tag_hint">Новые заметки, созданные здесь, получат этот тег.</string>
+    <string name="widget_checked">Отмечено</string>
+    <string name="widget_not_checked">Не отмечено</string>
+</resources>

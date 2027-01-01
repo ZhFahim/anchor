@@ -29,6 +29,12 @@
             "value": "Anchor używa biblioteki muzycznej do dodawania plików audio do notatek."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor использует музыкальную библиотеку для добавления аудиофайлов в заметки."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa aparatu do robienia zdjęć do notatek i zdjęcia profilowego."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor использует камеру для съёмки фотографий для заметок и профиля."
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Anchor łączy się z Twoim serwerem, gdy znajduje się on w sieci lokalnej."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor подключается к вашему серверу, если он находится в локальной сети."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa mikrofonu do nagrywania notatek głosowych."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor использует микрофон для записи голосовых заметок."
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Anchor zapisuje zdjęcia z Twoich notatek w bibliotece zdjęć."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor сохраняет изображения из заметок в медиатеку."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa biblioteki zdjęć do dodawania obrazów do notatek i wyboru zdjęcia profilowego."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor использует медиатеку, чтобы добавлять изображения в заметки и выбирать фото профиля."
           }
         },
         "zh": {
