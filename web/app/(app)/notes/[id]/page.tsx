@@ -4,12 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth";
 import {
+  copyCleanSelection,
   deletionDate,
   EditorSkeleton,
   getNoteShares,
@@ -104,6 +105,14 @@ function NoteEditor({
     isNew,
     contentEditorRef,
   });
+
+  useEffect(() => {
+    const onCopy = (e: ClipboardEvent) => {
+      if (articleRef.current) copyCleanSelection(e, articleRef.current);
+    };
+    document.addEventListener("copy", onCopy);
+    return () => document.removeEventListener("copy", onCopy);
+  }, [articleRef]);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [previewBackground, setPreviewBackground] = useState<
     string | null | false
