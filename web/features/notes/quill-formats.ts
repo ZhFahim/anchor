@@ -91,13 +91,8 @@ export function registerNoteFormats(Quill: QuillStatic) {
     onCaptureCopy(e: ClipboardEvent, isCut = false) {
       const quill = this.quill as unknown as QuillInstance;
       const range = quill.getSelection();
-      if (range && !range.length) return;
-      if (
-        !isCut ||
-        e.defaultPrevented ||
-        !range ||
-        !isWholeLines(quill, range)
-      ) {
+      if (!range?.length) return;
+      if (!isCut || e.defaultPrevented || !isWholeLines(quill, range)) {
         const format = isCut ? quill.getFormat() : {};
         super.onCaptureCopy(e, isCut);
         if (isCut) keepTextStylesOnEmptyLine(quill, format);
