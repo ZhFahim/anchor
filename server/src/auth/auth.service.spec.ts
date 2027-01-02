@@ -261,6 +261,26 @@ describe('AuthService', () => {
     vi.clearAllMocks();
   });
 
+  describe('getRegistrationMode', () => {
+    it('reports review mode as enabled until an admin exists', async () => {
+      registrationMode = 'review';
+      await expect(service.getRegistrationMode()).resolves.toEqual({
+        mode: 'enabled',
+      });
+      addUser({ id: 'admin', isAdmin: true });
+      await expect(service.getRegistrationMode()).resolves.toEqual({
+        mode: 'review',
+      });
+    });
+
+    it('keeps sign-up disabled on a server without an admin', async () => {
+      registrationMode = 'disabled';
+      await expect(service.getRegistrationMode()).resolves.toEqual({
+        mode: 'disabled',
+      });
+    });
+  });
+
   describe('register', () => {
     const dto = {
       email: 'new@example.com',
@@ -324,6 +344,13 @@ describe('AuthService', () => {
       expect(result.user.status).toBe('pending');
       expect(result).not.toHaveProperty('access_token');
       expect(result).toHaveProperty('message');
+    });
+
+    it('lets the first account in without approval in review mode', async () => {
+      registrationMode = 'review';
+      const result = await service.register(dto);
+      expect(result.user).toMatchObject({ isAdmin: true, status: 'active' });
+      expect(result).toHaveProperty('access_token', 'signed-access-token');
     });
 
     it('never stores the plaintext password', async () => {

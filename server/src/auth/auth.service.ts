@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { SettingsService } from '../settings/settings.service';
+import {
+  SettingsService,
+  type RegistrationMode,
+} from '../settings/settings.service';
 import { OidcConfigService } from './oidc/oidc-config.service';
 import { CONTENT_TYPE_EXT_MAP } from './oidc/oidc.constants';
 import { SessionService } from './sessions/session.service';
@@ -51,8 +54,21 @@ export class AuthService {
 
   async getRegistrationMode() {
     return {
-      mode: await this.settingsService.getRegistrationMode(),
+      mode: await this.signUpMode(),
     };
+  }
+
+  /**
+   * The mode new accounts sign up under. Review mode lets the first account
+   * in, since no admin exists yet to approve it.
+   */
+  private async signUpMode(): Promise<RegistrationMode> {
+    const mode = await this.settingsService.getRegistrationMode();
+    if (mode !== 'review') return mode;
+    const adminCount = await this.prisma.user.count({
+      where: { isAdmin: true },
+    });
+    return adminCount === 0 ? 'enabled' : mode;
   }
 
   async register(registerDto: RegisterDto) {
@@ -67,7 +83,7 @@ export class AuthService {
       );
     }
 
-    const registrationMode = await this.settingsService.getRegistrationMode();
+    const registrationMode = await this.signUpMode();
 
     if (registrationMode === 'disabled') {
       throw coded(
