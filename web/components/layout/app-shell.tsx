@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router, setUI]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+    <div className="flex h-dvh overflow-clip bg-background text-foreground">
       <div className="hidden min-h-0 lg:flex">
         <Sidebar
           folded={folded}
