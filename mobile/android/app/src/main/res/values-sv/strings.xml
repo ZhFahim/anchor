@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Anteckningar</string>
+    <string name="widget_notes_description">Dina anteckningar som kort: alla, de fästa eller en tagg.</string>
+    <string name="widget_note_name">Anteckning</string>
+    <string name="widget_note_description">En anteckning på hemskärmen, med en att göra-lista du kan bocka av.</string>
+    <string name="widget_capture_name">Snabbregistrering</string>
+    <string name="widget_capture_description">Skriv en anteckning, starta en att göra-lista, ta en bild eller spela in en röstanteckning med ett tryck.</string>
+    <string name="widget_reminders_name">Påminnelser</string>
+    <string name="widget_reminders_description">Dina kommande påminnelser, var och en i anteckningens färg.</string>
+    <string name="widget_capture_note">Anteckning</string>
+    <string name="widget_capture_photo">Bild</string>
+    <string name="widget_capture_voice">Röst</string>
+    <string name="widget_items_left">%1$d kvar</string>
+    <string name="widget_items_checked">%1$d markerade</string>
+    <string name="widget_more">%1$d till</string>
+    <string name="widget_signed_out">Logga in för att se dina anteckningar</string>
+    <string name="widget_empty">Inga anteckningar än</string>
+    <string name="widget_empty_hint">Tryck på + för att skriva din första.</string>
+    <string name="widget_note_gone">Den här anteckningen är inte tillgänglig</string>
+    <string name="widget_pick_another">Tryck för att välja en annan anteckning.</string>
+    <string name="widget_view_only">Endast visning</string>
+    <string name="widget_no_reminders">Inga påminnelser på gång</string>
+    <string name="widget_add_item">Lägg till en punkt</string>
+    <string name="widget_notes">Anteckningar</string>
+    <string name="widget_pinned">Fästa</string>
+    <string name="widget_new_note">Ny anteckning</string>
+    <string name="widget_checklist">Att göra-lista</string>
+    <string name="widget_untitled">Utan rubrik</string>
+    <string name="widget_open_app">Öppna Anchor</string>
+    <string name="widget_today">I dag</string>
+    <string name="widget_tomorrow">I morgon</string>
+    <string name="widget_not_loaded">Dina anteckningar visas här</string>
+    <string name="widget_no_pinned">Inga fästa anteckningar</string>
+    <string name="widget_no_pinned_hint">Fäst en anteckning för att se den här.</string>
+    <string name="widget_no_tagged">Inga anteckningar med den här taggen</string>
+    <string name="widget_tag_hint">Nya anteckningar du skapar här får den här taggen.</string>
+    <string name="widget_checked">Markerad</string>
+    <string name="widget_not_checked">Inte markerad</string>
+</resources>

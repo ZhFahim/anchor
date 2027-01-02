@@ -29,6 +29,12 @@
             "value": "Anchor używa biblioteki muzycznej do dodawania plików audio do notatek."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor använder ditt musikbibliotek för att lägga till ljudfiler i anteckningar."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa aparatu do robienia zdjęć do notatek i zdjęcia profilowego."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor använder kameran för att ta bilder till dina anteckningar och din profilbild."
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Anchor łączy się z Twoim serwerem, gdy znajduje się on w sieci lokalnej."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor ansluter till din server när den finns i ditt lokala nätverk."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa mikrofonu do nagrywania notatek głosowych."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor använder mikrofonen för att spela in röstanteckningar."
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Anchor zapisuje zdjęcia z Twoich notatek w bibliotece zdjęć."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor sparar bilder från dina anteckningar i ditt bildbibliotek."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anchor używa biblioteki zdjęć do dodawania obrazów do notatek i wyboru zdjęcia profilowego."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor använder ditt bildbibliotek för att lägga till bilder i anteckningar och för att välja din profilbild."
           }
         },
         "zh": {

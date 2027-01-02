@@ -29,6 +29,12 @@
             "value": "Nowa notatka"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny anteckning"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -69,6 +75,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tytuł"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rubrik"
           }
         },
         "zh": {
@@ -113,6 +125,12 @@
             "value": "Zacznij pisać"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Börja skriva"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +171,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anuluj"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt"
           }
         },
         "zh": {
@@ -197,6 +221,12 @@
             "value": "Zapisz"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -237,6 +267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamknij"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng"
           }
         },
         "zh": {
@@ -281,6 +317,12 @@
             "value": "Zaloguj się do Anchor, aby zapisać udostępnione treści."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga in på Anchor för att spara det du delar."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -321,6 +363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie ma tu nic, co Anchor mógłby zapisać."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns inget här som Anchor kan spara."
           }
         },
         "zh": {
@@ -420,6 +468,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Nie udało się dodać %1$lld pliku."
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil kunde inte läggas till."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer kunde inte läggas till."
                 }
               }
             }
@@ -539,6 +605,24 @@
             }
           }
         },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil kan inte läggas till. Anchor lägger till bilder och ljud."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer kan inte läggas till. Anchor lägger till bilder och ljud."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -653,6 +737,24 @@
             }
           }
         },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 fil är större än 50 MB och kan därför inte läggas till."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld filer är större än 50 MB och kan därför inte läggas till."
+                }
+              }
+            }
+          }
+        },
         "zh": {
           "variations": {
             "plural": {
@@ -707,6 +809,12 @@
             "value": "Dodano tylko pierwsze 20 plików."
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara de första 20 filerna läggs till."
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -749,6 +857,12 @@
             "value": "Usuń %1$@"
           }
         },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort %1$@"
+          }
+        },
         "zh": {
           "stringUnit": {
             "state": "translated",
@@ -789,6 +903,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagg %1$@"
           }
         },
         "zh": {
