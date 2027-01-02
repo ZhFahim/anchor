@@ -198,7 +198,7 @@ const missing = (row) =>
   );
 
 const locales = [...rows.keys()].sort((a, b) =>
-  a === "en" ? -1 : b === "en" ? 1 : languageName(a).localeCompare(languageName(b)),
+  a === "en" ? -1 : b === "en" ? 1 : languageName(a).localeCompare(languageName(b), "en"),
 );
 const table = [
   "# Translations",

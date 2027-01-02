@@ -211,7 +211,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get authPasswordless =>
-      'Для этой учётной записи пароль не используется. Войдите через поставщика услуг.';
+      'Для этой учётной записи пароль не используется. Войдите через внешний сервис.';
 
   @override
   String get authPendingApproval =>
@@ -258,15 +258,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get authProviderNotSetUp =>
-      'Вход через поставщика услуг на этом сервере не настроен.';
+      'На этом сервере не настроен вход через внешний сервис.';
 
   @override
   String get authProviderFailed =>
-      'Не удалось войти через поставщика. Повторите попытку.';
+      'Не удалось войти через внешний сервис. Повторите попытку.';
 
   @override
   String authProviderFailedWith(String detail) {
-    return 'Не удалось войти через поставщика услуг: $detail';
+    return 'Не удалось войти через внешний сервис: $detail';
   }
 
   @override
@@ -395,7 +395,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get authRecoveryCodeIncorrect =>
-      'Неверный код восстановления. Проверьте его и повторите попытку.';
+      'Неверный резервный код. Проверьте его и повторите попытку.';
 
   @override
   String get authTwoFactorUnavailable =>
@@ -446,7 +446,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String twoFactorAppDetails(String turnedOn, String lastUsed) {
-    return 'Дата включения: $turnedOn. $lastUsed.';
+    return 'Дата включения: $turnedOn · $lastUsed';
   }
 
   @override
@@ -521,7 +521,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get twoFactorTurnOffText =>
-      'Для входа понадобится только пароль. Коды восстановления перестанут действовать.';
+      'Для входа понадобится только пароль. Резервные коды перестанут действовать.';
 
   @override
   String get twoFactorNewCodesTitle => 'Новые резервные коды';
@@ -624,11 +624,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get authProviderEmailUnverified =>
-      'Сервис входа не подтвердил этот адрес электронной почты. Подтвердите адрес в сервисе или войдите с помощью почты и пароля.';
+      'Внешний сервис не подтвердил этот адрес электронной почты. Подтвердите его там или войдите с помощью почты и пароля.';
 
   @override
   String get authProviderEmailLinkedElsewhere =>
-      'Этот адрес электронной почты уже связан с другой учётной записью в сервисе входа.';
+      'Этот адрес электронной почты уже связан с другой учётной записью во внешнем сервисе.';
 
   @override
   String get deleteAccountTitle => 'Удалить учётную запись';
@@ -961,7 +961,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsPasswordManagedElsewhere =>
-      'Вашим паролем управляет поставщик услуг входа.';
+      'Вашим паролем управляет внешний сервис.';
 
   @override
   String get settingsSignOut => 'Выйти';
@@ -981,13 +981,13 @@ class AppLocalizationsRu extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Не синхронизировано $count изменений. Они останутся на телефоне и синхронизируются после входа.',
+          'Не синхронизировано $count изменений. Все изменения останутся на телефоне и синхронизируются после входа.',
       many:
-          'Не синхронизировано $count изменений. Они останутся на телефоне и синхронизируются после входа.',
+          'Не синхронизировано $count изменений. Все изменения останутся на телефоне и синхронизируются после входа.',
       few:
-          'Не синхронизировано $count изменения. Они останутся на телефоне и синхронизируются после входа.',
+          'Не синхронизировано $count изменения. Все изменения останутся на телефоне и синхронизируются после входа.',
       one:
-          'Не синхронизировано $count изменение. Оно останется на телефоне и синхронизируется после входа.',
+          'Не синхронизировано $count изменение. Все изменения останутся на телефоне и синхронизируются после входа.',
       zero:
           'Заметки останутся на этом телефоне и синхронизируются после входа.',
     );
@@ -1136,7 +1136,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get logsWarnings => 'Предупреждения';
 
   @override
-  String get logsInfo => 'Информация';
+  String get logsInfo => 'Инфо';
 
   @override
   String get logsDebug => 'Отладка';
@@ -1335,7 +1335,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Разрешите Anchor отправлять уведомления, чтобы получать напоминания на телефоне.';
 
   @override
-  String get reminderExactTitle => 'Разрешить напоминания?';
+  String get reminderExactTitle => 'Разрешить точные напоминания?';
 
   @override
   String get reminderExactMessage =>
@@ -1395,17 +1395,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tagAdded(String tag) {
-    return '$tag, добавлена';
+    return '$tag, добавлен';
   }
 
   @override
   String tagNotAdded(String tag) {
-    return '$tag, не добавлена';
+    return '$tag, не добавлен';
   }
 
   @override
   String tagAddedToSome(String tag) {
-    return '$tag, добавлена к некоторым заметкам';
+    return '$tag, добавлен к некоторым заметкам';
   }
 
   @override
@@ -1787,7 +1787,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String trashDeletesOn(String date) {
-    return 'Будет удалено $date.';
+    return 'Дата удаления: $date';
   }
 
   @override
@@ -1914,10 +1914,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Нет сети · ожидают синхронизации: $count изменений',
-      many: 'Нет сети · ожидают синхронизации: $count изменений',
-      few: 'Нет сети · ожидают синхронизации: $count изменения',
-      one: 'Нет сети · ожидают синхронизации: $count изменение',
+      other: 'Нет сети · осталось синхронизировать: $count изменений',
+      many: 'Нет сети · осталось синхронизировать: $count изменений',
+      few: 'Нет сети · осталось синхронизировать: $count изменения',
+      one: 'Нет сети · осталось синхронизировать: $count изменение',
     );
     return '$_temp0';
   }
@@ -2054,15 +2054,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String checkedItemsDeleted(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Удалено отмеченных пунктов: $count пунктов',
-      many: 'Удалено отмеченных пунктов: $count пунктов',
-      few: 'Удалено отмеченных пунктов: $count пункта',
-      one: 'Удалено отмеченных пунктов: $count пункт',
-    );
-    return '$_temp0';
+    return 'Удалено отмеченных пунктов: $count';
   }
 
   @override
@@ -2173,16 +2165,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Из ваших заметок будут убраны $count заметок, которыми с вами поделились. Чтобы увидеть их снова, попросите владельцев повторно предоставить доступ.',
-      many:
-          'Из ваших заметок будут убраны $count заметок, которыми с вами поделились. Чтобы увидеть их снова, попросите владельцев повторно предоставить доступ.',
-      few:
-          'Из ваших заметок будут убраны $count заметки, которыми с вами поделились. Чтобы увидеть их снова, попросите владельцев повторно предоставить доступ.',
-      one:
-          'Из ваших заметок будет убрана $count заметка, которой с вами поделились. Чтобы увидеть её снова, попросите владельца повторно предоставить доступ.',
+      other: 'Из вашего списка исчезнет $count заметок.',
+      many: 'Из вашего списка исчезнет $count заметок.',
+      few: 'Из вашего списка исчезнут $count заметки.',
+      one: 'Из вашего списка исчезнет $count заметка.',
     );
-    return '$_temp0';
+    return '$_temp0 Чтобы восстановить доступ, попросите владельца каждой заметки снова поделиться ею.';
   }
 
   @override
@@ -2206,16 +2194,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Это действие нельзя отменить. Люди, с которыми вы поделились заметками, тоже потеряют доступ.',
-      many:
-          'Это действие нельзя отменить. Люди, с которыми вы поделились заметками, тоже потеряют доступ.',
-      few:
-          'Это действие нельзя отменить. Люди, с которыми вы поделились заметками, тоже потеряют доступ.',
-      one:
-          'Это действие нельзя отменить. Люди, с которыми вы поделились заметкой, тоже потеряют доступ.',
+      other: 'Вы навсегда удалите $count заметок.',
+      many: 'Вы навсегда удалите $count заметок.',
+      few: 'Вы навсегда удалите $count заметки.',
+      one: 'Вы навсегда удалите $count заметку.',
     );
-    return '$_temp0';
+    return '$_temp0 Это действие нельзя отменить. Все, кому вы предоставили доступ, потеряют его.';
   }
 
   @override
@@ -2994,13 +2978,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get viewSortBy => 'Сортировка';
 
   @override
-  String get viewDateEdited => 'Дате изменения';
+  String get viewDateEdited => 'По дате изменения';
 
   @override
-  String get viewDateCreated => 'Дата создания';
+  String get viewDateCreated => 'По дате создания';
 
   @override
-  String get viewTitle => 'Названию';
+  String get viewTitle => 'По названию';
 
   @override
   String get viewAtoZ => 'От А до Я';
