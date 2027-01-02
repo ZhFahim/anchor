@@ -10,5 +10,6 @@ This file is written by `node i18n/status.mjs`. Don't edit it by hand.
 | Dansk (da) | 96% | 98% | 45 | [@SirBogner](https://github.com/SirBogner) |
 | Deutsch (de) | 100% | 100% | 0 |  |
 | Polski (pl) | 99% | 99% | 6 | [@gedeade](https://github.com/gedeade) |
+| Русский (ru) | 100% | 100% | 0 | [@etantsev](https://github.com/etantsev) |
 | 简体中文 (zh) | 99% |  | 3 | [@assuse](https://github.com/assuse) |
 | 繁體中文 (zh-Hant) | 99% |  | 3 | [@assuse](https://github.com/assuse) |
