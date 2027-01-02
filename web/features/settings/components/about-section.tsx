@@ -90,7 +90,7 @@ function LinkRow({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex min-w-0 items-center gap-4 px-5 py-4 text-inherit no-underline transition-colors duration-(--duration-hover) last:rounded-b-2xl hover:bg-foreground/3 focus-visible:outline-offset-[-2px] max-md:p-3.5"
+      className="group flex min-w-0 items-center gap-4 px-5 py-4 text-inherit no-underline transition-colors duration-(--duration-hover) last:rounded-b-2xl hover:bg-foreground/3 focus-visible:outline-offset-[-2px] max-md:p-3.5"
     >
       <RowText
         title={

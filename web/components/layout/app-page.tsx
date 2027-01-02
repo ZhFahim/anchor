@@ -46,7 +46,7 @@ export function AppPage({
       ref={scrollRef}
       data-slot="page-scroll"
       onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
-      className="min-h-0 flex-1 scroll-pt-16 overflow-auto scrollbar-slim scrollbar-gutter-stable"
+      className="relative min-h-0 flex-1 scroll-pt-16 overflow-auto scrollbar-slim scrollbar-gutter-stable"
     >
       <header
         data-scrolled={scrolled || undefined}
