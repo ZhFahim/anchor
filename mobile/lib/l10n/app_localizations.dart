@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_da.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_pl.dart';
 import 'app_localizations_zh.dart';
 
@@ -97,6 +98,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('da'),
     Locale('de'),
+    Locale('es'),
     Locale('pl'),
     Locale('zh'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
@@ -5033,8 +5035,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['da', 'de', 'en', 'pl', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'da',
+    'de',
+    'en',
+    'es',
+    'pl',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -5061,6 +5069,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'pl':
       return AppLocalizationsPl();
     case 'zh':

@@ -23,6 +23,12 @@
             "value": "Notizen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -63,6 +69,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen als Karten: alle, die angehefteten oder ein Tag."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus notas como tarjetas: todas, las fijadas o una etiqueta."
           }
         },
         "pl": {
@@ -107,6 +119,12 @@
             "value": "Notiz"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -147,6 +165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eine Notiz auf deinem Startbildschirm, mit Checkliste zum Abhaken."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nota en tu pantalla de inicio, con una lista de verificación que puedes ir marcando."
           }
         },
         "pl": {
@@ -191,6 +215,12 @@
             "value": "Schnellerfassung"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captura rápida"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -231,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit einem Tippen eine Notiz schreiben, eine Checkliste starten, ein Foto machen oder eine Sprachnotiz aufnehmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una nota, inicia una lista de verificación, haz una foto o graba una nota de voz con un solo toque."
           }
         },
         "pl": {
@@ -275,6 +311,12 @@
             "value": "Erinnerungen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordatorios"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -315,6 +357,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine nächsten Erinnerungen, jede in der Farbe ihrer Notiz."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus próximos recordatorios, cada uno en el color de su nota."
           }
         },
         "pl": {
@@ -359,6 +407,12 @@
             "value": "Notiz"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -396,6 +450,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
@@ -443,6 +503,12 @@
             "value": "Aufnahme"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -483,6 +549,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ offen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ restante(s)"
           }
         },
         "pl": {
@@ -527,6 +599,12 @@
             "value": "%1$@ abgehakt"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ marcado(s)"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -567,6 +645,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ weitere"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ más"
           }
         },
         "pl": {
@@ -611,6 +695,12 @@
             "value": "Melde dich an, um deine Notizen zu sehen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión para ver tus notas"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -651,6 +741,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Notizen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay notas aún"
           }
         },
         "pl": {
@@ -695,6 +791,12 @@
             "value": "Tippe auf +, um deine erste zu schreiben."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca + para escribir tu primera nota."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -735,6 +837,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Notiz ist nicht verfügbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota no está disponible"
           }
         },
         "pl": {
@@ -779,6 +887,12 @@
             "value": "Halte gedrückt, um eine andere Notiz zu wählen."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado para elegir otra nota."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -819,6 +933,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur ansehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo lectura"
           }
         },
         "pl": {
@@ -863,6 +983,12 @@
             "value": "Keine anstehenden Erinnerungen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay recordatorios próximos"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -903,6 +1029,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un elemento"
           }
         },
         "pl": {
@@ -947,6 +1079,12 @@
             "value": "Anzeigen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -987,6 +1125,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Notizen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las notas"
           }
         },
         "pl": {
@@ -1031,6 +1175,12 @@
             "value": "Angeheftete Notizen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas fijadas"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1071,6 +1221,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notizen mit einem Tag"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas con una etiqueta"
           }
         },
         "pl": {
@@ -1115,6 +1271,12 @@
             "value": "Tag"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1155,6 +1317,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle, was das Widget zeigt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige lo que muestra el widget"
           }
         },
         "pl": {
@@ -1199,6 +1367,12 @@
             "value": "Notiz wählen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una nota"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1239,6 +1413,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag abhaken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar un elemento"
           }
         },
         "pl": {
@@ -1283,6 +1463,12 @@
             "value": "Neue Checkliste"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva lista de verificación"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1323,6 +1509,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprachnotiz aufnehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar una nota de voz"
           }
         },
         "pl": {
@@ -1367,6 +1559,12 @@
             "value": "Notizen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1407,6 +1605,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Angeheftet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijadas"
           }
         },
         "pl": {
@@ -1451,6 +1655,12 @@
             "value": "Neue Notiz"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva nota"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1491,6 +1701,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checkliste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista de verificación"
           }
         },
         "pl": {
@@ -1535,6 +1751,12 @@
             "value": "Sprachnotiz"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota de voz"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1575,6 +1797,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Titel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin título"
           }
         },
         "pl": {
@@ -1619,6 +1847,12 @@
             "value": "Anchor öffnen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Anchor"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1659,6 +1893,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
           }
         },
         "pl": {
@@ -1703,6 +1943,12 @@
             "value": "Morgen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mañana"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1743,6 +1989,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen erscheinen hier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus notas se mostrarán aquí"
           }
         },
         "pl": {
@@ -1787,6 +2039,12 @@
             "value": "Keine angehefteten Notizen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay notas fijadas"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1827,6 +2085,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hefte eine Notiz an, um sie hier zu sehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija una nota para verla aquí."
           }
         },
         "pl": {
@@ -1871,6 +2135,12 @@
             "value": "Keine Notizen mit diesem Tag"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay notas con esta etiqueta"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1911,6 +2181,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Notizen, die du hier erstellst, bekommen dieses Tag."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notas nuevas que crees aquí tendrán esta etiqueta."
           }
         },
         "pl": {
@@ -1955,6 +2231,12 @@
             "value": "Abgehakt"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcado"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1995,6 +2277,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht abgehakt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin marcar"
           }
         },
         "pl": {

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/native_strings.dart. -->
+<resources>
+    <string name="widget_notes_name">Notas</string>
+    <string name="widget_notes_description">Tus notas como tarjetas: todas, las fijadas o una etiqueta.</string>
+    <string name="widget_note_name">Nota</string>
+    <string name="widget_note_description">Una nota en tu pantalla de inicio, con una lista de verificación que puedes ir marcando.</string>
+    <string name="widget_capture_name">Captura rápida</string>
+    <string name="widget_capture_description">Escribe una nota, inicia una lista de verificación, haz una foto o graba una nota de voz con un solo toque.</string>
+    <string name="widget_reminders_name">Recordatorios</string>
+    <string name="widget_reminders_description">Tus próximos recordatorios, cada uno en el color de su nota.</string>
+    <string name="widget_capture_note">Nota</string>
+    <string name="widget_capture_photo">Foto</string>
+    <string name="widget_capture_voice">Voz</string>
+    <string name="widget_items_left">%1$d restante(s)</string>
+    <string name="widget_items_checked">%1$d marcado(s)</string>
+    <string name="widget_more">%1$d más</string>
+    <string name="widget_signed_out">Inicia sesión para ver tus notas</string>
+    <string name="widget_empty">No hay notas aún</string>
+    <string name="widget_empty_hint">Toca + para escribir tu primera nota.</string>
+    <string name="widget_note_gone">Esta nota no está disponible</string>
+    <string name="widget_pick_another">Toca para elegir otra nota.</string>
+    <string name="widget_view_only">Solo lectura</string>
+    <string name="widget_no_reminders">No hay recordatorios próximos</string>
+    <string name="widget_add_item">Añadir un elemento</string>
+    <string name="widget_notes">Notas</string>
+    <string name="widget_pinned">Fijadas</string>
+    <string name="widget_new_note">Nueva nota</string>
+    <string name="widget_checklist">Lista de verificación</string>
+    <string name="widget_untitled">Sin título</string>
+    <string name="widget_open_app">Abrir Anchor</string>
+    <string name="widget_today">Hoy</string>
+    <string name="widget_tomorrow">Mañana</string>
+    <string name="widget_not_loaded">Tus notas se mostrarán aquí</string>
+    <string name="widget_no_pinned">No hay notas fijadas</string>
+    <string name="widget_no_pinned_hint">Fija una nota para verla aquí.</string>
+    <string name="widget_no_tagged">No hay notas con esta etiqueta</string>
+    <string name="widget_tag_hint">Las notas nuevas que crees aquí tendrán esta etiqueta.</string>
+    <string name="widget_checked">Marcado</string>
+    <string name="widget_not_checked">Sin marcar</string>
+</resources>

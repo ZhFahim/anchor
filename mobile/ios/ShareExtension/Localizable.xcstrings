@@ -23,6 +23,12 @@
             "value": "Neue Notiz"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva nota"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -63,6 +69,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Título"
           }
         },
         "pl": {
@@ -107,6 +119,12 @@
             "value": "Schreib los"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a escribir"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -147,6 +165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
           }
         },
         "pl": {
@@ -191,6 +215,12 @@
             "value": "Speichern"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -231,6 +261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
           }
         },
         "pl": {
@@ -275,6 +311,12 @@
             "value": "Melde dich bei Anchor an, um geteilte Inhalte zu speichern."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en Anchor para guardar lo que compartes."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -315,6 +357,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hier ist nichts dabei, was Anchor speichern kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada aquí que Anchor pueda guardar."
           }
         },
         "pl": {
@@ -390,6 +438,30 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%1$lld Dateien konnten nicht hinzugefügt werden."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se ha podido añadir 1 archivo."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se han podido añadir %1$lld archivos."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se han podido añadir %1$lld archivos."
                 }
               }
             }
@@ -509,6 +581,30 @@
             }
           }
         },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se puede añadir 1 archivo. Anchor admite imágenes y audio."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se pueden añadir %1$lld archivos. Anchor admite imágenes y audio."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se pueden añadir %1$lld archivos. Anchor admite imágenes y audio."
+                }
+              }
+            }
+          }
+        },
         "pl": {
           "variations": {
             "plural": {
@@ -623,6 +719,30 @@
             }
           }
         },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 archivo supera los 50 MB, así que no se puede añadir."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld archivos superan los 50 MB, así que no se pueden añadir."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld archivos superan los 50 MB, así que no se pueden añadir."
+                }
+              }
+            }
+          }
+        },
         "pl": {
           "variations": {
             "plural": {
@@ -701,6 +821,12 @@
             "value": "Nur die ersten 20 Dateien werden hinzugefügt."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se añaden los primeros 20 archivos."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -743,6 +869,12 @@
             "value": "%1$@ entfernen"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar %1$@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -783,6 +915,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta %1$@"
           }
         },
         "pl": {

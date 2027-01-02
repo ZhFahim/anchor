@@ -77,7 +77,7 @@ void main() {
 
     for (final phone in const [
       [Locale('sv', 'SE')],
-      [Locale('fr', 'FR'), Locale('es', 'ES')],
+      [Locale('fr', 'FR'), Locale('it', 'IT')],
       <Locale>[],
     ]) {
       expect(appLocaleFor(phone, supported).languageCode, 'en');
