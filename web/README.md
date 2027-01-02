@@ -9,7 +9,7 @@ A modern, feature-rich note-taking web application built with Next.js, React, an
 - **Note Backgrounds** - Customize notes with solid colors and patterns
 - **Pin Notes** - Pin important notes for quick access
 - **Archive Notes** - Archive notes for later reference
-- **Attachments** - Attach images and audio to notes with drag & drop
+- **Attachments** - Attach images and audio to notes with drag & drop or paste
 - **Import & Export** - Bring notes in from another Anchor instance or Google Keep and export your full library
 - **Search** - Quickly find notes by title or content
 - **Trash** - Soft delete notes with 30-day recovery period
